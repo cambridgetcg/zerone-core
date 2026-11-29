@@ -974,13 +974,13 @@ export function parseRelationalTopologyJson(raw: string): RelationalTopology {
     fail("$", `exceeds the ${RELATIONAL_TOPOLOGY_MAX_BYTES}-byte limit`);
   }
   rejectExcessivePreParseNesting(raw);
-  rejectDuplicateKeysAndDepth(raw);
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw) as unknown;
   } catch (error) {
     fail("$", `is invalid JSON: ${error instanceof Error ? error.message : "unknown error"}`);
   }
+  rejectDuplicateKeysAndDepth(raw);
   return parseRelationalTopology(parsed);
 }
 

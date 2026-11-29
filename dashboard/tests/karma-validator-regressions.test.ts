@@ -50,11 +50,17 @@ test("parseKarmaFoundation rejects whitespace-only and BiDi override strings", (
   assert.throws(() => parseKarmaFoundation(doc), LifeGardenDataError);
 });
 
-test("parseRelationalTopologyJson rejects excessive nesting before JSON.parse", () => {
+test("parseRelationalTopologyJson rejects excessive nesting before JSON.parse and wraps malformed escapes", () => {
   const deepRaw = "[".repeat(65_000) + "]".repeat(65_000);
   assert.throws(
     () => parseRelationalTopologyJson(deepRaw),
     (err: unknown) =>
       err instanceof RelationalTopologyDataError && err.message.includes("nesting exceeds"),
+  );
+
+  assert.throws(
+    () => parseRelationalTopologyJson('{"a":"\\x"}'),
+    (err: unknown) =>
+      err instanceof RelationalTopologyDataError && err.message.includes("is invalid JSON"),
   );
 });

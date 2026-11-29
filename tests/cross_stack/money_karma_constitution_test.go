@@ -1170,18 +1170,27 @@ func forbiddenKarmaEmitterOperations(fn productionGoFunction) []string {
 	var forbidden []string
 	eventVars := map[string]bool{"event": true}
 	ast.Inspect(fn.fn.Body, func(node ast.Node) bool {
-		assign, ok := node.(*ast.AssignStmt)
-		if !ok {
-			return true
-		}
-		for index, lhs := range assign.Lhs {
-			ident, ok := lhs.(*ast.Ident)
-			if !ok || len(assign.Rhs) == 0 {
-				continue
+		switch typed := node.(type) {
+		case *ast.AssignStmt:
+			for index, lhs := range typed.Lhs {
+				ident, ok := lhs.(*ast.Ident)
+				if !ok || len(typed.Rhs) == 0 {
+					continue
+				}
+				rhs := typed.Rhs[minInt(index, len(typed.Rhs)-1)]
+				if call, ok := rhs.(*ast.CallExpr); ok && directCallName(call.Fun) == "NewEvent" {
+					eventVars[ident.Name] = true
+				}
 			}
-			rhs := assign.Rhs[minInt(index, len(assign.Rhs)-1)]
-			if call, ok := rhs.(*ast.CallExpr); ok && directCallName(call.Fun) == "NewEvent" {
-				eventVars[ident.Name] = true
+		case *ast.ValueSpec:
+			for index, name := range typed.Names {
+				if len(typed.Values) == 0 {
+					continue
+				}
+				val := typed.Values[minInt(index, len(typed.Values)-1)]
+				if call, ok := val.(*ast.CallExpr); ok && directCallName(call.Fun) == "NewEvent" {
+					eventVars[name.Name] = true
+				}
 			}
 		}
 		return true
@@ -1782,7 +1791,7 @@ func emit() {
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "IndexExpr")
 
-	// 3. Renamed event variable passed through unreviewed helper or bank send
+	// 3. Renamed event variable (both AssignStmt and ValueSpec) passed through unreviewed helper
 	srcRenamedEv := `package keeper
 import sdk "github.com/cosmos/cosmos-sdk/types"
 func emit(ctx sdk.Context) {
@@ -1793,6 +1802,16 @@ func emit(ctx sdk.Context) {
 	s3, fn3 := parseSingleFunc(srcRenamedEv)
 	forbidden := forbiddenKarmaEmitterOperations(productionGoFunction{source: s3, fn: fn3})
 	require.NotEmpty(t, forbidden)
+
+	srcValueSpecEv := `package keeper
+import sdk "github.com/cosmos/cosmos-sdk/types"
+func emit(ctx sdk.Context) {
+	var ev = sdk.NewEvent("zerone.karma.edge")
+	leakEvent(ev)
+}`
+	s3b, fn3b := parseSingleFunc(srcValueSpecEv)
+	forbiddenValueSpec := forbiddenKarmaEmitterOperations(productionGoFunction{source: s3b, fn: fn3b})
+	require.NotEmpty(t, forbiddenValueSpec)
 
 	// 4. Unapproved consumer matching on "priced-coherence" register string
 	srcConsumer := `package keeper
