@@ -88,7 +88,8 @@ link to this block, and all supplied deterministic transaction results against
 commits `Code`, `Data`, `GasWanted` and `GasUsed`; it does **not** commit logs,
 codespace or events in that root. Those fields are not represented as proved.
 Without these inputs, the receipt explicitly labels code and gas as
-`endpoint_observation_only`; transaction inclusion alone does not prove success.
+`endpoint_observation_only` and omits `transaction.index` because Merkle inclusion alone
+does not prove position or execution success.
 
 The new receipt is mode 0600 and is never allowed to overwrite an existing path.
 It records hashes of the input bytes and the precise proof scope. Keep the inputs

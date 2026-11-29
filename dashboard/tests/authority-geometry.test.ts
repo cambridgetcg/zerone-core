@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
@@ -405,7 +407,7 @@ describe("Authority Geometry v1", () => {
     );
   });
 
-  it("verifies every exact repository source hash and required or forbidden snippet", () => {
+  it("verifies every repository source anchor and required or forbidden snippet", () => {
     const geometry = parseAuthorityGeometryJson(canonicalRaw);
     const summary = validateAuthorityGeometrySourceAnchors(
       geometry,
@@ -414,23 +416,66 @@ describe("Authority Geometry v1", () => {
     assert.equal(summary.sourceAnchorCount, 18);
     assert.ok(summary.requiredSnippetCount >= 30);
     assert.equal(summary.forbiddenSnippetCount, 1);
+    assert.deepEqual(summary.snapshotDriftedCodeAnchors, []);
 
     const full = validateAuthorityGeometryRaw(canonicalRaw, { repositoryRoot });
     assert.equal(full.manifestSha256, AUTHORITY_GEOMETRY_SHA256);
     assert.equal(full.overall, "NO_GO");
+    assert.deepEqual(full.snapshotDriftedCodeAnchors, []);
   });
 
-  it("rejects a structurally valid but false source-anchor digest", () => {
-    const document = copyManifest();
-    document.sourceAnchors[1].sha256 = "0".repeat(64);
-    const raw = JSON.stringify(document);
+  it("rejects drifted design-anchor bytes while reporting live-code snapshot drift and still enforcing snippets", () => {
+    const tempRoot = mkdtempSync(join(tmpdir(), "zerone-authority-geometry-"));
+    try {
+      const geometry = parseAuthorityGeometryJson(canonicalRaw);
+      const designPath = join(tempRoot, "docs", "AUTHORITATIVE-STATE.md");
+      mkdirSync(join(tempRoot, "docs"), { recursive: true });
+      writeFileSync(
+        designPath,
+        `${readFileSync(join(repositoryRoot, "docs", "AUTHORITATIVE-STATE.md"), "utf8")}\n`,
+        "utf8",
+      );
+      assert.throws(
+        () => validateAuthorityGeometrySourceAnchors(geometry, tempRoot),
+        /authoritative-state-design: docs\/AUTHORITATIVE-STATE\.md SHA-256 mismatch/,
+      );
+    } finally {
+      rmSync(tempRoot, { force: true, recursive: true });
+    }
+
+    const driftedCode = copyManifest();
+    driftedCode.sourceAnchors[1].sha256 = "0".repeat(64);
+    const driftedSummary = validateAuthorityGeometryRaw(
+      JSON.stringify(driftedCode),
+      {
+        repositoryRoot,
+        requireCanonicalDigest: false,
+      },
+    );
+    assert.deepEqual(driftedSummary.snapshotDriftedCodeAnchors, ["app-wiring"]);
+
+    const missingSnippet = copyManifest();
+    missingSnippet.sourceAnchors[1].requiredSnippets.push(
+      "nonExistentAuthoritySymbol()",
+    );
     assert.throws(
       () =>
-        validateAuthorityGeometryRaw(raw, {
+        validateAuthorityGeometryRaw(JSON.stringify(missingSnippet), {
           repositoryRoot,
           requireCanonicalDigest: false,
         }),
-      /app-wiring: app\/app\.go SHA-256 mismatch/,
+      /app-wiring: missing required snippet/,
+    );
+
+    const forbiddenSnippet = copyManifest();
+    forbiddenSnippet.sourceAnchors[1].forbiddenSnippets.push("package app");
+    assert.throws(
+      () =>
+        validateAuthorityGeometryRaw(JSON.stringify(forbiddenSnippet), {
+          repositoryRoot,
+          requireCanonicalDigest: false,
+        }),
+      /app-wiring: found forbidden snippet/,
     );
   });
 

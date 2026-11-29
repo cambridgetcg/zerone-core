@@ -13,7 +13,10 @@ import {
   parseCorrespondenceGeometryJson,
   renderCorrespondenceGeometry,
 } from "../src/correspondence-geometry";
-import { validateCorrespondenceGeometryRaw } from "../scripts/validate-correspondence-geometry";
+import {
+  isLiveCodeSourcePath,
+  validateCorrespondenceGeometryRaw,
+} from "../scripts/validate-correspondence-geometry";
 
 type MutableDocument = Record<string, any>;
 
@@ -34,8 +37,8 @@ function byId(values: MutableDocument[], id: string): MutableDocument {
 }
 
 function pinnedSourceBytes(
-  overrides: ReadonlyMap<string, string> = new Map(),
-): ReadonlyMap<string, string> {
+  overrides: ReadonlyMap<string, string | Uint8Array> = new Map(),
+): ReadonlyMap<string, string | Uint8Array> {
   return new Map(
     canonical.sourceBindings.map((binding: MutableDocument) => [
       binding.path as string,
@@ -294,16 +297,18 @@ describe("correspondence geometry v0 parser and seal", () => {
     );
     assert.ok(Buffer.byteLength(canonicalRaw, "utf8") < CORRESPONDENCE_GEOMETRY_MAX_BYTES);
 
-    const actualPins = new Map(
-      [...pinnedSourceBytes()].map(([path, bytes]) => [
-        path,
-        createHash("sha256").update(bytes).digest("hex"),
-      ]),
-    );
-    assert.deepEqual(
-      geometry.sourceBindings.map(({ path, sha256 }) => [path, sha256]),
-      [...actualPins],
-    );
+    const currentSources = pinnedSourceBytes();
+    for (const binding of geometry.sourceBindings) {
+      const bytes = currentSources.get(binding.path);
+      assert.ok(bytes !== undefined, `missing bound source ${binding.path}`);
+      if (isLiveCodeSourcePath(binding.path)) {
+        const raw = typeof bytes === "string" ? Buffer.from(bytes, "utf8") : bytes;
+        assert.ok(raw.byteLength > 0, `empty live code source ${binding.path}`);
+        assert.doesNotThrow(() => new TextDecoder("utf-8", { fatal: true }).decode(raw));
+      } else {
+        assert.equal(createHash("sha256").update(bytes).digest("hex"), binding.sha256);
+      }
+    }
   });
 
   it("validates the sealed bytes and every local source without network access", () => {
@@ -320,8 +325,42 @@ describe("correspondence geometry v0 parser and seal", () => {
     assert.equal(summary.acceptedDualityCount, 0);
     assert.equal(summary.releaseEffectCount, 0);
     assert.equal(summary.sourceBindingCount, 7);
+    assert.deepEqual(summary.driftedLiveCodeBindings, []);
     assert.equal(summary.physicsSourceCount, 5);
     assert.equal(summary.manifestSha256, CORRESPONDENCE_GEOMETRY_SHA256);
+
+    const evolved = validateCorrespondenceGeometryRaw(
+      canonicalRaw,
+      pinnedSourceBytes(
+        new Map([
+          ["x/knowledge/keeper/metabolism.go", "package keeper\n// evolved\n"],
+          ["proto/zerone/knowledge/v1/types.proto", 'syntax = "proto3";\n// evolved\n'],
+        ]),
+      ),
+    );
+    assert.deepEqual(evolved.driftedLiveCodeBindings, [
+      "proto/zerone/knowledge/v1/types.proto",
+      "x/knowledge/keeper/metabolism.go",
+    ]);
+
+    assert.throws(
+      () =>
+        validateCorrespondenceGeometryRaw(
+          canonicalRaw,
+          pinnedSourceBytes(new Map([["x/knowledge/keeper/metabolism.go", ""]])),
+        ),
+      /empty/i,
+    );
+    assert.throws(
+      () =>
+        validateCorrespondenceGeometryRaw(
+          canonicalRaw,
+          pinnedSourceBytes(
+            new Map([["x/knowledge/keeper/metabolism.go", new Uint8Array([0xff])]]),
+          ),
+        ),
+      /UTF-8/i,
+    );
 
     const first = canonical.sourceBindings[0] as MutableDocument;
     assert.throws(

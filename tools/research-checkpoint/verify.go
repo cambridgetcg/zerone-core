@@ -140,6 +140,11 @@ func signedHeader(raw, validators []byte, anchor cmcrypto.PubKey, height int64) 
 	if err := c.Commit.ValidateBasic(); err != nil {
 		return nil, fmt.Errorf("commit: %w", err)
 	}
+	// ValidateBasic leaves the commit's own block ID unchecked, and
+	// VerifyCommitLightAllSignatures panics while canonicalising a malformed one.
+	if err := c.Commit.BlockID.ValidateBasic(); err != nil {
+		return nil, fmt.Errorf("commit block ID: %w", err)
+	}
 	if c.Header.ChainID != chainID || c.Header.Height != height || c.Commit.Height != height || height <= 0 {
 		return nil, errors.New("signed header chain or height mismatch")
 	}
@@ -160,10 +165,28 @@ func signedHeader(raw, validators []byte, anchor cmcrypto.PubKey, height int64) 
 	if len(c.Commit.Signatures) != 1 || c.Commit.Signatures[0].BlockIDFlag != cmttypes.BlockIDFlagCommit || !bytes.Equal(c.Commit.Signatures[0].ValidatorAddress, anchor.Address()) {
 		return nil, errors.New("missing original validator block signature")
 	}
-	if err := vs.VerifyCommitLightAllSignatures(chainID, c.Commit.BlockID, height, c.Commit); err != nil {
+	// No ValidateBasic checks commit signature timestamps, and CometBFT panics
+	// on timestamps outside the protobuf Timestamp range (years 1 to 9999).
+	for i, cs := range c.Commit.Signatures {
+		if y := cs.Timestamp.UTC().Year(); y < 1 || y > 9999 {
+			return nil, fmt.Errorf("commit signature %d timestamp is outside years 1 to 9999", i)
+		}
+	}
+	if err := verifyCommitLight(vs, chainID, height, c.Commit); err != nil {
 		return nil, fmt.Errorf("commit signature: %w", err)
 	}
 	return &c, nil
+}
+
+// verifyCommitLight turns any panic inside CometBFT's commit verification into
+// a refusal so untrusted evidence never crashes the verifier.
+func verifyCommitLight(vs *cmttypes.ValidatorSet, cid string, height int64, c *cmttypes.Commit) (err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			err = fmt.Errorf("commit could not be verified: %v", r)
+		}
+	}()
+	return vs.VerifyCommitLightAllSignatures(cid, c.BlockID, height, c)
 }
 
 // Canonical re-encoding refuses fields and encodings this decoder normalizes.
@@ -295,7 +318,6 @@ func verifyAnchored(e Evidence, want Expected, anchor cmcrypto.PubKey) (*Receipt
 	if err != nil {
 		return nil, err
 	}
-	transaction["index"] = tx.Index
 	transaction["header_hash"] = strings.ToUpper(hex.EncodeToString(c.Header.Hash()))
 	transaction["data_hash"] = strings.ToUpper(hex.EncodeToString(c.Header.DataHash))
 	if tx.TxResult.Code != 0 {
@@ -340,6 +362,8 @@ func verifyAnchored(e Evidence, want Expected, anchor cmcrypto.PubKey) (*Receipt
 		if !proto.Equal(deterministic[tx.Index], observed[0]) {
 			return nil, errors.New("endpoint transaction result differs from committed result")
 		}
+		// Only report transaction index once execution fixes the block's transaction count.
+		transaction["index"] = tx.Index
 		execution["status"] = "code_data_gas_bound_to_signed_next_header"
 		execution["next_height"] = strconv.FormatInt(want.Height+1, 10)
 		execution["next_header_hash"] = strings.ToUpper(hex.EncodeToString(next.Header.Hash()))

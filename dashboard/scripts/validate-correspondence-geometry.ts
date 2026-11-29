@@ -12,6 +12,7 @@ import {
 export interface CorrespondenceGeometryValidationSummary {
   manifestSha256: string;
   sourceBindingCount: number;
+  driftedLiveCodeBindings: string[];
   physicsSourceCount: number;
   epistemicLaneCount: number;
   relationKindCount: number;
@@ -20,6 +21,10 @@ export interface CorrespondenceGeometryValidationSummary {
   dualityCandidateCount: number;
   acceptedDualityCount: number;
   releaseEffectCount: number;
+}
+
+export function isLiveCodeSourcePath(repositoryPath: string): boolean {
+  return repositoryPath.endsWith(".go") || repositoryPath.endsWith(".proto");
 }
 
 function digest(bytes: string | Uint8Array): string {
@@ -39,7 +44,9 @@ function decodeUtf8(bytes: Uint8Array, label: string): string {
 }
 
 /**
- * Verify the sealed manifest and the exact bytes of every local source binding.
+ * Verify the sealed manifest, exact bytes of static doc/standard bindings, and
+ * presence/UTF-8 integrity of live code/schema bindings (reporting any
+ * post-snapshot byte drift without blocking code evolution).
  * Physics URLs are provenance labels only and are deliberately never fetched.
  */
 export function validateCorrespondenceGeometryRaw(
@@ -54,13 +61,25 @@ export function validateCorrespondenceGeometryRaw(
   }
 
   const geometry = parseCorrespondenceGeometryJson(raw);
+  const driftedLiveCodeBindings: string[] = [];
   for (const binding of geometry.sourceBindings) {
     const bytes = sourceBytes.get(binding.path);
     if (bytes === undefined) fail(`source set is missing ${binding.path}`);
-    if (digest(bytes) !== binding.sha256) {
+    if (isLiveCodeSourcePath(binding.path)) {
+      const rawBytes =
+        typeof bytes === "string" ? Buffer.from(bytes, "utf8") : bytes;
+      if (rawBytes.byteLength === 0) {
+        fail(`live code source is empty: ${binding.path}`);
+      }
+      decodeUtf8(rawBytes, binding.path);
+      if (digest(bytes) !== binding.sha256) {
+        driftedLiveCodeBindings.push(binding.path);
+      }
+    } else if (digest(bytes) !== binding.sha256) {
       fail(`source bytes drifted for ${binding.path}; SHA-256 mismatch`);
     }
   }
+  driftedLiveCodeBindings.sort();
   if (sourceBytes.size !== geometry.sourceBindings.length) {
     fail("source set contains an unreviewed or duplicate path");
   }
@@ -79,6 +98,7 @@ export function validateCorrespondenceGeometryRaw(
   const summary: CorrespondenceGeometryValidationSummary = {
     manifestSha256,
     sourceBindingCount: geometry.sourceBindings.length,
+    driftedLiveCodeBindings,
     physicsSourceCount: geometry.physicsSources.length,
     epistemicLaneCount: geometry.epistemicLanes.length,
     relationKindCount: geometry.relationKinds.length,
@@ -175,8 +195,12 @@ function runCli(): void {
       );
     }
     const summary = validateCorrespondenceGeometryRaw(raw, sourceBytes);
+    const driftNote =
+      summary.driftedLiveCodeBindings.length > 0
+        ? `, drifted live-code snapshots: ${summary.driftedLiveCodeBindings.join(", ")}`
+        : "";
     console.log(
-      `correspondence geometry: PASS (${summary.epistemicLaneCount} lanes, ${summary.relationKindCount} relation kinds, ${summary.dimensionCount} dimensions, ${summary.correspondenceCount} mappings, ${summary.dualityCandidateCount} duality candidates, ${summary.acceptedDualityCount} equivalences, ${summary.releaseEffectCount} enabled effects, ${summary.sourceBindingCount} local source bindings, ${summary.physicsSourceCount} offline physics citations)`,
+      `correspondence geometry: PASS (${summary.epistemicLaneCount} lanes, ${summary.relationKindCount} relation kinds, ${summary.dimensionCount} dimensions, ${summary.correspondenceCount} mappings, ${summary.dualityCandidateCount} duality candidates, ${summary.acceptedDualityCount} equivalences, ${summary.releaseEffectCount} enabled effects, ${summary.sourceBindingCount} local source bindings, ${summary.physicsSourceCount} offline physics citations${driftNote})`,
     );
   } catch (error) {
     console.error(

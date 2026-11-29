@@ -30,6 +30,7 @@ type report struct {
 	ManifestStatus                 string   `json:"manifestStatus"`
 	SourceDesignSHA256             string   `json:"sourceDesignSha256"`
 	SourceAnchorsVerified          int      `json:"sourceAnchorsVerified"`
+	SnapshotDriftedCodeAnchors     []string `json:"snapshotDriftedCodeAnchors,omitempty"`
 	StaticAuthorityGate            string   `json:"staticAuthorityGate"`
 	StaticAuthoritySurfacesPassing int      `json:"staticAuthoritySurfacesPassing"`
 	StaticAuthoritySurfacesTotal   int      `json:"staticAuthoritySurfacesTotal"`
@@ -147,6 +148,7 @@ func buildReport(mode, manifestDigest string, m manifest, verifiedAnchors int, d
 		ManifestStatus:                 m.Status,
 		SourceDesignSHA256:             m.SourceDesign.SHA256,
 		SourceAnchorsVerified:          verifiedAnchors,
+		SnapshotDriftedCodeAnchors:     append([]string(nil), discovery.SnapshotDriftedCodePaths...),
 		StaticAuthorityGate:            m.StaticAuthorityGate.Status,
 		StaticAuthoritySurfacesPassing: m.ReleaseAssessment.StaticAuthoritySurfacesPassing,
 		StaticAuthoritySurfacesTotal:   m.ReleaseAssessment.StaticAuthoritySurfacesTotal,

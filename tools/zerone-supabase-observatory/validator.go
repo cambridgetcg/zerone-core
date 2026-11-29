@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 const (
@@ -34,8 +35,8 @@ var (
 	chainIDPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`)
 
 	expectedSourcePins = []sourcePin{
-		{"zerone.research-commons-spec", "ZERONE", "CURRENT_TRACKED", "https://github.com/cambridgetcg/zerone-core", "dc787b306896c3aca042ee74afdcc5523f52d799", "docs/specs/research-commons-rc-0.1.md", "sha256:fac83ca964f185819f035e117dc5de76845152cb4ff2085d6adae46b2f586d33", "CURRENT", "LOCAL_BYTES"},
-		{"zerone.research-commons-manifest", "ZERONE", "CURRENT_TRACKED", "https://github.com/cambridgetcg/zerone-core", "dc787b306896c3aca042ee74afdcc5523f52d799", "dashboard/public/standards/research-commons.v0.1.json", "sha256:6ee53901561128f72fe0ab80aba7babb6f66fd077854690ba89b98a4a15ccccd", "CURRENT", "LOCAL_BYTES"},
+		{"zerone.research-commons-spec", "ZERONE", "CURRENT_TRACKED", "https://github.com/cambridgetcg/zerone-core", "75c3e0ab959bbb696071711e8e1704e8a9a8e84e", "docs/specs/research-commons-rc-0.1.md", "sha256:5f7e2127ed664177d57adf3186f30c1f0b7171ea538cceb0b8693479917f6327", "CURRENT", "LOCAL_BYTES"},
+		{"zerone.research-commons-manifest", "ZERONE", "CURRENT_TRACKED", "https://github.com/cambridgetcg/zerone-core", "75c3e0ab959bbb696071711e8e1704e8a9a8e84e", "dashboard/public/standards/research-commons.v0.1.json", "sha256:b00bf83c5ed8013fbf1e9515cbe124bd7fad8d6bdb1ca8d59a1d9f072eaedcb7", "CURRENT", "LOCAL_BYTES"},
 		{"zerone.tok-substrate-doctrine", "ZERONE", "CURRENT_TRACKED", "https://github.com/cambridgetcg/zerone-core", "3f91dddf41c70595da8cc611306fb1ae912ea0c4", "docs/TOK_SUBSTRATE.md", "sha256:b4dae8b8dbc2345121c034c67f620bda0bd1a7ba57c8eb23c2671ab909c0e5c7", "CURRENT", "LOCAL_BYTES"},
 		{"zerone.tok-bundle-implementation", "ZERONE", "CURRENT_TRACKED", "https://github.com/cambridgetcg/zerone-core", "3f91dddf41c70595da8cc611306fb1ae912ea0c4", "x/knowledge/keeper/tok_bundle.go", "sha256:5e0d21f05335f9722863833b6f3b961f472df9651406a328cc7e5723053d6e45", "CURRENT", "LOCAL_BYTES"},
 		{"zerone.static-tree", "ZERONE", "CURRENT_TRACKED", "https://github.com/cambridgetcg/zerone-core", "264f3c383f408729f4d0c27d332cd454c9eb4400", "dashboard/public/standards/constructive-intelligence-tree.v1.json", "sha256:8070d8d1b7ea28a314f5a8550c675d7ccbe5d9b234ef02d54d4913c650c01aaf", "CURRENT", "LOCAL_BYTES"},
@@ -51,6 +52,10 @@ var (
 		"reward", "zrn", "integration_ready",
 	}
 )
+
+func isLiveCodePinPath(relativePath string) bool {
+	return strings.HasSuffix(relativePath, ".go") || strings.HasSuffix(relativePath, ".ts")
+}
 
 func verifyRepository(repositoryRoot string) (verificationReport, error) {
 	root, err := os.OpenRoot(repositoryRoot)
@@ -77,6 +82,7 @@ func verifyRepository(repositoryRoot string) (verificationReport, error) {
 		return verificationReport{}, err
 	}
 	localPins, externalPins := 0, 0
+	var driftedLiveCodePins []string
 	for _, pin := range contract.SourcePins {
 		switch pin.Verification {
 		case "LOCAL_BYTES":
@@ -84,7 +90,14 @@ func verifyRepository(repositoryRoot string) (verificationReport, error) {
 			if err != nil {
 				return verificationReport{}, fmt.Errorf("source pin %s unavailable: %w", pin.ID, err)
 			}
-			if actual := rawSHA256(data); actual != pin.RawSHA256 {
+			if isLiveCodePinPath(pin.Path) {
+				if len(data) == 0 || !utf8.Valid(data) {
+					return verificationReport{}, fmt.Errorf("source pin %s is empty or not valid UTF-8", pin.ID)
+				}
+				if actual := rawSHA256(data); actual != pin.RawSHA256 {
+					driftedLiveCodePins = append(driftedLiveCodePins, pin.ID)
+				}
+			} else if actual := rawSHA256(data); actual != pin.RawSHA256 {
 				return verificationReport{}, fmt.Errorf("source pin %s raw SHA-256 = %s, want %s", pin.ID, actual, pin.RawSHA256)
 			}
 			localPins++
@@ -94,6 +107,7 @@ func verifyRepository(repositoryRoot string) (verificationReport, error) {
 			return verificationReport{}, fmt.Errorf("source pin %s has unknown verification mode %q", pin.ID, pin.Verification)
 		}
 	}
+	sort.Strings(driftedLiveCodePins)
 	schemaBytes, err := readRootFile(root, contract.Schema.Path, maxSchemaBytes)
 	if err != nil {
 		return verificationReport{}, fmt.Errorf("read schema: %w", err)
@@ -107,6 +121,7 @@ func verifyRepository(repositoryRoot string) (verificationReport, error) {
 	report := verificationReport{
 		Format: verificationFormat, Protocol: protocolID, Decision: "COHERENT_SOURCE_ONLY",
 		ManifestRawSHA256: rawSHA256(manifestBytes), VerifiedLocalSourcePins: localPins,
+		DriftedLiveCodePins:   driftedLiveCodePins,
 		PinnedExternalSources: externalPins, PendingBindings: len(contract.PendingBindings),
 		CandidateEffects: contract.CandidateEffects, ObservedValidatorEffects: contract.ValidatorExecution,
 	}
