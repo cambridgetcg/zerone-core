@@ -7,11 +7,11 @@ import {
   LifeGardenDataError,
   parseKarmaFoundation,
   parseKarmaFoundationJson,
-} from "../src/life-garden.ts";
+} from "../src/life-garden";
 import {
   RelationalTopologyDataError,
   parseRelationalTopologyJson,
-} from "../src/relational-topology.ts";
+} from "../src/relational-topology";
 
 const KARMA_JSON_RAW = readFileSync(
   join(import.meta.dirname, "../public/standards/karma-foundation.v1.json"),
