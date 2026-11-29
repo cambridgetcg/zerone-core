@@ -3,6 +3,8 @@ package types
 import (
 	"encoding/binary"
 	"fmt"
+	"math"
+	"math/bits"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -228,8 +230,8 @@ func (p GraduatedEntryPolicy) Validate() error {
 	if p.MinRevealRateBps == 0 || p.MinRevealRateBps > 10_000 {
 		return fmt.Errorf("min_reveal_rate_bps must be between 1 and 10000")
 	}
-	if p.MinChallengeSurvivedToGraduate == 0 {
-		return fmt.Errorf("min_challenge_survived_to_graduate must be positive")
+	if p.MinChallengeSurvivedToGraduate == 0 || p.MinChallengeSurvivedToGraduate > math.MaxInt64 {
+		return fmt.Errorf("min_challenge_survived_to_graduate must be between 1 and %d", int64(math.MaxInt64))
 	}
 	if p.DisprovalPenaltyWeight == 0 {
 		return fmt.Errorf("disproval_penalty_weight must be positive")
@@ -342,19 +344,23 @@ func EvaluateGraduation(rec ReviewerTrackRecord, policy GraduatedEntryPolicy, do
 		}
 	}
 
-	penalty := rec.DisprovenEndorsements * policy.DisprovalPenaltyWeight
+	hi, lo := bits.Mul64(rec.DisprovenEndorsements, policy.DisprovalPenaltyWeight)
 	var netSurvived int64
-	if rec.ChallengeSurvivedReviews >= penalty {
-		diff := rec.ChallengeSurvivedReviews - penalty
-		if diff > uint64(^uint64(0)>>1) {
-			netSurvived = int64(^uint64(0) >> 1)
+	if hi != 0 {
+		// Penalty overflows uint64, so rec.ChallengeSurvivedReviews - penalty is
+		// guaranteed below -math.MaxInt64; saturate fail-closed.
+		netSurvived = -math.MaxInt64
+	} else if rec.ChallengeSurvivedReviews >= lo {
+		diff := rec.ChallengeSurvivedReviews - lo
+		if diff > math.MaxInt64 {
+			netSurvived = math.MaxInt64
 		} else {
 			netSurvived = int64(diff)
 		}
 	} else {
-		diff := penalty - rec.ChallengeSurvivedReviews
-		if diff > uint64(^uint64(0)>>1) {
-			netSurvived = -int64(^uint64(0) >> 1)
+		diff := lo - rec.ChallengeSurvivedReviews
+		if diff > math.MaxInt64 {
+			netSurvived = -math.MaxInt64
 		} else {
 			netSurvived = -int64(diff)
 		}
@@ -372,11 +378,15 @@ func EvaluateGraduation(rec ReviewerTrackRecord, policy GraduatedEntryPolicy, do
 	if revealRateBps < policy.MinRevealRateBps {
 		unmet = append(unmet, fmt.Sprintf("reveal_rate_bps %d < required %d", revealRateBps, policy.MinRevealRateBps))
 	}
-	if netSurvived < int64(policy.MinChallengeSurvivedToGraduate) {
+	if policy.MinChallengeSurvivedToGraduate > math.MaxInt64 || netSurvived < int64(policy.MinChallengeSurvivedToGraduate) {
 		unmet = append(unmet, fmt.Sprintf("net_survived %d < required %d", netSurvived, policy.MinChallengeSurvivedToGraduate))
 	}
-	if policy.RequireDomainSurvival && domain != "" && domainSurvived < policy.MinDomainSurvivedToGraduate {
-		unmet = append(unmet, fmt.Sprintf("domain %q survived %d < required %d", domain, domainSurvived, policy.MinDomainSurvivedToGraduate))
+	if policy.RequireDomainSurvival {
+		if domain == "" {
+			unmet = append(unmet, "domain is required when require_domain_survival is enabled")
+		} else if domainSurvived < policy.MinDomainSurvivedToGraduate {
+			unmet = append(unmet, fmt.Sprintf("domain %q survived %d < required %d", domain, domainSurvived, policy.MinDomainSurvivedToGraduate))
+		}
 	}
 
 	return GraduationStatus{

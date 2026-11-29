@@ -537,6 +537,16 @@ func (k Keeper) RecordProbationaryChallengeOutcome(ctx context.Context, roundID 
 		return 0, types.ErrGraduatedEntryDisabled
 	}
 
+	round, found := k.GetVerificationRound(ctx, roundID)
+	if !found {
+		return 0, types.ErrRoundNotFound
+	}
+	sdkCtx := sdk.UnwrapSDKContext(ctx)
+	height := uint64(sdkCtx.BlockHeight())
+	if height <= round.RevealDeadline {
+		return 0, fmt.Errorf("cannot record probationary challenge outcome before reveal deadline %d (current height %d)", round.RevealDeadline, height)
+	}
+
 	seats, err := k.GetProbationarySeatsForRound(ctx, roundID)
 	if err != nil {
 		return 0, err
@@ -545,8 +555,6 @@ func (k Keeper) RecordProbationaryChallengeOutcome(ctx context.Context, roundID 
 		return 0, nil
 	}
 
-	sdkCtx := sdk.UnwrapSDKContext(ctx)
-	height := uint64(sdkCtx.BlockHeight())
 	store := k.storeService.OpenKVStore(ctx)
 	updated := 0
 

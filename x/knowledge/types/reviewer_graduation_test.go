@@ -1,6 +1,7 @@
 package types
 
 import (
+	"math"
 	"strings"
 	"testing"
 
@@ -31,6 +32,10 @@ func TestGraduatedEntryPolicyValidate(t *testing.T) {
 	bad.RequireDomainSurvival = true
 	bad.MinDomainSurvivedToGraduate = 0
 	require.ErrorContains(t, bad.Validate(), "min_domain_survived_to_graduate")
+
+	bad = p
+	bad.MinChallengeSurvivedToGraduate = uint64(math.MaxInt64) + 1
+	require.ErrorContains(t, bad.Validate(), "min_challenge_survived_to_graduate")
 }
 
 func TestValidateControllerStatement(t *testing.T) {
@@ -112,6 +117,35 @@ func TestEvaluateGraduation_PopperNotConformity(t *testing.T) {
 		bio := EvaluateGraduation(rec, domainPolicy, "biology")
 		require.False(t, bio.Graduated)
 		require.Equal(t, uint64(1), bio.DomainSurvived)
+
+		// Empty domain must fail closed when RequireDomainSurvival is enabled.
+		emptyDomain := EvaluateGraduation(rec, domainPolicy, "")
+		require.False(t, emptyDomain.Graduated)
+		require.NotEmpty(t, emptyDomain.UnmetRequirements)
+	})
+
+	t.Run("overflowing disproval penalty and oversized threshold fail closed without wrap", func(t *testing.T) {
+		rec := ReviewerTrackRecord{
+			Verifier:                 "zrn1overflow",
+			TotalCommitted:           10,
+			TotalRevealed:            10,
+			ChallengeSurvivedReviews: 5,
+			// (1<<63) * 2 wraps to 0 in unchecked uint64 arithmetic!
+			DisprovenEndorsements: 1 << 63,
+		}
+		st := EvaluateGraduation(rec, policy, "physics")
+		require.False(t, st.Graduated)
+		require.Equal(t, int64(-math.MaxInt64), st.NetSurvived)
+
+		badPolicy := policy
+		badPolicy.MinChallengeSurvivedToGraduate = uint64(math.MaxInt64) + 1
+		stBad := EvaluateGraduation(ReviewerTrackRecord{
+			Verifier:                 "zrn1threshold",
+			TotalCommitted:           10,
+			TotalRevealed:            10,
+			ChallengeSurvivedReviews: 10,
+		}, badPolicy, "physics")
+		require.False(t, stBad.Graduated)
 	})
 }
 

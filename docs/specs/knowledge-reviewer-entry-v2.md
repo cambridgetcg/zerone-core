@@ -54,5 +54,5 @@ A lowered deposit alone does not enable review if gas costs 10× a newcomer's ba
 
 ## 3. What Remains Separate
 
-- **Wire / proto wiring:** Wiring `SubmitProbationaryCommitment`, `RevealProbationaryVote`, `ProcessProbationaryDepositReturns`, and `EffectiveCountedSeatDepositFor` into `MsgSubmitCommitment` / `BeginBlocker` / proto definitions requires a coordinated consensus upgrade carrier and regeneration of `.pb.go` + TypeScript SDK codecs (deferred until static hash-pin decoupling lands so consensus PRs stop colliding across 18+ cross-file SHA-256 pins).
+- **Wire / proto wiring:** Wiring `SubmitProbationaryCommitment`, `RevealProbationaryVote`, `ProcessProbationaryDepositReturns`, and `EffectiveCountedSeatDepositFor` into `MsgSubmitCommitment` / `BeginBlocker` / proto definitions requires a coordinated consensus upgrade carrier and regeneration of `.pb.go` + TypeScript SDK codecs. When counted `SubmitCommitment` is wired, add the symmetric `U2` check rejecting an address that already holds a probationary seat in the same round. (PR #200 already decouples live Go/proto files from static observatory SHA-256 cascades, removing the cross-file byte-freeze blocker for that follow-up wiring.)
 - **Activation:** `GraduatedReviewerEntryEnabledKey` (`0x98`) is default-off; enabling it on any live network remains an explicit governance and owner decision.

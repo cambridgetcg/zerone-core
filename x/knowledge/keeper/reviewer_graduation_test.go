@@ -180,7 +180,12 @@ func TestGraduatedEntry_VindicatedDissentGraduatesWhileRubberStamperAndCherryPic
 		_, err = f.k.ProcessProbationaryDepositReturns(f.ctx)
 		require.NoError(t, err)
 
-		// Record adversarial challenge outcome (and verify idempotency on second call!).
+		// Recording challenge outcome before/at RevealDeadline (baseH + 4) must be refused.
+		_, err = f.k.RecordProbationaryChallengeOutcome(f.ctx, round.Id, survived)
+		require.ErrorContains(t, err, "before reveal deadline")
+
+		// After RevealDeadline (baseH + 5), record adversarial challenge outcome (idempotent).
+		f.height(baseH + 5)
 		n1, err := f.k.RecordProbationaryChallengeOutcome(f.ctx, round.Id, survived)
 		require.NoError(t, err)
 		require.Greater(t, n1, 0)
@@ -265,4 +270,46 @@ func TestGraduatedEntry_PartialDepositReturnFailureDoesNotBlockOthers(t *testing
 	require.Equal(t, int64(50_000), f.bank.balance(r2))
 	require.Equal(t, 1, f.bank.returnsTo(r2))
 	require.Zero(t, f.bank.custody())
+}
+
+func TestGraduatedEntry_ChallengeOutcomeRefusedBeforeRevealDeadlinePreservesLateReveal(t *testing.T) {
+	f := newSeatFixture(t, nil)
+	enableGraduatedEntry(t, f)
+
+	// Nonexistent round fails closed with ErrRoundNotFound.
+	_, err := f.k.RecordProbationaryChallengeOutcome(f.ctx, "round-missing", true)
+	require.ErrorIs(t, err, types.ErrRoundNotFound)
+
+	round := f.claim(t, "u6-late-reveal")
+	late := f.reviewer("late-revealer", 50_000)
+	h, err := types.ComputeReviewCommitmentV2(round.CommitmentChainId, round.Id, late, "accept", 800_000, seatSalt(late), seatAttestation)
+	require.NoError(t, err)
+	_, err = f.k.SubmitProbationaryCommitment(f.ctx, round.Id, late, h, "Late U6 revealer")
+	require.NoError(t, err)
+
+	// Calling RecordProbationaryChallengeOutcome before RevealDeadline (103 < 104)
+	// must fail and MUST NOT write 0xA4 for the unrevealed seat.
+	f.height(103)
+	_, err = f.k.RecordProbationaryChallengeOutcome(f.ctx, round.Id, true)
+	require.ErrorContains(t, err, "before reveal deadline")
+
+	// Seat can still reveal at RevealDeadline (104) under U6.
+	f.height(104)
+	_, err = f.k.RevealProbationaryVote(f.ctx, round.Id, late, "accept", 800_000, seatSalt(late), seatAttestation)
+	require.NoError(t, err)
+
+	// Still refused at exact RevealDeadline (104), since other seats may still reveal in this block.
+	_, err = f.k.RecordProbationaryChallengeOutcome(f.ctx, round.Id, true)
+	require.ErrorContains(t, err, "before reveal deadline")
+
+	// Succeeds at height 105 (> RevealDeadline) and credits the revealed seat.
+	f.height(105)
+	n, err := f.k.RecordProbationaryChallengeOutcome(f.ctx, round.Id, true)
+	require.NoError(t, err)
+	require.Equal(t, 1, n)
+
+	rec, found, err := f.k.GetReviewerTrackRecord(f.ctx, late)
+	require.NoError(t, err)
+	require.True(t, found)
+	require.Equal(t, uint64(1), rec.ChallengeSurvivedReviews)
 }
