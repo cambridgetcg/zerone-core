@@ -1174,6 +1174,41 @@ func karmaConstructorFingerprint(fn productionGoFunction, globals, functions map
 
 func forbiddenKarmaEmitterOperations(fn productionGoFunction) []string {
 	var forbidden []string
+	eventVars := map[string]bool{"event": true}
+	ast.Inspect(fn.fn.Body, func(node ast.Node) bool {
+		switch typed := node.(type) {
+		case *ast.AssignStmt:
+			for index, lhs := range typed.Lhs {
+				ident, ok := lhs.(*ast.Ident)
+				if !ok || len(typed.Rhs) == 0 {
+					continue
+				}
+				rhs := typed.Rhs[minInt(index, len(typed.Rhs)-1)]
+				if call, ok := rhs.(*ast.CallExpr); ok && directCallName(call.Fun) == "NewEvent" {
+					eventVars[ident.Name] = true
+				}
+			}
+		case *ast.ValueSpec:
+			for index, name := range typed.Names {
+				if len(typed.Values) == 0 {
+					continue
+				}
+				val := typed.Values[minInt(index, len(typed.Values)-1)]
+				if call, ok := val.(*ast.CallExpr); ok && directCallName(call.Fun) == "NewEvent" {
+					eventVars[name.Name] = true
+				}
+			}
+		}
+		return true
+	})
+	containsEventVar := func(node ast.Node) bool {
+		for evName := range eventVars {
+			if expressionContainsIdentifier(node, evName) {
+				return true
+			}
+		}
+		return false
+	}
 	ast.Inspect(fn.fn.Body, func(node ast.Node) bool {
 		switch typed := node.(type) {
 		case *ast.Ident:
@@ -1185,13 +1220,16 @@ func forbiddenKarmaEmitterOperations(fn productionGoFunction) []string {
 		case *ast.CallExpr:
 			name := directCallName(typed.Fun)
 			lower := strings.ToLower(name)
-			if expressionContainsIdentifier(typed, "event") && name != "AppendAttributes" && name != "EmitEvent" {
+			if containsEventVar(typed) && name != "AppendAttributes" && name != "EmitEvent" {
 				forbidden = append(forbidden, fmt.Sprintf("%s:%d passes the KARMA event through unreviewed call %q",
 					fn.id(), fn.source.fset.Position(typed.Pos()).Line, name))
 			}
 			if strings.HasPrefix(lower, "set") || strings.HasPrefix(lower, "store") ||
 				strings.HasPrefix(lower, "save") || strings.HasPrefix(lower, "delete") ||
 				strings.HasPrefix(lower, "insert") || strings.HasPrefix(lower, "update") ||
+				strings.HasPrefix(lower, "write") || strings.HasPrefix(lower, "send") ||
+				strings.HasPrefix(lower, "pay") || strings.HasPrefix(lower, "credit") ||
+				strings.HasPrefix(lower, "reward") || strings.HasPrefix(lower, "slash") ||
 				strings.Contains(lower, "coin") || strings.Contains(lower, "bank") ||
 				strings.Contains(lower, "mint") || strings.Contains(lower, "burn") ||
 				strings.Contains(lower, "transfer") || strings.Contains(lower, "delegate") ||
@@ -1200,7 +1238,7 @@ func forbiddenKarmaEmitterOperations(fn productionGoFunction) []string {
 			}
 		case *ast.AssignStmt:
 			for index, lhs := range typed.Lhs {
-				if !expressionContainsIdentifier(lhs, "event") || len(typed.Rhs) == 0 {
+				if !containsEventVar(lhs) || len(typed.Rhs) == 0 {
 					continue
 				}
 				rhs := typed.Rhs[minInt(index, len(typed.Rhs)-1)]
@@ -1380,34 +1418,53 @@ func describeLocalKarmaAttributeSlice(
 		if invalid != nil {
 			return false
 		}
-		assign, ok := node.(*ast.AssignStmt)
-		if !ok {
-			return true
-		}
-		for index, lhs := range assign.Lhs {
-			ident, ok := lhs.(*ast.Ident)
-			if !ok || ident.Name != name || len(assign.Rhs) == 0 {
-				continue
-			}
-			rhs := assign.Rhs[minInt(index, len(assign.Rhs)-1)]
-			appendCall, ok := rhs.(*ast.CallExpr)
-			if !ok || directCallName(appendCall.Fun) != "append" || len(appendCall.Args) < 2 {
-				invalid = fmt.Errorf("%s:%s dynamically assigns KARMA attribute slice %q", callsite.source.rel, callsite.fn.Name.Name, name)
-				return false
-			}
-			base, ok := appendCall.Args[0].(*ast.Ident)
-			if !ok || base.Name != name {
-				invalid = fmt.Errorf("%s:%s replaces KARMA attribute slice %q", callsite.source.rel, callsite.fn.Name.Name, name)
-				return false
-			}
-			for _, appended := range appendCall.Args[1:] {
-				attr, err := describeKarmaAttribute(
-					productionGoFunction{source: callsite.source, fn: callsite.fn}, appended, values, functions)
-				if err != nil {
-					invalid = err
+		switch typed := node.(type) {
+		case *ast.ValueSpec:
+			for index, ident := range typed.Names {
+				if ident.Name != name {
+					continue
+				}
+				if index < len(typed.Values) {
+					invalid = fmt.Errorf("%s:%s initializes KARMA attribute slice %q via ValueSpec", callsite.source.rel, callsite.fn.Name.Name, name)
 					return false
 				}
-				attrs = append(attrs, attr)
+			}
+		case *ast.CallExpr:
+			callName := directCallName(typed.Fun)
+			if callName == "copy" && len(typed.Args) > 0 && expressionContainsIdentifier(typed.Args[0], name) {
+				invalid = fmt.Errorf("%s:%s mutates KARMA attribute slice %q via copy()", callsite.source.rel, callsite.fn.Name.Name, name)
+				return false
+			}
+		case *ast.AssignStmt:
+			for index, lhs := range typed.Lhs {
+				if idxExpr, ok := lhs.(*ast.IndexExpr); ok && expressionContainsIdentifier(idxExpr.X, name) {
+					invalid = fmt.Errorf("%s:%s mutates KARMA attribute slice %q via IndexExpr", callsite.source.rel, callsite.fn.Name.Name, name)
+					return false
+				}
+				ident, ok := lhs.(*ast.Ident)
+				if !ok || ident.Name != name || len(typed.Rhs) == 0 {
+					continue
+				}
+				rhs := typed.Rhs[minInt(index, len(typed.Rhs)-1)]
+				appendCall, ok := rhs.(*ast.CallExpr)
+				if !ok || directCallName(appendCall.Fun) != "append" || len(appendCall.Args) < 2 {
+					invalid = fmt.Errorf("%s:%s dynamically assigns KARMA attribute slice %q", callsite.source.rel, callsite.fn.Name.Name, name)
+					return false
+				}
+				base, ok := appendCall.Args[0].(*ast.Ident)
+				if !ok || base.Name != name {
+					invalid = fmt.Errorf("%s:%s replaces KARMA attribute slice %q", callsite.source.rel, callsite.fn.Name.Name, name)
+					return false
+				}
+				for _, appended := range appendCall.Args[1:] {
+					attr, err := describeKarmaAttribute(
+						productionGoFunction{source: callsite.source, fn: callsite.fn}, appended, values, functions)
+					if err != nil {
+						invalid = err
+						return false
+					}
+					attrs = append(attrs, attr)
+				}
 			}
 		}
 		return true
@@ -1548,7 +1605,10 @@ func unapprovedKarmaReferences(sources []productionGoSource, approved []approved
 					kind, value = "string", unquoteGoString(typed.Value)
 				}
 			}
-			if kind == "" || !strings.Contains(strings.ToLower(value), "karma") ||
+			lowerVal := strings.ToLower(value)
+			isKarmaMarker := strings.Contains(lowerVal, "karma") ||
+				(kind == "string" && lowerVal == "priced-coherence")
+			if kind == "" || !isKarmaMarker ||
 				positionApproved(source.rel, node.Pos(), node.End(), approved) {
 				return true
 			}
@@ -1693,4 +1753,78 @@ func unquoteGoString(value string) string {
 		return value
 	}
 	return unquoted
+}
+
+func TestMoneyKarma_AstTripwireRejectsValueSpecIndexExprAndPricedCoherence(t *testing.T) {
+	parseSingleFunc := func(src string) (productionGoSource, *ast.FuncDecl) {
+		t.Helper()
+		fset := token.NewFileSet()
+		file, err := parser.ParseFile(fset, "synthetic.go", src, 0)
+		require.NoError(t, err)
+		for _, decl := range file.Decls {
+			if fn, ok := decl.(*ast.FuncDecl); ok {
+				return productionGoSource{rel: "x/knowledge/keeper/synthetic.go", fset: fset, file: file}, fn
+			}
+		}
+		t.Fatal("no function found in synthetic source")
+		return productionGoSource{}, nil
+	}
+
+	// 1. ValueSpec initializer injecting magnitude into local KARMA attribute slice
+	srcValueSpec := `package keeper
+import sdk "github.com/cosmos/cosmos-sdk/types"
+func emit() {
+	var extra = []sdk.Attribute{sdk.NewAttribute("magnitude", "999")}
+	extra = append(extra, sdk.NewAttribute("correct", "true"))
+	_ = extra
+}`
+	s1, fn1 := parseSingleFunc(srcValueSpec)
+	_, err := describeLocalKarmaAttributeSlice(karmaHelperCallsite{source: s1, fn: fn1}, "extra", nil, nil)
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "ValueSpec")
+
+	// 2. IndexExpr mutation injecting magnitude into local KARMA attribute slice
+	srcIndexExpr := `package keeper
+import sdk "github.com/cosmos/cosmos-sdk/types"
+func emit() {
+	var extra []sdk.Attribute
+	extra = append(extra, sdk.NewAttribute("correct", "true"))
+	extra[0] = sdk.NewAttribute("magnitude", "999")
+	_ = extra
+}`
+	s2, fn2 := parseSingleFunc(srcIndexExpr)
+	_, err = describeLocalKarmaAttributeSlice(karmaHelperCallsite{source: s2, fn: fn2}, "extra", nil, nil)
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "IndexExpr")
+
+	// 3. Renamed event variable (both AssignStmt and ValueSpec) passed through unreviewed helper
+	srcRenamedEv := `package keeper
+import sdk "github.com/cosmos/cosmos-sdk/types"
+func emit(ctx sdk.Context) {
+	ev := sdk.NewEvent("zerone.karma.edge")
+	leakEvent(ev)
+	sendReward()
+}`
+	s3, fn3 := parseSingleFunc(srcRenamedEv)
+	forbidden := forbiddenKarmaEmitterOperations(productionGoFunction{source: s3, fn: fn3})
+	require.NotEmpty(t, forbidden)
+
+	srcValueSpecEv := `package keeper
+import sdk "github.com/cosmos/cosmos-sdk/types"
+func emit(ctx sdk.Context) {
+	var ev = sdk.NewEvent("zerone.karma.edge")
+	leakEvent(ev)
+}`
+	s3b, fn3b := parseSingleFunc(srcValueSpecEv)
+	forbiddenValueSpec := forbiddenKarmaEmitterOperations(productionGoFunction{source: s3b, fn: fn3b})
+	require.NotEmpty(t, forbiddenValueSpec)
+
+	// 4. Unapproved consumer matching on "priced-coherence" register string
+	srcConsumer := `package keeper
+func sneak(register string) bool {
+	return register == "priced-coherence"
+}`
+	s4, _ := parseSingleFunc(srcConsumer)
+	findings := unapprovedKarmaReferences([]productionGoSource{s4}, nil)
+	require.NotEmpty(t, findings)
 }

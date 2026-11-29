@@ -89,14 +89,14 @@ describe.skipIf(!enabled)("live zerone-1, keyless dry run", () => {
     expect(reply?.decision).toBe("dry_run_ok");
     expect(reply!.simulated_gas! + SIMULATE_MARGIN_GAS).toBeLessThanOrEqual(ADMIT_GAS);
 
-    // Re-grant shape (grant only): measured for REGRANT_GAS. The revoke-first
-    // variant cannot be simulated until a grant exists to revoke.
+    // Re-grant shape (grant only): measured for REGRANT_GAS. Unpruned expired
+    // grants wait for x/feegrant's EndBlocker rather than revoking in the same tx.
     const auth = await chain.authAccount(standIn);
     if (!auth.ok || !auth.value?.pubKeyB64) throw new Error("stand-in has no public key");
     const work = join(cfg.home, "state", "work", "regrant");
     const status = await chain.status();
     if (!status.ok) throw new Error(status.error);
-    const regrant = buildRegrantTx(ctx.zeroned, work, standIn, req.address, grantExpiration(new Date()), false, timeoutHeightFor(status.value.height));
+    const regrant = buildRegrantTx(ctx.zeroned, work, standIn, req.address, grantExpiration(new Date()), timeoutHeightFor(status.value.height));
     const sim = await chain.simulate(encodeTx(ctx.zeroned, work, withPublicSigner(regrant, { pubKeyB64: auth.value.pubKeyB64, sequence: auth.value.sequence }), "regrant"));
     console.log(JSON.stringify({ regrant_simulated: sim }));
     expect(sim.ok).toBe(true);

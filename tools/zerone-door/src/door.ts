@@ -292,11 +292,11 @@ export async function processItem(ctx: DoorContext, item: IntakeItem): Promise<O
   try {
     unsigned = kind === "admit"
       ? buildAdmissionTx(ctx.zeroned, workHome, registrar, req.address, expiration, timeoutHeight)
-      : buildRegrantTx(ctx.zeroned, workHome, registrar, req.address, expiration, verdict.revokeFirst, timeoutHeight);
+      : buildRegrantTx(ctx.zeroned, workHome, registrar, req.address, expiration, timeoutHeight);
   } catch (error) {
     return finish(refused(req, ["build_failed"], ctx, error instanceof Error ? error.message : String(error)));
   }
-  const problems = checkBuiltTx(unsigned, { kind, registrar, address: req.address, expiration, revokeFirst: verdict.revokeFirst, timeoutHeight });
+  const problems = checkBuiltTx(unsigned, { kind, registrar, address: req.address, expiration, timeoutHeight });
   if (problems.length > 0) return finish(refused(req, ["build_failed"], ctx, problems.join(", ")));
 
   const auth = g.facts.registrarAuth!;
@@ -490,11 +490,13 @@ function liveBase(ctx: DoorContext, entry: LedgerEntry): ReplyBase {
 }
 
 /** Whether a transaction's messages are this entry's own: the bootstrap entry
- * for its address and the grant from R to it (for a re-grant, the grant,
- * after a revoke when one was needed). The door's transaction carries exactly
- * these, so one that does is this admission even under a hash the door did
- * not compute; recordInclusion's postcheck then compares what it left on
- * chain with what the door built. */
+ * for its address and the grant from R to it (for a re-grant, the grant;
+ * the legacy revoke-then-grant pair is still recognized when reconciling
+ * pending entries written by older releases, though current releases never
+ * build it). The door's transaction carries exactly these, so one that does
+ * is this admission even under a hash the door did not compute;
+ * recordInclusion's postcheck then compares what it left on chain with what
+ * the door built. */
 export function carriesEntry(messages: readonly TxMessage[], entry: Pick<LedgerEntry, "kind" | "address">, registrar: string): boolean {
   const fromR = (m: TxMessage | undefined) => m?.granter === registrar && m.grantee === entry.address;
   const types = JSON.stringify(messages.map((m) => m.type));
