@@ -3,7 +3,7 @@
 export const CORRESPONDENCE_GEOMETRY_ENDPOINT =
   "/standards/correspondence-geometry.v0.json";
 export const CORRESPONDENCE_GEOMETRY_SHA256 =
-  "cf1745825e3e024a1a0c8ec3abb99bf190fb449514ff353cd2187365c6fe7133";
+  "f6289959cb7acfcacbfaa65d860271735df9905fabc9804f0055fb5920e7aee4";
 export const CORRESPONDENCE_GEOMETRY_MAX_BYTES = 65_536;
 
 const CORRESPONDENCE_SCHEMA = "zerone.correspondence-geometry/v0";

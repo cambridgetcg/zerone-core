@@ -252,10 +252,20 @@ local protobuf source hash changed. The remaining source revisions, schema,
 fixtures, observation semantics, pending bindings and every effect/activation
 gate are unchanged. This is offline source compatibility, with no hosted action.
 
-The 2026-10-21 calibration-presence refresh binds only the two current Zerone
-Research Commons source rows to commit `82f85f66ebb5b0dde9468e41b12d96efd943ccbb`
-after their local protobuf source hash changed. The only protobuf change is the
-`has_calibration_snapshot` presence bit on `Fact` (field 77, schema only). The
+The 2026-11-10 compassion refresh, written by an agent, binds the same two Zerone
+Research Commons source rows to commit `dc787b306896c3aca042ee74afdcc5523f52d799`.
+That commit corrected two stale deployment-status passages in
+`docs/COMPASSION.md`, and the correspondence-geometry and explicit-invariant
+digests that follow from it changed both rows' bytes. The remaining source
+revisions, schema, fixtures, observation semantics, pending bindings and every
+effect/activation gate are unchanged. This is offline source compatibility, with
+no hosted action.
+
+The 2026-11-12 DET-4 refresh, written by an agent, binds the same two Zerone
+Research Commons source rows to commit `75c3e0ab959bbb696071711e8e1704e8a9a8e84e`.
+That commit re-pins `x/knowledge/keeper/metabolism.go` after the per-epoch
+carrying-capacity cache (pull request #173), and the correspondence-geometry and
+explicit-invariant digests that follow from it changed both rows' bytes. The
 remaining source revisions, schema, fixtures, observation semantics, pending
 bindings and every effect/activation gate are unchanged. This is offline source
 compatibility, with no hosted action.

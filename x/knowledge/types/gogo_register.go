@@ -27,13 +27,32 @@ import (
 // init() functions in lexical file order, so a walk in this file can run
 // before the *.pb.go inits that populate the protobuf-v2 registry. Explicit
 // references have no ordering dependence.
+//
+// Protobuf map<K, V> fields compile on the wire to repeated synthetic nested
+// entry messages (with map_entry = true) for which protoc-gen-go emits no Go
+// struct. unknownproto.RejectUnknownFields still looks up those synthetic entry
+// types through gogoproto.MessageType when validating a tx with a non-empty map
+// (such as MsgUpdateParams carrying DefaultParams().MethodologyNormalizationBps).
+// paramsMethodologyNormalizationBpsEntry provides the Descriptor() bridge so
+// RejectUnknownFields validates the real key/value fields and still refuses
+// unknown tags inside map entries.
+type paramsMethodologyNormalizationBpsEntry struct{}
+
+func (*paramsMethodologyNormalizationBpsEntry) Reset()         {}
+func (*paramsMethodologyNormalizationBpsEntry) String() string { return "" }
+func (*paramsMethodologyNormalizationBpsEntry) ProtoMessage()  {}
+func (*paramsMethodologyNormalizationBpsEntry) Descriptor() ([]byte, []int) {
+	return file_zerone_knowledge_v1_genesis_proto_rawDescGZIP(), []int{0, 0}
+}
+
 func init() {
 	for name, m := range map[string]gogoproto.Message{
-		"zerone.knowledge.v1.DemandReport":      (*DemandReport)(nil),
-		"zerone.knowledge.v1.TokenizerSpec":     (*TokenizerSpec)(nil),
-		"zerone.knowledge.v1.TraceSchema":       (*TraceSchema)(nil),
-		"zerone.knowledge.v1.CorpusSelector":    (*CorpusSelector)(nil),
-		"zerone.knowledge.v1.ReviewAttestation": (*ReviewAttestation)(nil),
+		"zerone.knowledge.v1.Params.MethodologyNormalizationBpsEntry": (*paramsMethodologyNormalizationBpsEntry)(nil),
+		"zerone.knowledge.v1.DemandReport":                            (*DemandReport)(nil),
+		"zerone.knowledge.v1.TokenizerSpec":                           (*TokenizerSpec)(nil),
+		"zerone.knowledge.v1.TraceSchema":                             (*TraceSchema)(nil),
+		"zerone.knowledge.v1.CorpusSelector":                          (*CorpusSelector)(nil),
+		"zerone.knowledge.v1.ReviewAttestation":                       (*ReviewAttestation)(nil),
 	} {
 		if gogoproto.MessageType(name) == nil {
 			gogoproto.RegisterType(m, name)

@@ -15,7 +15,7 @@ import (
 
 func TestKnowledgeAdditionalSlashAnchorsFailClosed(t *testing.T) {
 	for _, id := range []string{"knowledge-vindication-slash-callsite", "knowledge-missed-verification-slash-callsite"} {
-		for _, mode := range []string{"missing", "path", "snippet", "edge", "direction", "source"} {
+		for _, mode := range []string{"missing", "path", "snippet", "edge", "direction", "source_drift", "source_regression"} {
 			t.Run(id+"/"+mode, func(t *testing.T) {
 				root := makeFixture(t)
 				m := fixtureManifest(t, root)
@@ -48,10 +48,27 @@ func TestKnowledgeAdditionalSlashAnchorsFailClosed(t *testing.T) {
 						}
 					}
 					issue = "CURRENT_AUTHORITY_EDGE_CLASSIFICATION_INVALID"
-				case "source":
+				case "source_drift":
 					path := filepath.Join(root, filepath.FromSlash(m.SourceAnchors[index].Path))
 					mustWrite(t, path, append(mustRead(t, path), '\n'))
-					issue = "SOURCE_ANCHOR_SHA256_MISMATCH"
+					writeFixtureManifest(t, root, m)
+					out, code := runFixtureMutation(root, "report")
+					if code != exitOK {
+						t.Fatalf("benign drift exit %d: %s", code, out)
+					}
+					var got report
+					if err := json.Unmarshal([]byte(out), &got); err != nil {
+						t.Fatalf("decode report: %v", err)
+					}
+					if len(got.SnapshotDriftedCodeAnchors) != 1 || got.SnapshotDriftedCodeAnchors[0] != id {
+						t.Fatalf("snapshotDriftedCodeAnchors = %v, want [%s]", got.SnapshotDriftedCodeAnchors, id)
+					}
+					return
+				case "source_regression":
+					path := filepath.Join(root, filepath.FromSlash(m.SourceAnchors[index].Path))
+					data := bytes.ReplaceAll(mustRead(t, path), []byte(m.SourceAnchors[index].RequiredSnippets[0]), []byte("// removed"))
+					mustWrite(t, path, data)
+					issue = "SOURCE_ANCHOR_REQUIRED_SNIPPET_MISSING"
 				}
 				writeFixtureManifest(t, root, m)
 				out, code := runFixtureMutation(root, "report")

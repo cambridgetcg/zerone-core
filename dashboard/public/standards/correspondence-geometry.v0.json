@@ -10,13 +10,13 @@
     {
       "id": "compassion",
       "path": "docs/COMPASSION.md",
-      "sha256": "ddebabc2b875532c2a3ec76c50f8f63fcef1007a728b7e260a5da36d24c619ad",
+      "sha256": "f1d5bf357ce1c503aa70efd4f1a6e297700b7d76a9164488f4253210bb82a3f8",
       "role": "NORMATIVE_REGISTER_BOUNDARY"
     },
     {
       "id": "knowledge-metabolism",
       "path": "x/knowledge/keeper/metabolism.go",
-      "sha256": "7b252c5134a6c78b753820890dbcd1eac9d3b263c8bf798c44bc1b41f50aafc6",
+      "sha256": "263832a5b21a593b5bd3394c0e5ab08e8e432bc29ae86d6bf3650864d31359d5",
       "role": "PROTOCOL_RESOURCE_SEMANTICS"
     },
     {
@@ -28,7 +28,7 @@
     {
       "id": "knowledge-types",
       "path": "proto/zerone/knowledge/v1/types.proto",
-      "sha256": "03b34c08d582a05f8b5cb0a0c1a66fc5ab78c2a8c694caeb682acb0283b93a6f",
+      "sha256": "8f3175e0a3678298fd483d96922e325d48548245ab337309970419be7fabd34c",
       "role": "TYPED_KNOWLEDGE_SEMANTICS"
     },
     {

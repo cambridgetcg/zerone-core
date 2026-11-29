@@ -15,6 +15,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 )
 
 const (
@@ -25,9 +26,10 @@ const (
 )
 
 type sourceDiscovery struct {
-	CustomStakingConsumers []string
-	Constructors           []string
-	AbsentTargetModules    []string
+	CustomStakingConsumers   []string
+	Constructors             []string
+	AbsentTargetModules      []string
+	SnapshotDriftedCodePaths []string
 }
 
 type constructorExpectation struct {
@@ -53,15 +55,21 @@ var expectedAdapters = map[string]string{
 	"NewClaimingPotStakingAdapter": "claiming-pot",
 }
 
+func isLiveCodeSourcePath(relativePath string) bool {
+	return strings.HasSuffix(relativePath, ".go")
+}
+
 func validateSource(root string, m manifest, issues *issueSet) (int, sourceDiscovery) {
-	verifiedAnchors := validateSourceAnchors(root, m, issues)
+	verifiedAnchors, driftedCodeAnchors := validateSourceAnchors(root, m, issues)
 	discovery := discoverAppAuthority(root, issues)
 	discovery.AbsentTargetModules = validateTargetModulesAbsent(root, issues)
+	discovery.SnapshotDriftedCodePaths = driftedCodeAnchors
 	return verifiedAnchors, discovery
 }
 
-func validateSourceAnchors(root string, m manifest, issues *issueSet) int {
+func validateSourceAnchors(root string, m manifest, issues *issueSet) (int, []string) {
 	verified := 0
+	var driftedCodeAnchors []string
 	for _, anchor := range m.SourceAnchors {
 		before := len(issues.items)
 		data, reason := readRepositoryFile(root, anchor.Path, maxSourceBytes)
@@ -69,9 +77,20 @@ func validateSourceAnchors(root string, m manifest, issues *issueSet) int {
 			issues.add("SOURCE_ANCHOR_READ_FAILED", fmt.Sprintf("source anchor %s: %s", safeID(anchor.ID), reason))
 			continue
 		}
+		if !utf8.Valid(data) {
+			issues.add("SOURCE_ANCHOR_ENCODING_INVALID", fmt.Sprintf("source anchor %s is not valid UTF-8", safeID(anchor.ID)))
+			continue
+		}
 		digest := sha256Hex(data)
 		if digest != anchor.SHA256 {
-			issues.add("SOURCE_ANCHOR_SHA256_MISMATCH", fmt.Sprintf("source anchor %s does not match its declared SHA-256", safeID(anchor.ID)))
+			// Normative design docs remain exact byte-pinned; live Go source
+			// anchors enforce semantic invariants via required/forbidden snippets
+			// and Go AST discovery while reporting post-snapshot byte drift.
+			if isLiveCodeSourcePath(anchor.Path) {
+				driftedCodeAnchors = append(driftedCodeAnchors, anchor.ID)
+			} else {
+				issues.add("SOURCE_ANCHOR_SHA256_MISMATCH", fmt.Sprintf("source anchor %s does not match its declared SHA-256", safeID(anchor.ID)))
+			}
 		}
 		for i, snippet := range anchor.RequiredSnippets {
 			if snippet == "" || !strings.Contains(string(data), snippet) {
@@ -94,7 +113,8 @@ func validateSourceAnchors(root string, m manifest, issues *issueSet) int {
 			}
 		}
 	}
-	return verified
+	sort.Strings(driftedCodeAnchors)
+	return verified, driftedCodeAnchors
 }
 
 func validateTargetModulesAbsent(root string, issues *issueSet) []string {

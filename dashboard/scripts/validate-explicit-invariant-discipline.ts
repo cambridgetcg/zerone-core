@@ -12,6 +12,7 @@ import {
 export interface ExplicitInvariantDisciplineValidationSummary {
   manifestSha256: string;
   sourceBindingCount: number;
+  driftedLiveCodeBindings: string[];
   primarySourceCount: number;
   integrationTargetCount: number;
   notImplementedIntegrationCount: number;
@@ -27,6 +28,10 @@ export interface ExplicitInvariantDisciplineValidationSummary {
   notRunLocalTestCount: number;
   nonTransferCount: number;
   releaseEffectCount: number;
+}
+
+export function isLiveCodeSourcePath(repositoryPath: string): boolean {
+  return repositoryPath.endsWith(".go") || repositoryPath.endsWith(".proto");
 }
 
 function digest(bytes: string | Uint8Array): string {
@@ -58,9 +63,11 @@ function verifyManifestSeal(raw: string | Uint8Array): string {
 }
 
 /**
- * Verify the sealed manifest and the exact bytes of every reviewed local
- * source binding. Primary-source URLs are inert provenance locators and are
- * deliberately never fetched by this validator.
+ * Verify the sealed manifest, exact bytes of static standard/doc bindings, and
+ * presence/UTF-8 integrity of live code/schema bindings (reporting any
+ * post-snapshot byte drift without blocking code evolution).
+ * Primary-source URLs are inert provenance locators and are deliberately never
+ * fetched by this validator.
  */
 export function validateExplicitInvariantDisciplineRaw(
   raw: string,
@@ -69,13 +76,25 @@ export function validateExplicitInvariantDisciplineRaw(
   const manifestSha256 = verifyManifestSeal(raw);
 
   const discipline = parseExplicitInvariantDisciplineJson(raw);
+  const driftedLiveCodeBindings: string[] = [];
   for (const binding of discipline.sourceBindings) {
     const bytes = sourceBytes.get(binding.path);
     if (bytes === undefined) fail(`source set is missing ${binding.path}`);
-    if (digest(bytes) !== binding.rawSha256) {
+    if (isLiveCodeSourcePath(binding.path)) {
+      const rawBytes =
+        typeof bytes === "string" ? Buffer.from(bytes, "utf8") : bytes;
+      if (rawBytes.byteLength === 0) {
+        fail(`live code source is empty: ${binding.path}`);
+      }
+      decodeUtf8(rawBytes, binding.path);
+      if (digest(bytes) !== binding.rawSha256) {
+        driftedLiveCodeBindings.push(binding.path);
+      }
+    } else if (digest(bytes) !== binding.rawSha256) {
       fail(`source bytes drifted for ${binding.path}; SHA-256 mismatch`);
     }
   }
+  driftedLiveCodeBindings.sort();
   if (sourceBytes.size !== discipline.sourceBindings.length) {
     fail("source set contains an unreviewed or duplicate path");
   }
@@ -133,6 +152,7 @@ export function validateExplicitInvariantDisciplineRaw(
   const summary: ExplicitInvariantDisciplineValidationSummary = {
     manifestSha256,
     sourceBindingCount: discipline.sourceBindings.length,
+    driftedLiveCodeBindings,
     primarySourceCount: discipline.primarySources.length,
     integrationTargetCount: discipline.integrationTargets.length,
     notImplementedIntegrationCount,
@@ -300,8 +320,12 @@ function runCli(): void {
       );
     }
     const summary = validateExplicitInvariantDisciplineRaw(raw, sourceBytes);
+    const driftNote =
+      summary.driftedLiveCodeBindings.length > 0
+        ? `; drifted live-code snapshots: ${summary.driftedLiveCodeBindings.join(", ")}`
+        : "";
     console.log(
-      `explicit invariant discipline: PASS (${summary.recordCount} records: ${summary.familyResultCount} families, ${summary.noGoResultCount} no-go results, ${summary.conditionalUniquenessCount} conditional uniqueness results; ${summary.constraintWitnessCount} constraint witnesses, ${summary.falsifierCount} falsifiers, ${summary.counterexampleCount} counterexamples, ${summary.boundaryTermCount} boundary terms; ${summary.proposedTransferCount} proposed Zerone transfers, ${summary.notRunLocalTestCount} local tests not run, ${summary.nonTransferCount} non-transfer walls; ${summary.integrationTargetCount} integration targets including ${summary.notImplementedIntegrationCount} not implemented; ${summary.releaseEffectCount} enabled effects; ${summary.sourceBindingCount} local source bindings, ${summary.primarySourceCount} offline primary citations)`,
+      `explicit invariant discipline: PASS (${summary.recordCount} records: ${summary.familyResultCount} families, ${summary.noGoResultCount} no-go results, ${summary.conditionalUniquenessCount} conditional uniqueness results; ${summary.constraintWitnessCount} constraint witnesses, ${summary.falsifierCount} falsifiers, ${summary.counterexampleCount} counterexamples, ${summary.boundaryTermCount} boundary terms; ${summary.proposedTransferCount} proposed Zerone transfers, ${summary.notRunLocalTestCount} local tests not run, ${summary.nonTransferCount} non-transfer walls; ${summary.integrationTargetCount} integration targets including ${summary.notImplementedIntegrationCount} not implemented; ${summary.releaseEffectCount} enabled effects; ${summary.sourceBindingCount} local source bindings, ${summary.primarySourceCount} offline primary citations${driftNote})`,
     );
   } catch (error) {
     console.error(

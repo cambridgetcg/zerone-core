@@ -9,7 +9,7 @@ const (
 	journalFormat             = "zerone-agenttool-supabase-observatory-journal/0.1"
 	verificationFormat        = "zerone-agenttool-supabase-observatory-verification/0.1"
 	observationIDDomain       = "zerone.observatory-observation-id/0.1"
-	expectedManifestRawSHA256 = "sha256:37088fde953de11d71c449ac7a88798154add19e59aede9d2f5f1cfd37f9f832"
+	expectedManifestRawSHA256 = "sha256:0ef9cbf76423d95e36f30d305453da6a6a55c3525ac42018e84a306c5f986506"
 )
 
 type manifest struct {
@@ -248,6 +248,7 @@ type verificationReport struct {
 	Decision                 string                `json:"decision"`
 	ManifestRawSHA256        string                `json:"manifest_raw_sha256"`
 	VerifiedLocalSourcePins  int                   `json:"verified_local_source_pins"`
+	DriftedLiveCodePins      []string              `json:"drifted_live_code_pins,omitempty"`
 	PinnedExternalSources    int                   `json:"pinned_external_sources"`
 	PendingBindings          int                   `json:"pending_bindings"`
 	Fixtures                 []fixtureVerification `json:"fixtures"`
