@@ -41,6 +41,7 @@ func (k Keeper) EnableGraduatedReviewerEntry(ctx context.Context) error {
 		{"reviewer_balance_param_enabled", k.ReviewerBalanceParamEnabled},
 		{"review_neutrality_enabled", k.ReviewNeutralityEnabled},
 		{"record_integrity_enabled", k.RecordIntegrityEnabled},
+		{"claim_integrity_enabled", k.ClaimIntegrityEnabled},
 	} {
 		on, err := predecessor.read(ctx)
 		if err != nil {
@@ -50,7 +51,79 @@ func (k Keeper) EnableGraduatedReviewerEntry(ctx context.Context) error {
 			return fmt.Errorf("graduated_reviewer_entry_enabled requires %s", predecessor.name)
 		}
 	}
+	if k.bankKeeper != nil {
+		if err := k.ValidateSeatDepositCustody(ctx); err != nil {
+			return err
+		}
+	}
 	return activation.Enable(ctx, k.storeService, types.GraduatedReviewerEntryEnabledKey, "graduated-reviewer-entry")
+}
+
+// ProbationaryDepositsHeld sums the locked, unreturned deposits across all
+// stored probationary seats (0xA0) so seat-deposit custody covers both classes.
+func (k Keeper) ProbationaryDepositsHeld(ctx context.Context) (sdkmath.Int, error) {
+	store := k.storeService.OpenKVStore(ctx)
+	it, err := store.Iterator(types.ProbationarySeatPrefix, storetypes.PrefixEndBytes(types.ProbationarySeatPrefix))
+	if err != nil {
+		return sdkmath.Int{}, err
+	}
+	total := sdkmath.ZeroInt()
+	for ; it.Valid(); it.Next() {
+		var seat types.ProbationarySeat
+		if err := json.Unmarshal(it.Value(), &seat); err != nil {
+			_ = it.Close()
+			return sdkmath.Int{}, fmt.Errorf("decode probationary seat during custody scan: %w", err)
+		}
+		if seat.DepositReturnedAtBlock == 0 && seat.DepositUzrn > 0 {
+			total = total.Add(sdkmath.NewIntFromUint64(seat.DepositUzrn))
+		}
+	}
+	if err := closeSurvivalIterator(it); err != nil {
+		return sdkmath.Int{}, err
+	}
+	return total, nil
+}
+
+// processGraduatedEntryBeginBlock drains due probationary deposit returns when
+// marker 0x98 is active. With 0x98 off, it performs one gas-free marker read
+// and returns immediately with zero state or gas impact.
+func (k Keeper) processGraduatedEntryBeginBlock(ctx context.Context) error {
+	enabled, err := k.GraduatedReviewerEntryEnabled(ctx)
+	if err != nil || !enabled {
+		return err
+	}
+	if _, err := k.ProcessProbationaryDepositReturns(ctx); err != nil {
+		k.Logger(ctx).Error("probationary seat deposit returns remain pending", "error", err)
+	}
+	return nil
+}
+
+// maybeRecordProbationaryChallengeOutcomeForFact connects real adversarial
+// challenge outcomes (causeChallengeSurvived / causeChallengeDisproven in
+// SetFact) to probationary track records when marker 0x98 is active.
+func (k Keeper) maybeRecordProbationaryChallengeOutcomeForFact(ctx context.Context, fact *types.Fact, factSurvivedChallenge bool) {
+	if fact == nil || fact.ClaimId == "" {
+		return
+	}
+	enabled, err := k.GraduatedReviewerEntryEnabled(ctx)
+	if err != nil {
+		k.Logger(ctx).Error("read graduated reviewer entry marker on challenge outcome", "fact_id", fact.Id, "error", err)
+		return
+	}
+	if !enabled {
+		return
+	}
+	round, found := k.GetRoundByClaimID(ctx, fact.ClaimId)
+	if !found || round == nil {
+		return
+	}
+	height := uint64(sdk.UnwrapSDKContext(ctx).BlockHeight())
+	if height <= round.RevealDeadline {
+		return
+	}
+	if _, err := k.RecordProbationaryChallengeOutcome(ctx, round.Id, factSurvivedChallenge); err != nil {
+		k.Logger(ctx).Error("record probationary challenge outcome", "round_id", round.Id, "fact_id", fact.Id, "survived", factSurvivedChallenge, "error", err)
+	}
 }
 
 // GetGraduatedEntryPolicy returns the stored graduation policy, or defaults if unset.

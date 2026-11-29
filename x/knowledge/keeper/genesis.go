@@ -71,7 +71,11 @@ func (k Keeper) ExportGenesis(ctx context.Context) *types.GenesisState {
 	// without the marker, and every stored round consistent. The predecessor
 	// rule is left to import, so an export reflects whatever markers a chain
 	// or test selected.
-	if err := types.ValidateSeatDepositPresence(gs); err != nil {
+	graduated, err := k.GraduatedReviewerEntryEnabled(ctx)
+	if err != nil {
+		panic(err)
+	}
+	if err := types.ValidateSeatDepositPresenceWithGraduation(gs, graduated); err != nil {
 		panic(fmt.Errorf("export seat deposits: %w", err))
 	}
 	if err := k.exportGenesisAccounting(ctx, gs); err != nil {

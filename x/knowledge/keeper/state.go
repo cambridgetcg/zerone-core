@@ -359,11 +359,15 @@ func (k Keeper) setVerificationRound(ctx context.Context, round *types.Verificat
 		}
 		return k.setVerificationRoundLegacy(ctx, round)
 	}
-	if err := types.ValidateVerificationRoundRecord(round, true); err != nil {
+	graduated, err := k.GraduatedReviewerEntryEnabled(ctx)
+	if err != nil {
+		return err
+	}
+	if err := types.ValidateVerificationRoundRecordWithGraduation(round, true, graduated); err != nil {
 		return err
 	}
 	if fundingClaim != nil {
-		if err := types.ValidateClaimFundingRound(fundingClaim, round); err != nil {
+		if err := types.ValidateClaimFundingRoundWithGraduation(fundingClaim, round, graduated); err != nil {
 			return err
 		}
 	} else if round.ClaimRefundSettlement != nil {
@@ -383,7 +387,7 @@ func (k Keeper) setVerificationRound(ctx context.Context, round *types.Verificat
 		if err := proto.Unmarshal(previousBytes, previous); err != nil {
 			return fmt.Errorf("decode prior round: %w", err)
 		}
-		if err := types.ValidateVerificationRoundRecord(previous, true); err != nil {
+		if err := types.ValidateVerificationRoundRecordWithGraduation(previous, true, graduated); err != nil {
 			return err
 		}
 		if previous.Id != round.Id || previous.ClaimId != round.ClaimId || previous.CommitmentScheme != round.CommitmentScheme || previous.CommitmentChainId != round.CommitmentChainId || previous.ReviewPolicyVersion != round.ReviewPolicyVersion {
@@ -419,7 +423,7 @@ func (k Keeper) setVerificationRound(ctx context.Context, round *types.Verificat
 	if err := types.ValidateClaimRefundSettlementUpdate(previous, round); err != nil {
 		return err
 	}
-	if err := types.ValidateSeatDepositUpdate(previous, round); err != nil {
+	if err := types.ValidateSeatDepositUpdateWithGraduation(previous, round, graduated); err != nil {
 		return err
 	}
 	if round.SeatTerms != nil && !seating {

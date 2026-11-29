@@ -33,7 +33,13 @@ func (k Keeper) BeginBlocker(ctx context.Context) error {
 	// completed by its aggregation deadline has its deposit returns frozen
 	// there, so it cannot hold deposits. With the seat-deposit marker off
 	// this returns at once and reads nothing (seat_deposit.go).
-	return execution.freezeOverdueSeatDepositReturns(ctx)
+	if err := execution.freezeOverdueSeatDepositReturns(ctx); err != nil {
+		return err
+	}
+	// Reviewer-entry step C (v2, marker 0x98): bounded probationary deposit
+	// returns from the isolated 0xA2 queue. With 0x98 off, performs one
+	// gas-free marker read and returns immediately.
+	return k.processGraduatedEntryBeginBlock(ctx)
 }
 
 func (k roundsExecution) beginBlockInconclusiveAccounting(ctx context.Context, inconclusiveAccounting bool) error {

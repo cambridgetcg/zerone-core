@@ -217,7 +217,11 @@ func (k Keeper) reviewPolicyForRound(ctx context.Context, round *types.Verificat
 	if policy != round.ReviewPolicyVersion || round.CommitmentScheme != types.CommitmentSchemeReviewV2 {
 		return 0, fmt.Errorf("review policy must match its claim and bound commitment scheme")
 	}
-	if err := types.ValidateVerificationRoundRecord(round, true); err != nil {
+	graduated, err := k.GraduatedReviewerEntryEnabled(ctx)
+	if err != nil {
+		return 0, err
+	}
+	if err := types.ValidateVerificationRoundRecordWithGraduation(round, true, graduated); err != nil {
 		return 0, err
 	}
 	return policy, nil

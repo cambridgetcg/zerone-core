@@ -167,7 +167,11 @@ func (k Keeper) validatePendingVerifierRewardIndex(ctx context.Context, rounds [
 		if err := types.ValidateClaimRefundSettlement(round); err != nil {
 			return err
 		}
-		if err := types.ValidateRoundSeatDeposits(round); err != nil {
+		graduated, err := k.GraduatedReviewerEntryEnabled(ctx)
+		if err != nil {
+			return err
+		}
+		if err := types.ValidateRoundSeatDepositsWithGraduation(round, graduated); err != nil {
 			return err
 		}
 		// Seat-deposit returns are pending obligations too (reviewer-entry

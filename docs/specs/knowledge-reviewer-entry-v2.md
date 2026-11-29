@@ -52,7 +52,14 @@ A lowered deposit alone does not enable review if gas costs 10× a newcomer's ba
 
 ---
 
-## 3. What Remains Separate
+## 3. Wired Hooks vs What Remains Separate
 
-- **Wire / proto wiring:** Wiring `SubmitProbationaryCommitment`, `RevealProbationaryVote`, `ProcessProbationaryDepositReturns`, and `EffectiveCountedSeatDepositFor` into `MsgSubmitCommitment` / `BeginBlocker` / proto definitions requires a coordinated consensus upgrade carrier and regeneration of `.pb.go` + TypeScript SDK codecs. When counted `SubmitCommitment` is wired, add the symmetric `U2` check rejecting an address that already holds a probationary seat in the same round. (PR #200 already decouples live Go/proto files from static observatory SHA-256 cascades, removing the cross-file byte-freeze blocker for that follow-up wiring.)
-- **Activation:** `GraduatedReviewerEntryEnabledKey` (`0x98`) is default-off; enabling it on any live network remains an explicit governance and owner decision.
+- **Wired (default-off behind marker `0x98`, zero parity impact when off):**
+  - `EnableGraduatedReviewerEntry` validates all predecessor markers (`seat_deposit`, `reviewer_balance_param`, `review_neutrality`, `record_integrity`, `claim_integrity`) and `ValidateSeatDepositCustody`.
+  - Counted `SubmitCommitment` (`submitDepositedCommitment`) enforces the symmetric `U2` guard (refusing an address that already holds a probationary seat in the round) and applies `EffectiveCountedSeatDepositFor` (lowering a graduated reviewer's locked counted-seat deposit from 100 ZRN to 1 ZRN while preserving exact per-seat returns and `knowledge_seat_deposits` escrow custody).
+  - `BeginBlocker` drains due probationary deposit returns from the isolated `0xA2` queue via `processGraduatedEntryBeginBlock` (non-fatal per-seat retry).
+  - `SetFact` (`setFactWithHistory`) automatically propagates real adversarial challenge outcomes (`causeChallengeSurvived` / `causeChallengeDisproven`) to probationary track records (strictly after `RevealDeadline`, idempotent via `0xA4`).
+  - `SeatDepositCustody` and `ExportGenesis` account for graduated counted deposits and unreturned probationary deposits.
+- **What remains separate:**
+  - **Proto / wire messages:** Exposing `MsgSubmitProbationaryCommitment`, `MsgRevealProbationaryVote`, gRPC query endpoints, and TypeScript SDK codecs requires regenerating `.pb.go` + TS codecs in a coordinated consensus upgrade carrier.
+  - **Activation:** `GraduatedReviewerEntryEnabledKey` (`0x98`) is default-off; enabling it on any live network remains an explicit governance and owner decision.
