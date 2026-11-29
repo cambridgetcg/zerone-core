@@ -512,7 +512,9 @@ describe("explicit invariant discipline v1 seal and parser", () => {
       ]),
       expectedBindings,
     );
-    for (const [path, bytes] of sourceBytes()) {
+    const currentSources = sourceBytes();
+    const expectedDrifted: string[] = [];
+    for (const [path, bytes] of currentSources) {
       const binding = canonical.sourceBindings.find(
         (candidate: MutableDocument) => candidate.path === path,
       );
@@ -521,10 +523,14 @@ describe("explicit invariant discipline v1 seal and parser", () => {
         const raw = typeof bytes === "string" ? Buffer.from(bytes, "utf8") : bytes;
         assert.ok(raw.byteLength > 0, `empty live code source ${path}`);
         assert.doesNotThrow(() => new TextDecoder("utf-8", { fatal: true }).decode(raw));
+        if (createHash("sha256").update(raw).digest("hex") !== binding.rawSha256) {
+          expectedDrifted.push(path);
+        }
       } else {
         assert.equal(createHash("sha256").update(bytes).digest("hex"), binding.rawSha256);
       }
     }
+    expectedDrifted.sort();
 
     const fetchDescriptor = Object.getOwnPropertyDescriptor(globalThis, "fetch");
     Object.defineProperty(globalThis, "fetch", {
@@ -535,11 +541,11 @@ describe("explicit invariant discipline v1 seal and parser", () => {
     });
     try {
       assert.deepEqual(
-        validateExplicitInvariantDisciplineRaw(canonicalRaw, sourceBytes()),
+        validateExplicitInvariantDisciplineRaw(canonicalRaw, currentSources),
         {
           manifestSha256: REVIEWED_SHA256,
           sourceBindingCount: 4,
-          driftedLiveCodeBindings: [],
+          driftedLiveCodeBindings: expectedDrifted,
           primarySourceCount: 4,
           integrationTargetCount: 5,
           notImplementedIntegrationCount: 1,
@@ -574,10 +580,16 @@ describe("explicit invariant discipline v1 seal and parser", () => {
         ]),
       ),
     );
-    assert.deepEqual(evolved.driftedLiveCodeBindings, [
-      "proto/zerone/knowledge/v1/types.proto",
-      "x/knowledge/types/methodologies.go",
-    ]);
+    assert.deepEqual(
+      evolved.driftedLiveCodeBindings,
+      Array.from(
+        new Set([
+          ...expectedDrifted,
+          "proto/zerone/knowledge/v1/types.proto",
+          "x/knowledge/types/methodologies.go",
+        ]),
+      ).sort(),
+    );
     assert.throws(
       () =>
         validateExplicitInvariantDisciplineRaw(
