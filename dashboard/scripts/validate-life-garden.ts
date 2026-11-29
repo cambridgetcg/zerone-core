@@ -175,12 +175,12 @@ function preflight(raw: string, label: string): void {
   if (Buffer.byteLength(raw, "utf8") > STATIC_STANDARD_MAX_BYTES) {
     fail(label, `document exceeds ${STATIC_STANDARD_MAX_BYTES} UTF-8 bytes`);
   }
+  rejectExcessiveJsonNesting(raw, label);
   try {
     JSON.parse(raw);
   } catch (error) {
     fail(label, `invalid JSON: ${error instanceof Error ? error.message : "unknown"}`);
   }
-  rejectExcessiveJsonNesting(raw, label);
   rejectDuplicateJsonKeys(raw, label);
 }
 

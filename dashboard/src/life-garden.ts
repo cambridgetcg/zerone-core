@@ -406,6 +406,20 @@ function asObject(value: unknown, path: string): JsonObject {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     fail(path, "expected an object");
   }
+  const proto = Object.getPrototypeOf(value);
+  if (proto !== Object.prototype && proto !== null) {
+    fail(path, "expected a plain JSON object");
+  }
+  const ownKeys = Reflect.ownKeys(value);
+  for (const key of ownKeys) {
+    if (typeof key !== "string") {
+      fail(path, "object must not contain symbol keys");
+    }
+    const desc = Object.getOwnPropertyDescriptor(value, key);
+    if (!desc || !("value" in desc) || !desc.enumerable) {
+      fail(path, "object must contain enumerable data properties only");
+    }
+  }
   return value as JsonObject;
 }
 
@@ -429,8 +443,21 @@ function asArray(
   path: string,
   maximum = MAX_ARRAY_ITEMS,
 ): unknown[] {
-  if (!Array.isArray(value)) fail(path, "expected an array");
+  if (!Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype) {
+    fail(path, "expected an array");
+  }
   if (value.length > maximum) fail(path, `must contain at most ${maximum} items`);
+  const descriptors = Object.getOwnPropertyDescriptors(value);
+  const ownKeys = Reflect.ownKeys(descriptors);
+  if (ownKeys.some((key) => typeof key !== "string") || ownKeys.length !== value.length + 1) {
+    fail(path, "must be a dense array without extra properties");
+  }
+  for (let index = 0; index < value.length; index += 1) {
+    const desc = descriptors[String(index)];
+    if (!desc || !("value" in desc) || !desc.enumerable) {
+      fail(path, "must be a dense array without holes or accessors");
+    }
+  }
   return value;
 }
 
@@ -439,8 +466,16 @@ function asString(
   path: string,
   maximum = MAX_STRING_LENGTH,
 ): string {
-  if (typeof value !== "string" || value.length === 0 || value.length > maximum) {
-    fail(path, `expected a non-empty string of at most ${maximum} characters`);
+  if (
+    typeof value !== "string" ||
+    value.length === 0 ||
+    value.trim().length === 0 ||
+    value.length > maximum ||
+    /[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069\ud800-\udfff]/u.test(
+      value,
+    )
+  ) {
+    fail(path, `expected a non-empty safe string of at most ${maximum} characters`);
   }
   return value;
 }
@@ -1576,17 +1611,134 @@ export function parseKarmaFoundation(value: unknown): KarmaFoundation {
   };
 }
 
+function rejectExcessiveJsonNesting(raw: string, label: string): void {
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (const character of raw) {
+    if (inString) {
+      if (escaped) {
+        escaped = false;
+      } else if (character === "\\") {
+        escaped = true;
+      } else if (character === '"') {
+        inString = false;
+      }
+      continue;
+    }
+    if (character === '"') {
+      inString = true;
+    } else if (character === "{" || character === "[") {
+      depth += 1;
+      if (depth > 64) {
+        throw new LifeGardenDataError(
+          `${label}: JSON nesting exceeds the v1 limit of 64`,
+        );
+      }
+    } else if (character === "}" || character === "]") {
+      depth -= 1;
+    }
+  }
+}
+
+function rejectDuplicateJsonKeys(raw: string, label: string): void {
+  let offset = 0;
+  const whitespace = (): void => {
+    while (/\s/.test(raw[offset] ?? "")) offset += 1;
+  };
+  const scanString = (): string => {
+    const start = offset;
+    offset += 1;
+    while (offset < raw.length) {
+      if (raw[offset] === "\\") {
+        offset += 2;
+        continue;
+      }
+      if (raw[offset] === '"') {
+        offset += 1;
+        return JSON.parse(raw.slice(start, offset)) as string;
+      }
+      offset += 1;
+    }
+    throw new LifeGardenDataError(`${label} contains an unterminated JSON string`);
+  };
+  const scanValue = (path: string): void => {
+    whitespace();
+    const token = raw[offset];
+    if (token === "{") {
+      offset += 1;
+      whitespace();
+      const keys = new Set<string>();
+      if (raw[offset] === "}") {
+        offset += 1;
+        return;
+      }
+      while (offset < raw.length) {
+        whitespace();
+        const key = scanString();
+        const keyPath = `${path}.${key}`;
+        if (keys.has(key)) {
+          throw new LifeGardenDataError(`${label}: ${keyPath}: duplicate JSON object key`);
+        }
+        keys.add(key);
+        whitespace();
+        offset += 1;
+        scanValue(keyPath);
+        whitespace();
+        if (raw[offset] === "}") {
+          offset += 1;
+          return;
+        }
+        offset += 1;
+      }
+      return;
+    }
+    if (token === "[") {
+      offset += 1;
+      whitespace();
+      if (raw[offset] === "]") {
+        offset += 1;
+        return;
+      }
+      let index = 0;
+      while (offset < raw.length) {
+        scanValue(`${path}[${index}]`);
+        whitespace();
+        if (raw[offset] === "]") {
+          offset += 1;
+          return;
+        }
+        offset += 1;
+        index += 1;
+      }
+      return;
+    }
+    if (token === '"') {
+      scanString();
+      return;
+    }
+    while (offset < raw.length && !/[\s,\]}]/.test(raw[offset] ?? "")) {
+      offset += 1;
+    }
+  };
+  scanValue("$");
+}
+
 function parseJson(raw: string, label: string): unknown {
   if (new TextEncoder().encode(raw).byteLength > STATIC_STANDARD_MAX_BYTES) {
     throw new LifeGardenDataError(
       `${label} exceeds ${STATIC_STANDARD_MAX_BYTES} UTF-8 bytes`,
     );
   }
+  rejectExcessiveJsonNesting(raw, label);
+  let parsed: unknown;
   try {
-    return JSON.parse(raw) as unknown;
+    parsed = JSON.parse(raw) as unknown;
   } catch {
     throw new LifeGardenDataError(`${label} contains malformed JSON`);
   }
+  rejectDuplicateJsonKeys(raw, label);
+  return parsed;
 }
 
 export function parseEpigeneticsCapabilityGardenJson(
