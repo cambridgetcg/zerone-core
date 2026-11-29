@@ -88,7 +88,7 @@ function only(over: Partial<GateInput>) {
 
 describe("the baseline", () => {
   test("a fresh agent on an allowed channel with R in order is admitted", () => {
-    expect(evaluateGates(input())).toEqual({ kind: "admit", reasons: [], revokeFirst: false });
+    expect(evaluateGates(input())).toEqual({ kind: "admit", reasons: [] });
   });
 });
 
@@ -235,17 +235,50 @@ describe("re-grant of an expired, unclaimed admittee, once", () => {
 
   test("an admittee whose seed is unclaimed and whose allowance lapsed (and was pruned) gets a re-grant", () => {
     expect(evaluateGates(input({ ledger: ledgerWith({ entries: [admitted] }), subject: lapsedSubject })))
-      .toEqual({ kind: "regrant", reasons: [], revokeFirst: false });
+      .toEqual({ kind: "regrant", reasons: [] });
   });
 
-  test("an expired grant that is still stored is revoked in the same transaction", () => {
+  test("an expired grant that is still stored is refused as expired_grant_not_pruned (never revoked+regranted in one tx)", () => {
     const expired = grantFromR(made.address, "2026-10-20T00:00:00Z");
     const verdict = evaluateGates(input({
       ledger: ledgerWith({ entries: [admitted] }),
       subject: { ...lapsedSubject, grantsToAddress: [expired] },
       global: baseGlobal({ registrarIssued: [expired] }),
     }));
-    expect(verdict).toEqual({ kind: "regrant", reasons: [], revokeFirst: true });
+    expect(verdict).toEqual({ kind: "refuse", reasons: ["expired_grant_not_pruned"] });
+    // Even if only one REST view (grantee allowances vs granter issued) still
+    // shows the unpruned expired grant, fail closed and wait for pruning.
+    const subjectOnly = evaluateGates(input({
+      ledger: ledgerWith({ entries: [admitted] }),
+      subject: { ...lapsedSubject, grantsToAddress: [expired] },
+      global: baseGlobal({ registrarIssued: [] }),
+    }));
+    expect(subjectOnly).toEqual({ kind: "refuse", reasons: ["expired_grant_not_pruned"] });
+  });
+
+  test("re-grant requires block time strictly past recorded grant_expiration (exact boundary does not prune the expiry queue)", () => {
+    const atExactExpiry = baseGlobal({
+      status: { network: "zerone-1", height: 1_402_800, time: "2026-10-15T00:00:00Z" },
+    });
+    const verdict = evaluateGates(input({
+      ledger: ledgerWith({ entries: [admitted] }),
+      subject: lapsedSubject,
+      global: atExactExpiry,
+      now: new Date("2026-10-15T00:00:10Z"),
+    }));
+    expect(verdict.kind).toBe("refuse");
+    expect(verdict.reasons).toContain("already_admitted");
+    // Strictly after expiry (once a committed block with blockTime > expiration
+    // has run x/feegrant's RemoveExpiredAllowances EndBlocker), re-grant opens.
+    const strictlyAfter = baseGlobal({
+      status: { network: "zerone-1", height: 1_402_801, time: "2026-10-15T00:00:01Z" },
+    });
+    expect(evaluateGates(input({
+      ledger: ledgerWith({ entries: [admitted] }),
+      subject: lapsedSubject,
+      global: strictlyAfter,
+      now: new Date("2026-10-15T00:00:10Z"),
+    }))).toEqual({ kind: "regrant", reasons: [] });
   });
 
   test("only once, only while unclaimed, only while the allowance is not live, only for the same keys", () => {

@@ -15,7 +15,6 @@ import {
   CHAIN_ID,
   MSG_ADD_BOOTSTRAP_ENTRY,
   MSG_GRANT_ALLOWANCE,
-  MSG_REVOKE_ALLOWANCE,
   REGRANT_GAS,
   TX_TIMEOUT_BLOCKS,
 } from "./policy.ts";
@@ -116,16 +115,15 @@ export function buildAdmissionTx(run: ZeronedRunner, workHome: string, registrar
   return withFee(add, [...add.body.messages, ...grant.body.messages], ADMIT_GAS);
 }
 
-/** A re-grant for an admittee whose seed is unclaimed and whose allowance
- * lapsed: optionally revoke the expired, unpruned grant, then grant afresh. */
-export function buildRegrantTx(run: ZeronedRunner, workHome: string, registrar: string, address: string, expiration: string, revokeFirst: boolean, timeoutHeight: number): UnsignedTx {
+/** A re-grant for an admittee whose seed is unclaimed and whose expired
+ * allowance has already been pruned by x/feegrant's EndBlocker. Never bundles
+ * MsgRevokeAllowance with MsgGrantAllowance: Cosmos SDK x/feegrant's
+ * revokeAllowance deletes the expiry queue under swapped (grantee, granter)
+ * arguments, leaving the old queue key to delete the new grant in the same
+ * block's EndBlocker. */
+export function buildRegrantTx(run: ZeronedRunner, workHome: string, registrar: string, address: string, expiration: string, timeoutHeight: number): UnsignedTx {
   const grant = generate(run, workHome, grantArgs(registrar, address, expiration), timeoutHeight);
-  const messages = [...grant.body.messages];
-  if (revokeFirst) {
-    const revoke = generate(run, workHome, ["feegrant", "revoke", registrar, address, "--from", registrar], timeoutHeight);
-    messages.unshift(...revoke.body.messages);
-  }
-  return withFee(grant, messages, REGRANT_GAS);
+  return withFee(grant, [...grant.body.messages], REGRANT_GAS);
 }
 
 function coinIs(coins: unknown, amount: number): boolean {
@@ -133,7 +131,7 @@ function coinIs(coins: unknown, amount: number): boolean {
 }
 
 /** Checks the CLI's output is exactly what the door means to sign. */
-export function checkBuiltTx(tx: UnsignedTx, want: { kind: "admit" | "regrant"; registrar: string; address: string; expiration: string; revokeFirst: boolean; timeoutHeight: number }): string[] {
+export function checkBuiltTx(tx: UnsignedTx, want: { kind: "admit" | "regrant"; registrar: string; address: string; expiration: string; timeoutHeight: number }): string[] {
   const problems: string[] = [];
   // Without its timeout height a lost broadcast could land at any later time,
   // and the door could never prove it gone.
@@ -141,16 +139,13 @@ export function checkBuiltTx(tx: UnsignedTx, want: { kind: "admit" | "regrant"; 
   const msgs = tx.body.messages;
   const expectTypes = want.kind === "admit"
     ? [MSG_ADD_BOOTSTRAP_ENTRY, MSG_GRANT_ALLOWANCE]
-    : want.revokeFirst ? [MSG_REVOKE_ALLOWANCE, MSG_GRANT_ALLOWANCE] : [MSG_GRANT_ALLOWANCE];
+    : [MSG_GRANT_ALLOWANCE];
   const types = msgs.map((m) => m?.["@type"]);
   if (JSON.stringify(types) !== JSON.stringify(expectTypes)) problems.push(`messages ${JSON.stringify(types)}`);
   for (const m of msgs) {
     if (m?.["@type"] === MSG_ADD_BOOTSTRAP_ENTRY) {
       if (m.authority !== want.registrar) problems.push("bootstrap authority is not R");
       if (JSON.stringify(m.addresses) !== JSON.stringify([want.address])) problems.push("bootstrap addresses");
-    }
-    if (m?.["@type"] === MSG_REVOKE_ALLOWANCE) {
-      if (m.granter !== want.registrar || m.grantee !== want.address) problems.push("revoke parties");
     }
     if (m?.["@type"] === MSG_GRANT_ALLOWANCE) {
       if (m.granter !== want.registrar || m.grantee !== want.address) problems.push("grant parties");
