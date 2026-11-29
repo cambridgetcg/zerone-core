@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 const (
@@ -52,6 +53,10 @@ var (
 	}
 )
 
+func isLiveCodePinPath(relativePath string) bool {
+	return strings.HasSuffix(relativePath, ".go") || strings.HasSuffix(relativePath, ".ts")
+}
+
 func verifyRepository(repositoryRoot string) (verificationReport, error) {
 	root, err := os.OpenRoot(repositoryRoot)
 	if err != nil {
@@ -77,6 +82,7 @@ func verifyRepository(repositoryRoot string) (verificationReport, error) {
 		return verificationReport{}, err
 	}
 	localPins, externalPins := 0, 0
+	var driftedLiveCodePins []string
 	for _, pin := range contract.SourcePins {
 		switch pin.Verification {
 		case "LOCAL_BYTES":
@@ -84,7 +90,14 @@ func verifyRepository(repositoryRoot string) (verificationReport, error) {
 			if err != nil {
 				return verificationReport{}, fmt.Errorf("source pin %s unavailable: %w", pin.ID, err)
 			}
-			if actual := rawSHA256(data); actual != pin.RawSHA256 {
+			if isLiveCodePinPath(pin.Path) {
+				if len(data) == 0 || !utf8.Valid(data) {
+					return verificationReport{}, fmt.Errorf("source pin %s is empty or not valid UTF-8", pin.ID)
+				}
+				if actual := rawSHA256(data); actual != pin.RawSHA256 {
+					driftedLiveCodePins = append(driftedLiveCodePins, pin.ID)
+				}
+			} else if actual := rawSHA256(data); actual != pin.RawSHA256 {
 				return verificationReport{}, fmt.Errorf("source pin %s raw SHA-256 = %s, want %s", pin.ID, actual, pin.RawSHA256)
 			}
 			localPins++
@@ -94,6 +107,7 @@ func verifyRepository(repositoryRoot string) (verificationReport, error) {
 			return verificationReport{}, fmt.Errorf("source pin %s has unknown verification mode %q", pin.ID, pin.Verification)
 		}
 	}
+	sort.Strings(driftedLiveCodePins)
 	schemaBytes, err := readRootFile(root, contract.Schema.Path, maxSchemaBytes)
 	if err != nil {
 		return verificationReport{}, fmt.Errorf("read schema: %w", err)
@@ -107,6 +121,7 @@ func verifyRepository(repositoryRoot string) (verificationReport, error) {
 	report := verificationReport{
 		Format: verificationFormat, Protocol: protocolID, Decision: "COHERENT_SOURCE_ONLY",
 		ManifestRawSHA256: rawSHA256(manifestBytes), VerifiedLocalSourcePins: localPins,
+		DriftedLiveCodePins:   driftedLiveCodePins,
 		PinnedExternalSources: externalPins, PendingBindings: len(contract.PendingBindings),
 		CandidateEffects: contract.CandidateEffects, ObservedValidatorEffects: contract.ValidatorExecution,
 	}

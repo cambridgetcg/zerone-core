@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
 	"runtime"
 	"strings"
 	"testing"
@@ -326,6 +327,88 @@ func TestBoundedRepositoryReaderRejectsSymlinksAndMissingSources(t *testing.T) {
 	if _, err := readRootFile(root, "../source.json", 1024); err == nil {
 		t.Fatal("path escape was accepted")
 	}
+}
+
+func TestLiveCodePinsAllowEvolutionWhileStaticPinsStaySealed(t *testing.T) {
+	copyRepo := func(t *testing.T) string {
+		t.Helper()
+		srcRoot := repositoryRoot(t)
+		dstRoot := t.TempDir()
+		relPaths := []string{
+			manifestRelativePath,
+			"tools/zerone-supabase-observatory/protocol/observation-journal.v0.1.schema.json",
+			"tools/zerone-supabase-observatory/testdata/valid-current-observation.json",
+			"tools/zerone-supabase-observatory/testdata/same-height-conflicts-preserved.json",
+			"tools/zerone-supabase-observatory/testdata/truncated-unavailable-source-fails-closed.json",
+		}
+		for _, pin := range expectedSourcePins {
+			if pin.Verification == "LOCAL_BYTES" {
+				relPaths = append(relPaths, pin.Path)
+			}
+		}
+		for _, rel := range relPaths {
+			data := mustRead(t, filepath.Join(srcRoot, filepath.FromSlash(rel)))
+			dst := filepath.Join(dstRoot, filepath.FromSlash(rel))
+			if err := os.MkdirAll(filepath.Dir(dst), 0o700); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(dst, data, 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return dstRoot
+	}
+
+	t.Run("evolved go and ts pins succeed and report drift", func(t *testing.T) {
+		root := copyRepo(t)
+		for _, rel := range []string{"x/knowledge/keeper/tok_bundle.go", "dashboard/functions/api/_knowledge.ts"} {
+			p := filepath.Join(root, filepath.FromSlash(rel))
+			data := append(mustRead(t, p), []byte("\n// benign post-snapshot evolution\n")...)
+			if err := os.WriteFile(p, data, 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		report, err := verifyRepository(root)
+		if err != nil {
+			t.Fatalf("expected evolved live-code pins to verify: %v", err)
+		}
+		if report.VerifiedLocalSourcePins != 6 {
+			t.Fatalf("verified_local_source_pins = %d, want 6", report.VerifiedLocalSourcePins)
+		}
+		want := []string{"zerone.knowledge-geometry-projection", "zerone.tok-bundle-implementation"}
+		if !reflect.DeepEqual(report.DriftedLiveCodePins, want) {
+			t.Fatalf("drifted_live_code_pins = %v, want %v", report.DriftedLiveCodePins, want)
+		}
+	})
+
+	t.Run("invalid utf8 or missing live-code pin fails closed", func(t *testing.T) {
+		root := copyRepo(t)
+		tokPath := filepath.Join(root, filepath.FromSlash("x/knowledge/keeper/tok_bundle.go"))
+		if err := os.WriteFile(tokPath, []byte{0xff}, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := verifyRepository(root); err == nil || !strings.Contains(err.Error(), "valid UTF-8") {
+			t.Fatalf("invalid utf8 live-code pin was accepted: %v", err)
+		}
+		if err := os.Remove(tokPath); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := verifyRepository(root); err == nil || !strings.Contains(err.Error(), "unavailable") {
+			t.Fatalf("missing live-code pin was accepted: %v", err)
+		}
+	})
+
+	t.Run("drifted static doc pin still fails closed", func(t *testing.T) {
+		root := copyRepo(t)
+		docPath := filepath.Join(root, filepath.FromSlash("docs/TOK_SUBSTRATE.md"))
+		data := append(mustRead(t, docPath), '\n')
+		if err := os.WriteFile(docPath, data, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := verifyRepository(root); err == nil || !strings.Contains(err.Error(), "raw SHA-256") {
+			t.Fatalf("drifted static doc pin was accepted: %v", err)
+		}
+	})
 }
 
 func fixturePaths() []string {
