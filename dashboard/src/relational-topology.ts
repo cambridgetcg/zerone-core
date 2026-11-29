@@ -941,17 +941,46 @@ export function parseRelationalTopology(value: unknown): RelationalTopology {
   };
 }
 
+function rejectExcessivePreParseNesting(raw: string, maxDepth = 48): void {
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (const ch of raw) {
+    if (inString) {
+      if (escaped) {
+        escaped = false;
+      } else if (ch === "\\") {
+        escaped = true;
+      } else if (ch === '"') {
+        inString = false;
+      }
+      continue;
+    }
+    if (ch === '"') {
+      inString = true;
+    } else if (ch === "{" || ch === "[") {
+      depth += 1;
+      if (depth > maxDepth) {
+        fail("$", `JSON nesting exceeds ${maxDepth}`);
+      }
+    } else if (ch === "}" || ch === "]") {
+      depth -= 1;
+    }
+  }
+}
+
 export function parseRelationalTopologyJson(raw: string): RelationalTopology {
   if (new TextEncoder().encode(raw).byteLength > RELATIONAL_TOPOLOGY_MAX_BYTES) {
     fail("$", `exceeds the ${RELATIONAL_TOPOLOGY_MAX_BYTES}-byte limit`);
   }
+  rejectExcessivePreParseNesting(raw);
+  rejectDuplicateKeysAndDepth(raw);
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw) as unknown;
   } catch (error) {
     fail("$", `is invalid JSON: ${error instanceof Error ? error.message : "unknown error"}`);
   }
-  rejectDuplicateKeysAndDepth(raw);
   return parseRelationalTopology(parsed);
 }
 
