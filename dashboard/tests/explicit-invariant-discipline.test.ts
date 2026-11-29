@@ -24,7 +24,10 @@ import {
   parseExplicitInvariantDisciplineJson,
   renderExplicitInvariantDiscipline,
 } from "../src/explicit-invariant-discipline";
-import { validateExplicitInvariantDisciplineRaw } from "../scripts/validate-explicit-invariant-discipline";
+import {
+  isLiveCodeSourcePath,
+  validateExplicitInvariantDisciplineRaw,
+} from "../scripts/validate-explicit-invariant-discipline";
 
 type MutableDocument = Record<string, any>;
 
@@ -514,7 +517,13 @@ describe("explicit invariant discipline v1 seal and parser", () => {
         (candidate: MutableDocument) => candidate.path === path,
       );
       assert.ok(binding);
-      assert.equal(createHash("sha256").update(bytes).digest("hex"), binding.rawSha256);
+      if (isLiveCodeSourcePath(path)) {
+        const raw = typeof bytes === "string" ? Buffer.from(bytes, "utf8") : bytes;
+        assert.ok(raw.byteLength > 0, `empty live code source ${path}`);
+        assert.doesNotThrow(() => new TextDecoder("utf-8", { fatal: true }).decode(raw));
+      } else {
+        assert.equal(createHash("sha256").update(bytes).digest("hex"), binding.rawSha256);
+      }
     }
 
     const fetchDescriptor = Object.getOwnPropertyDescriptor(globalThis, "fetch");
@@ -530,6 +539,7 @@ describe("explicit invariant discipline v1 seal and parser", () => {
         {
           manifestSha256: REVIEWED_SHA256,
           sourceBindingCount: 4,
+          driftedLiveCodeBindings: [],
           primarySourceCount: 4,
           integrationTargetCount: 5,
           notImplementedIntegrationCount: 1,
@@ -554,6 +564,38 @@ describe("explicit invariant discipline v1 seal and parser", () => {
         Object.defineProperty(globalThis, "fetch", fetchDescriptor);
       }
     }
+
+    const evolved = validateExplicitInvariantDisciplineRaw(
+      canonicalRaw,
+      sourceBytes(
+        new Map([
+          ["x/knowledge/types/methodologies.go", "package types\n// evolved\n"],
+          ["proto/zerone/knowledge/v1/types.proto", 'syntax = "proto3";\n// evolved\n'],
+        ]),
+      ),
+    );
+    assert.deepEqual(evolved.driftedLiveCodeBindings, [
+      "proto/zerone/knowledge/v1/types.proto",
+      "x/knowledge/types/methodologies.go",
+    ]);
+    assert.throws(
+      () =>
+        validateExplicitInvariantDisciplineRaw(
+          canonicalRaw,
+          sourceBytes(new Map([["x/knowledge/types/methodologies.go", ""]])),
+        ),
+      /empty/i,
+    );
+    assert.throws(
+      () =>
+        validateExplicitInvariantDisciplineRaw(
+          canonicalRaw,
+          sourceBytes(
+            new Map([["x/knowledge/types/methodologies.go", new Uint8Array([0xff])]]),
+          ),
+        ),
+      /UTF-8/i,
+    );
 
     const first = canonical.sourceBindings[0] as MutableDocument;
     assert.throws(

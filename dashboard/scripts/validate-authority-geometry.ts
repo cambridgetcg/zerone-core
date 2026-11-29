@@ -32,6 +32,11 @@ export interface AuthorityGeometryValidationSummary
   sourceAnchorCount: number;
   requiredSnippetCount: number;
   forbiddenSnippetCount: number;
+  snapshotDriftedCodeAnchors: string[];
+}
+
+export function isLiveCodeSourcePath(repositoryPath: string): boolean {
+  return repositoryPath.endsWith(".go");
 }
 
 export interface AuthorityGeometryValidationOptions {
@@ -102,17 +107,23 @@ export function validateAuthorityGeometrySourceAnchors(
   sourceAnchorCount: number;
   requiredSnippetCount: number;
   forbiddenSnippetCount: number;
+  snapshotDriftedCodeAnchors: string[];
 } {
   let requiredSnippetCount = 0;
   let forbiddenSnippetCount = 0;
+  const snapshotDriftedCodeAnchors: string[] = [];
   for (const anchor of geometry.sourceAnchors) {
     const filename = safeAnchoredFile(repositoryRoot, anchor.path);
     const bytes = readFileSync(filename);
     const actualDigest = digest(bytes);
     if (actualDigest !== anchor.sha256) {
-      throw new AuthorityGeometryDataError(
-        `source anchor ${anchor.id}: ${anchor.path} SHA-256 mismatch (expected ${anchor.sha256}, got ${actualDigest})`,
-      );
+      if (isLiveCodeSourcePath(anchor.path)) {
+        snapshotDriftedCodeAnchors.push(anchor.id);
+      } else {
+        throw new AuthorityGeometryDataError(
+          `source anchor ${anchor.id}: ${anchor.path} SHA-256 mismatch (expected ${anchor.sha256}, got ${actualDigest})`,
+        );
+      }
     }
     const source = bytes.toString("utf8");
     if (!Buffer.from(source, "utf8").equals(bytes)) {
@@ -137,10 +148,12 @@ export function validateAuthorityGeometrySourceAnchors(
       }
     }
   }
+  snapshotDriftedCodeAnchors.sort();
   return {
     sourceAnchorCount: geometry.sourceAnchors.length,
     requiredSnippetCount,
     forbiddenSnippetCount,
+    snapshotDriftedCodeAnchors,
   };
 }
 
@@ -171,6 +184,7 @@ export function validateAuthorityGeometryRaw(
             (total, anchor) => total + anchor.forbiddenSnippets.length,
             0,
           ),
+          snapshotDriftedCodeAnchors: [],
         }
       : validateAuthorityGeometrySourceAnchors(
           geometry,
@@ -209,12 +223,16 @@ function runCli(): void {
     const summary = validateAuthorityGeometryRaw(raw);
     const geometry = parseAuthorityGeometryJson(raw);
     if (options.targetGate) assertAuthorityGeometryTargetGate(geometry);
+    const driftSuffix =
+      summary.snapshotDriftedCodeAnchors.length > 0
+        ? `; drifted live-code anchors: ${summary.snapshotDriftedCodeAnchors.join(", ")}`
+        : "";
     process.stdout.write(
       `authority geometry: REPORT PASS; activation ${summary.overall}; ` +
         `static ${summary.staticAuthoritySurfacesPassing}/${summary.staticAuthoritySurfacesTotal}; ` +
         `H4 ${summary.h4GatesEvidenced}/${summary.h4GatesTotal}; ` +
         `H5 ${summary.h5GatesEvidenced}/${summary.h5GatesTotal}; ` +
-        `${summary.sourceAnchorCount} source anchors; sha256 ${summary.manifestSha256}\n`,
+        `${summary.sourceAnchorCount} source anchors; sha256 ${summary.manifestSha256}${driftSuffix}\n`,
     );
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);

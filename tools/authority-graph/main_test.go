@@ -66,17 +66,87 @@ func TestUndeclaredCustomStakingAdapterFailsClosed(t *testing.T) {
 	assertIssue(t, output, "SOURCE_CUSTOM_STAKING_ADAPTER_SET_MISMATCH")
 }
 
-func TestChangedSourceAnchorFailsClosed(t *testing.T) {
+func TestChangedDesignAnchorFailsClosed(t *testing.T) {
 	root := makeFixture(t)
-	anchorPath := filepath.Join(root, filepath.FromSlash("x/gov/keeper/abci.go"))
+	anchorPath := filepath.Join(root, filepath.FromSlash("docs/AUTHORITATIVE-STATE.md"))
 	data := append(mustRead(t, anchorPath), '\n')
 	mustWrite(t, anchorPath, data)
 
 	var output bytes.Buffer
 	if code := run([]string{"report", "--root", root}, &output); code != exitCheckFailed {
-		t.Fatalf("changed anchor exit = %d, want %d\n%s", code, exitCheckFailed, output.String())
+		t.Fatalf("changed design anchor exit = %d, want %d\n%s", code, exitCheckFailed, output.String())
 	}
 	assertIssue(t, output.String(), "SOURCE_ANCHOR_SHA256_MISMATCH")
+}
+
+func TestLiveCodeEvolutionPreservingInvariantsSucceedsAndReportsDrift(t *testing.T) {
+	root := makeFixture(t)
+	for _, rel := range []string{"x/gov/keeper/abci.go", "x/knowledge/keeper/msg_server.go"} {
+		anchorPath := filepath.Join(root, filepath.FromSlash(rel))
+		data := append(mustRead(t, anchorPath), []byte("\n// benign post-snapshot evolution\n")...)
+		mustWrite(t, anchorPath, data)
+	}
+
+	var output bytes.Buffer
+	if code := run([]string{"report", "--root", root}, &output); code != exitOK {
+		t.Fatalf("evolved live code exit = %d, want %d\n%s", code, exitOK, output.String())
+	}
+	var got report
+	if err := json.Unmarshal(output.Bytes(), &got); err != nil {
+		t.Fatalf("decode report: %v", err)
+	}
+	if got.SourceAnchorsVerified != 18 {
+		t.Fatalf("verified anchors = %d, want 18", got.SourceAnchorsVerified)
+	}
+	wantDrifted := []string{"custom-gov-resolution", "knowledge-writers"}
+	if !reflect.DeepEqual(got.SnapshotDriftedCodeAnchors, wantDrifted) {
+		t.Fatalf("snapshotDriftedCodeAnchors = %v, want %v", got.SnapshotDriftedCodeAnchors, wantDrifted)
+	}
+}
+
+func TestLiveCodeSemanticRegressionsStillFailClosed(t *testing.T) {
+	t.Run("missing required snippet", func(t *testing.T) {
+		root := makeFixture(t)
+		anchorPath := filepath.Join(root, filepath.FromSlash("x/knowledge/keeper/msg_server.go"))
+		data := bytes.ReplaceAll(
+			mustRead(t, anchorPath),
+			[]byte("Immediate path (no guardian veto configured)"),
+			[]byte("Removed sentinel comment"),
+		)
+		mustWrite(t, anchorPath, data)
+
+		var output bytes.Buffer
+		if code := run([]string{"report", "--root", root}, &output); code != exitCheckFailed {
+			t.Fatalf("missing required snippet exit = %d, want %d\n%s", code, exitCheckFailed, output.String())
+		}
+		assertIssue(t, output.String(), "SOURCE_ANCHOR_REQUIRED_SNIPPET_MISSING")
+	})
+
+	t.Run("present forbidden snippet", func(t *testing.T) {
+		root := makeFixture(t)
+		appPath := filepath.Join(root, filepath.FromSlash("app/app.go"))
+		data := append(mustRead(t, appPath), []byte("\n// AppendSendRestriction(ResearchFundRestriction)\n")...)
+		mustWrite(t, appPath, data)
+
+		var output bytes.Buffer
+		if code := run([]string{"report", "--root", root}, &output); code != exitCheckFailed {
+			t.Fatalf("forbidden snippet exit = %d, want %d\n%s", code, exitCheckFailed, output.String())
+		}
+		assertIssue(t, output.String(), "SOURCE_ANCHOR_FORBIDDEN_SNIPPET_PRESENT")
+	})
+
+	t.Run("invalid utf8 live code", func(t *testing.T) {
+		root := makeFixture(t)
+		anchorPath := filepath.Join(root, filepath.FromSlash("x/gov/keeper/abci.go"))
+		data := append(mustRead(t, anchorPath), 0xff)
+		mustWrite(t, anchorPath, data)
+
+		var output bytes.Buffer
+		if code := run([]string{"report", "--root", root}, &output); code != exitCheckFailed {
+			t.Fatalf("invalid utf8 exit = %d, want %d\n%s", code, exitCheckFailed, output.String())
+		}
+		assertIssue(t, output.String(), "SOURCE_ANCHOR_ENCODING_INVALID")
+	})
 }
 
 func TestTargetAndLiveRelabelsFailClosed(t *testing.T) {

@@ -248,6 +248,7 @@ type verificationReport struct {
 	Decision                 string                `json:"decision"`
 	ManifestRawSHA256        string                `json:"manifest_raw_sha256"`
 	VerifiedLocalSourcePins  int                   `json:"verified_local_source_pins"`
+	DriftedLiveCodePins      []string              `json:"drifted_live_code_pins,omitempty"`
 	PinnedExternalSources    int                   `json:"pinned_external_sources"`
 	PendingBindings          int                   `json:"pending_bindings"`
 	Fixtures                 []fixtureVerification `json:"fixtures"`
