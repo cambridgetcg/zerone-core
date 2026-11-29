@@ -338,10 +338,6 @@ func ValidateSeatDepositGenesis(gs *GenesisState) error {
 // not apply the predecessor rule, so an export can check it whatever other
 // markers a test or chain selects.
 func ValidateSeatDepositPresence(gs *GenesisState) error {
-	return ValidateSeatDepositPresenceWithGraduation(gs, false)
-}
-
-func ValidateSeatDepositPresenceWithGraduation(gs *GenesisState, graduatedEnabled bool) error {
 	if gs == nil {
 		return nil
 	}
@@ -353,7 +349,7 @@ func ValidateSeatDepositPresenceWithGraduation(gs *GenesisState, graduatedEnable
 			if !gs.SeatDepositEnabled && RoundCarriesSeatDepositFields(round) {
 				return fmt.Errorf("round %s carries seat-deposit fields without seat_deposit_enabled", round.Id)
 			}
-			if err := ValidateStoredSeatDepositsWithGraduation(round, graduatedEnabled); err != nil {
+			if err := ValidateStoredSeatDeposits(round); err != nil {
 				return fmt.Errorf("round %s: %w", round.Id, err)
 			}
 		}

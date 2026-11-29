@@ -41,7 +41,7 @@ func ValidateGenesisRounds(gs *GenesisState) error {
 		terminal bool
 	}{{gs.ActiveRounds, false}, {gs.CompletedRounds, true}} {
 		for _, round := range group.rounds {
-			if err := ValidateVerificationRoundRecordWithGraduation(round, gs.RecordIntegrityEnabled, true); err != nil {
+			if err := ValidateVerificationRoundRecord(round, gs.RecordIntegrityEnabled); err != nil {
 				return err
 			}
 			if seen[round.Id] != nil {
@@ -62,7 +62,7 @@ func ValidateGenesisRounds(gs *GenesisState) error {
 			if claims[round.ClaimId] == nil {
 				return fmt.Errorf("genesis round %s references missing claim %s", round.Id, round.ClaimId)
 			}
-			if err := ValidateClaimFundingRoundWithGraduation(claims[round.ClaimId], round, true); err != nil {
+			if err := ValidateClaimFundingRound(claims[round.ClaimId], round); err != nil {
 				return err
 			}
 		}

@@ -63,6 +63,16 @@ func (k Keeper) InitGenesis(ctx context.Context, gs *types.GenesisState) error {
 // reconstruction from bounty creation amounts. It cannot attest that an earlier
 // exporter or relaunch never lost history; the carrier must establish lineage.
 func (k Keeper) ExportGenesis(ctx context.Context) *types.GenesisState {
+	graduated, err := k.GraduatedReviewerEntryEnabled(ctx)
+	if err != nil {
+		panic(err)
+	}
+	if graduated {
+		// Preserve ExportGenesis <-> InitGenesis symmetry: until the Step C
+		// proto carrier adds graduated_reviewer_entry_enabled and 0xA0..0xA5 to
+		// GenesisState, refuse to emit a lossy or unimportable genesis export.
+		panic(fmt.Errorf("export graduated reviewer entry: proto GenesisState carrier required to export active 0x98 state without loss"))
+	}
 	gs := k.exportGenesisLegacy(ctx)
 	k.exportGenesisV3Markers(ctx, gs)
 	// Rounds carry their seat terms, deposits and returns inside their
@@ -71,11 +81,7 @@ func (k Keeper) ExportGenesis(ctx context.Context) *types.GenesisState {
 	// without the marker, and every stored round consistent. The predecessor
 	// rule is left to import, so an export reflects whatever markers a chain
 	// or test selected.
-	graduated, err := k.GraduatedReviewerEntryEnabled(ctx)
-	if err != nil {
-		panic(err)
-	}
-	if err := types.ValidateSeatDepositPresenceWithGraduation(gs, graduated); err != nil {
+	if err := types.ValidateSeatDepositPresence(gs); err != nil {
 		panic(fmt.Errorf("export seat deposits: %w", err))
 	}
 	if err := k.exportGenesisAccounting(ctx, gs); err != nil {

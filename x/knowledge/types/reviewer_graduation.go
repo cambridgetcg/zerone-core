@@ -72,6 +72,12 @@ const (
 	ProbationaryOutcomeVindicatedDissent   = "vindicated_dissent"
 	ProbationaryOutcomeDisprovenEndorse    = "disproven_endorsement"
 	ProbationaryOutcomeDissentUnchallenged = "dissent_preserved"
+
+	// ReviewerOutcomeApplied state bytes stored under 0xA4 | roundID | 0x00 | verifier.
+	// 0x01 (survived) may be superseded by 0x02 (disproven) if a later challenge
+	// disproves the fact; 0x02 is terminal. Any other byte fails closed.
+	ReviewerOutcomeAppliedSurvived  byte = 0x01
+	ReviewerOutcomeAppliedDisproven byte = 0x02
 )
 
 var (
@@ -85,7 +91,7 @@ var (
 	ProbationaryRoundCountPrefix  = []byte{0xA1} // 0xA1 | roundID -> be32 seat count
 	ProbationaryReturnQueuePrefix = []byte{0xA2} // 0xA2 | be64(releaseHeight) | roundID | 0x00 | verifier -> 0x01
 	ReviewerTrackRecordPrefix     = []byte{0xA3} // 0xA3 | verifier -> JSON ReviewerTrackRecord
-	ReviewerOutcomeAppliedPrefix  = []byte{0xA4} // 0xA4 | roundID | 0x00 | verifier -> 0x01
+	ReviewerOutcomeAppliedPrefix  = []byte{0xA4} // 0xA4 | roundID | 0x00 | verifier -> 0x01 (survived) | 0x02 (disproven)
 	GraduatedEntryPolicyKey       = []byte{0xA5} // singleton JSON GraduatedEntryPolicy
 
 	ErrGraduatedEntryDisabled     = errors.Register(ModuleName, 85, "graduated reviewer entry is not enabled")

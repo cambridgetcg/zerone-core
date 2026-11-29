@@ -100,30 +100,33 @@ func (k Keeper) processGraduatedEntryBeginBlock(ctx context.Context) error {
 
 // maybeRecordProbationaryChallengeOutcomeForFact connects real adversarial
 // challenge outcomes (causeChallengeSurvived / causeChallengeDisproven in
-// SetFact) to probationary track records when marker 0x98 is active.
-func (k Keeper) maybeRecordProbationaryChallengeOutcomeForFact(ctx context.Context, fact *types.Fact, factSurvivedChallenge bool) {
+// SetFact) to probationary track records when marker 0x98 is active. Fails
+// closed on marker faults or malformed 0xA4 state so SetFact rolls back cleanly.
+func (k Keeper) maybeRecordProbationaryChallengeOutcomeForFact(ctx context.Context, fact *types.Fact, factSurvivedChallenge bool) error {
 	if fact == nil || fact.ClaimId == "" {
-		return
+		return nil
 	}
 	enabled, err := k.GraduatedReviewerEntryEnabled(ctx)
 	if err != nil {
-		k.Logger(ctx).Error("read graduated reviewer entry marker on challenge outcome", "fact_id", fact.Id, "error", err)
-		return
+		return err
 	}
 	if !enabled {
-		return
+		return nil
+	}
+	sdkCtx := sdk.UnwrapSDKContext(ctx)
+	if sdkCtx.BlockHeight() <= 0 {
+		return nil
 	}
 	round, found := k.GetRoundByClaimID(ctx, fact.ClaimId)
 	if !found || round == nil {
-		return
+		return nil
 	}
-	height := uint64(sdk.UnwrapSDKContext(ctx).BlockHeight())
+	height := uint64(sdkCtx.BlockHeight())
 	if height <= round.RevealDeadline {
-		return
+		return nil
 	}
-	if _, err := k.RecordProbationaryChallengeOutcome(ctx, round.Id, factSurvivedChallenge); err != nil {
-		k.Logger(ctx).Error("record probationary challenge outcome", "round_id", round.Id, "fact_id", fact.Id, "survived", factSurvivedChallenge, "error", err)
-	}
+	_, err = k.RecordProbationaryChallengeOutcome(ctx, round.Id, factSurvivedChallenge)
+	return err
 }
 
 // GetGraduatedEntryPolicy returns the stored graduation policy, or defaults if unset.
@@ -307,6 +310,9 @@ func (k Keeper) SubmitProbationaryCommitment(
 		return types.ProbationarySeat{}, types.ErrRoundNotInCommitPhase
 	}
 	sdkCtx := sdk.UnwrapSDKContext(ctx)
+	if sdkCtx.BlockHeight() <= 0 {
+		return types.ProbationarySeat{}, fmt.Errorf("invalid block height %d", sdkCtx.BlockHeight())
+	}
 	height := uint64(sdkCtx.BlockHeight())
 	if height > round.CommitDeadline {
 		return types.ProbationarySeat{}, fmt.Errorf("commit phase has ended at block %d", round.CommitDeadline)
@@ -440,6 +446,9 @@ func (k Keeper) RevealProbationaryVote(
 		return types.ProbationarySeat{}, types.ErrRoundNotFound
 	}
 	sdkCtx := sdk.UnwrapSDKContext(ctx)
+	if sdkCtx.BlockHeight() <= 0 {
+		return types.ProbationarySeat{}, fmt.Errorf("invalid block height %d", sdkCtx.BlockHeight())
+	}
 	height := uint64(sdkCtx.BlockHeight())
 	if height <= round.CommitDeadline {
 		return types.ProbationarySeat{}, fmt.Errorf("reveal phase has not opened yet (commit deadline %d)", round.CommitDeadline)
@@ -599,8 +608,14 @@ func (k Keeper) ProcessProbationaryDepositReturns(ctx context.Context) (int, err
 //   - factSurvivedChallenge == false (fact DISPROVEN): revealed "reject"
 //     positions earn vindicated-dissent survival credit; revealed "accept"
 //     positions record a disproven endorsement (2x penalty against net survival).
+//   - Popperian multi-challenge supersession (0xA4 state machine):
+//     absent -> 0x01 (survived) | 0x02 (disproven)
+//     0x01 (survived) -> 0x02 (disproven): reverses prior survival credit on
+//     accept seats (underflow-guarded) before applying DisprovenEndorsements,
+//     and upgrades prior honest dissent on reject seats to VindicatedDissents.
+//     0x02 (disproven) is terminal (cannot revert to 0x01).
+//     Any byte outside {0x01, 0x02} fails closed.
 //   - Unrevealed seats receive no credit and remain penalized in reveal rate.
-//   - Strictly idempotent per (roundID, verifier) via 0xA4 guard.
 func (k Keeper) RecordProbationaryChallengeOutcome(ctx context.Context, roundID string, factSurvivedChallenge bool) (int, error) {
 	enabled, err := k.GraduatedReviewerEntryEnabled(ctx)
 	if err != nil {
@@ -615,6 +630,9 @@ func (k Keeper) RecordProbationaryChallengeOutcome(ctx context.Context, roundID 
 		return 0, types.ErrRoundNotFound
 	}
 	sdkCtx := sdk.UnwrapSDKContext(ctx)
+	if sdkCtx.BlockHeight() <= 0 {
+		return 0, fmt.Errorf("invalid block height %d", sdkCtx.BlockHeight())
+	}
 	height := uint64(sdkCtx.BlockHeight())
 	if height <= round.RevealDeadline {
 		return 0, fmt.Errorf("cannot record probationary challenge outcome before reveal deadline %d (current height %d)", round.RevealDeadline, height)
@@ -630,6 +648,10 @@ func (k Keeper) RecordProbationaryChallengeOutcome(ctx context.Context, roundID 
 
 	store := k.storeService.OpenKVStore(ctx)
 	updated := 0
+	nextState := types.ReviewerOutcomeAppliedSurvived
+	if !factSurvivedChallenge {
+		nextState = types.ReviewerOutcomeAppliedDisproven
+	}
 
 	for _, seat := range seats {
 		guardKey := types.ReviewerOutcomeAppliedKey(roundID, seat.Verifier)
@@ -637,13 +659,32 @@ func (k Keeper) RecordProbationaryChallengeOutcome(ctx context.Context, roundID 
 		if err != nil {
 			return updated, err
 		}
-		if len(applied) > 0 {
+		var priorState byte
+		switch len(applied) {
+		case 0:
+			priorState = 0
+		case 1:
+			priorState = applied[0]
+			if priorState != types.ReviewerOutcomeAppliedSurvived && priorState != types.ReviewerOutcomeAppliedDisproven {
+				return updated, fmt.Errorf("malformed probationary outcome state 0x%02x for round %s verifier %s", priorState, roundID, seat.Verifier)
+			}
+		default:
+			return updated, fmt.Errorf("malformed probationary outcome state length %d for round %s verifier %s", len(applied), roundID, seat.Verifier)
+		}
+
+		// Idempotency and terminal disproof:
+		//   - survival is a no-op if already survived (0x01) or disproven (0x02).
+		//   - disproof is a no-op if already disproven (0x02), but supersedes 0x01.
+		if factSurvivedChallenge && priorState != 0 {
+			continue
+		}
+		if !factSurvivedChallenge && priorState == types.ReviewerOutcomeAppliedDisproven {
 			continue
 		}
 
 		cache, write := sdkCtx.CacheContext()
 		if !seat.Revealed {
-			if err := k.storeService.OpenKVStore(cache).Set(guardKey, []byte{1}); err != nil {
+			if err := k.storeService.OpenKVStore(cache).Set(guardKey, []byte{nextState}); err != nil {
 				return updated, err
 			}
 			write()
@@ -673,6 +714,7 @@ func (k Keeper) RecordProbationaryChallengeOutcome(ctx context.Context, roundID 
 		} else {
 			if seat.Vote == "reject" {
 				// Vindicated dissent on a disproven fact is Popperian signal.
+				// Applies both on first-challenge disproof and when superseding 0x01.
 				rec.VindicatedDissents++
 				rec.ChallengeSurvivedReviews++
 				if seat.Domain != "" {
@@ -680,6 +722,17 @@ func (k Keeper) RecordProbationaryChallengeOutcome(ctx context.Context, roundID 
 				}
 				seat.ChallengeOutcome = types.ProbationaryOutcomeVindicatedDissent
 			} else {
+				// If an earlier challenge survived (0x01) and a later challenge
+				// disproved the fact (0x02), reverse the prior survival credit
+				// (guarded against underflow) before recording the disproval.
+				if priorState == types.ReviewerOutcomeAppliedSurvived {
+					if rec.ChallengeSurvivedReviews > 0 {
+						rec.ChallengeSurvivedReviews--
+					}
+					if seat.Domain != "" && rec.DomainSurvived[seat.Domain] > 0 {
+						rec.DomainSurvived[seat.Domain]--
+					}
+				}
 				// Rubber-stamping a later-disproven fact penalizes net survival.
 				rec.DisprovenEndorsements++
 				seat.ChallengeOutcome = types.ProbationaryOutcomeDisprovenEndorse
@@ -693,7 +746,7 @@ func (k Keeper) RecordProbationaryChallengeOutcome(ctx context.Context, roundID 
 		if err := k.setReviewerTrackRecord(cache, rec); err != nil {
 			return updated, err
 		}
-		if err := k.storeService.OpenKVStore(cache).Set(guardKey, []byte{1}); err != nil {
+		if err := k.storeService.OpenKVStore(cache).Set(guardKey, []byte{nextState}); err != nil {
 			return updated, err
 		}
 		cache.EventManager().EmitEvent(sdk.NewEvent("zerone.knowledge.probationary_track_record_updated",

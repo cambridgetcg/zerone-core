@@ -482,9 +482,13 @@ func TestGraduatedEntry_WiredEndToEndChallengeDisproofAndSurvivalAutoGraduatesIn
 	require.Equal(t, int64(50_000), f.bank.balance(honestDissenter))
 	require.Zero(t, f.bank.custody())
 
-	// ExportGenesis succeeds on completed round containing mixed 1 ZRN + 100 ZRN seats.
-	exported := f.k.ExportGenesis(f.ctx)
-	require.NotNil(t, exported)
+	// ExportGenesis fails closed while 0x98 is active (never emits a lossy or
+	// unimportable genesis before the proto GenesisState carrier lands).
+	var exportPanic any
+	func() { defer func() { exportPanic = recover() }(); f.k.ExportGenesis(f.ctx) }()
+	exportErr, ok := exportPanic.(error)
+	require.True(t, ok, "ExportGenesis must fail closed with an error while 0x98 is active")
+	require.ErrorContains(t, exportErr, "proto GenesisState carrier required")
 
 	// 4. Real ChallengeFact on Fact 2 REJECTED by counted panel -> Fact 2 SURVIVES!
 	var fact2 *types.Fact
@@ -533,6 +537,67 @@ func TestGraduatedEntry_WiredEndToEndChallengeDisproofAndSurvivalAutoGraduatesIn
 	require.NoError(t, err)
 	require.False(t, stHon.Graduated)
 	require.Equal(t, int64(0), stHon.NetSurvived, "honest dissent must incur zero penalty")
+
+	// 5. Real multi-challenge Popperian supersession (0x01 -> 0x02):
+	//    Fact 2 survived Challenge #1 above; now Challenge #2 DISPROVES Fact 2!
+	//    - earner's prior survival credit must be reversed (1 -> 0) and DisprovenEndorsements incremented (0 -> 1, net -2 -> ungraduated!).
+	//    - honestDissenter must be promoted to VindicatedDissents == 1 (net +1 -> graduated!).
+	//    - Terminal 0x02 must ignore any subsequent survival or duplicate disproof call.
+	f.height(320)
+	ch3Resp, err := f.server.ChallengeFact(f.ctx, &types.MsgChallengeFact{
+		Challenger: challenger,
+		FactId:     fact2.Id,
+		Reason:     "Second independent reproduction disproving synthetic claim 2.",
+		Stake:      "100000000",
+	})
+	require.NoError(t, err)
+	ch3Round := f.round(t, ch3Resp.RoundId)
+
+	require.NoError(t, f.commit(t, ch3Round, c1, "accept"))
+	require.NoError(t, f.commit(t, ch3Round, c2, "accept"))
+	require.NoError(t, f.commit(t, ch3Round, c3, "accept"))
+	f.height(323)
+	f.beginBlock(t)
+	f.reveal(t, ch3Round, c1, "accept")
+	f.reveal(t, ch3Round, c2, "accept")
+	f.reveal(t, ch3Round, c3, "accept")
+	f.height(324)
+	f.beginBlock(t)
+	f.height(325)
+	f.beginBlock(t)
+
+	disprovenFact2, ok := f.k.GetFact(f.ctx, fact2.Id)
+	require.True(t, ok)
+	require.Equal(t, types.FactStatus_FACT_STATUS_DISPROVEN, disprovenFact2.Status)
+
+	stEarnAfter, err := f.k.EvaluateReviewerGraduation(f.ctx, earner, "physics")
+	require.NoError(t, err)
+	require.False(t, stEarnAfter.Graduated, "earner loses graduation when Challenge #2 disproves Fact 2")
+	require.Equal(t, int64(-2), stEarnAfter.NetSurvived)
+	recEarnAfter, found, err := f.k.GetReviewerTrackRecord(f.ctx, earner)
+	require.NoError(t, err)
+	require.True(t, found)
+	require.Equal(t, uint64(0), recEarnAfter.ChallengeSurvivedReviews)
+	require.Equal(t, uint64(0), recEarnAfter.DomainSurvived["physics"])
+	require.Equal(t, uint64(1), recEarnAfter.DisprovenEndorsements)
+
+	stHonAfter, err := f.k.EvaluateReviewerGraduation(f.ctx, honestDissenter, "physics")
+	require.NoError(t, err)
+	require.True(t, stHonAfter.Graduated, "honestDissenter auto-graduates when Challenge #2 vindicates their dissent")
+	require.Equal(t, int64(1), stHonAfter.NetSurvived)
+	recHonAfter, found, err := f.k.GetReviewerTrackRecord(f.ctx, honestDissenter)
+	require.NoError(t, err)
+	require.True(t, found)
+	require.Equal(t, uint64(1), recHonAfter.VindicatedDissents)
+	require.Equal(t, uint64(1), recHonAfter.ChallengeSurvivedReviews)
+
+	// Terminal 0x02: cannot revert to 0x01 and duplicate disproof is idempotent.
+	nRev, err := f.k.RecordProbationaryChallengeOutcome(f.ctx, r2.Id, true)
+	require.NoError(t, err)
+	require.Equal(t, 0, nRev, "terminal 0x02 disproof must never revert to 0x01 survival")
+	nDup, err := f.k.RecordProbationaryChallengeOutcome(f.ctx, r2.Id, false)
+	require.NoError(t, err)
+	require.Equal(t, 0, nDup, "duplicate 0x02 disproof must be idempotent")
 }
 
 func TestGraduatedEntry_WiredSymmetricU2AndCustodyAndBeginBlockerDrain(t *testing.T) {
@@ -601,4 +666,118 @@ func TestGraduatedEntry_ActivationGuardsZeroGasAndFaultHandling(t *testing.T) {
 	panicErr, ok := recovered.(error)
 	require.True(t, ok)
 	require.ErrorIs(t, panicErr, activation.ErrMarkerFault)
+}
+
+func TestGraduatedEntry_SetFactPropagatesMarkerFaultAndMalformedOutcomeAndGuardsNegativeHeight(t *testing.T) {
+	f := newSeatFixture(t, nil)
+	enableGraduatedEntry(t, f)
+
+	round := f.claim(t, "fault-prop")
+	rv := f.reviewer("fault-rv", 50_000)
+	h, err := types.ComputeReviewCommitmentV2(round.CommitmentChainId, round.Id, rv, "accept", 800_000, seatSalt(rv), seatAttestation)
+	require.NoError(t, err)
+
+	// Negative and zero heights must fail closed without wrapping uint64.
+	for _, badHeight := range []int64{0, -1} {
+		f.height(badHeight)
+		_, err = f.k.SubmitProbationaryCommitment(f.ctx, round.Id, rv, h, "Negative height check")
+		require.ErrorContains(t, err, "invalid block height")
+		_, err = f.k.RevealProbationaryVote(f.ctx, round.Id, rv, "accept", 800_000, seatSalt(rv), seatAttestation)
+		require.ErrorContains(t, err, "invalid block height")
+		_, err = f.k.RecordProbationaryChallengeOutcome(f.ctx, round.Id, true)
+		require.ErrorContains(t, err, "invalid block height")
+	}
+
+	// Commit and reveal at valid heights.
+	f.height(100)
+	_, err = f.k.SubmitProbationaryCommitment(f.ctx, round.Id, rv, h, "Valid height check")
+	require.NoError(t, err)
+	f.height(103)
+	_, err = f.k.RevealProbationaryVote(f.ctx, round.Id, rv, "accept", 800_000, seatSalt(rv), seatAttestation)
+	require.NoError(t, err)
+
+	// Malformed 0xA4 byte outside {0x01, 0x02} fails closed.
+	f.height(105)
+	guardKey := types.ReviewerOutcomeAppliedKey(round.Id, rv)
+	f.ctx.KVStore(f.key).Set(guardKey, []byte{0x03})
+	_, err = f.k.RecordProbationaryChallengeOutcome(f.ctx, round.Id, true)
+	require.ErrorContains(t, err, "malformed probationary outcome state")
+	f.ctx.KVStore(f.key).Set(guardKey, []byte{0x01, 0x02})
+	_, err = f.k.RecordProbationaryChallengeOutcome(f.ctx, round.Id, false)
+	require.ErrorContains(t, err, "malformed probationary outcome state")
+	f.ctx.KVStore(f.key).Delete(guardKey)
+
+	// Create a real fact and challenge it, then corrupt marker 0x98 -> challenge
+	// SetFact hook MUST propagate activation.ErrMarkerFault instead of swallowing it.
+	c1 := f.reviewer("fault-c1", 100_000_000)
+	c2 := f.reviewer("fault-c2", 100_000_000)
+	c3 := f.reviewer("fault-c3", 100_000_000)
+	f.height(200)
+	rFact := f.claim(t, "fault-fact")
+	require.NoError(t, f.commit(t, rFact, c1, "accept"))
+	require.NoError(t, f.commit(t, rFact, c2, "accept"))
+	require.NoError(t, f.commit(t, rFact, c3, "accept"))
+	f.height(203)
+	f.beginBlock(t)
+	f.reveal(t, rFact, c1, "accept")
+	f.reveal(t, rFact, c2, "accept")
+	f.reveal(t, rFact, c3, "accept")
+	f.height(204)
+	f.beginBlock(t)
+	f.height(205)
+	f.beginBlock(t)
+
+	var fact *types.Fact
+	f.k.IterateFacts(f.ctx, func(cand *types.Fact) bool {
+		if cand.ClaimId == rFact.ClaimId {
+			fact = cand
+			return true
+		}
+		return false
+	})
+	require.NotNil(t, fact)
+
+	// Corrupt 0x98 and trigger a real challenge disproof -> BeginBlocker must
+	// surface activation.ErrMarkerFault (or refuse the SetFact transition atomically).
+	challenger := makeValidBech32Addr("fault-challenger")
+	f.bank.balances[challenger] = sdk.NewCoins(sdk.NewInt64Coin("uzrn", 200_000_000))
+	f.height(210)
+	chResp, err := f.server.ChallengeFact(f.ctx, &types.MsgChallengeFact{
+		Challenger: challenger,
+		FactId:     fact.Id,
+		Reason:     "Challenge triggering SetFact with corrupted 0x98 marker.",
+		Stake:      "100000000",
+	})
+	require.NoError(t, err)
+	chRound := f.round(t, chResp.RoundId)
+	require.NoError(t, f.commit(t, chRound, c1, "accept"))
+	require.NoError(t, f.commit(t, chRound, c2, "accept"))
+	require.NoError(t, f.commit(t, chRound, c3, "accept"))
+	f.height(213)
+	f.beginBlock(t)
+	f.reveal(t, chRound, c1, "accept")
+	f.reveal(t, chRound, c2, "accept")
+	f.reveal(t, chRound, c3, "accept")
+
+	// Corrupt 0x98 before the challenge completes: BeginBlocker fails closed with ErrMarkerFault
+	// and the fact does NOT silently transition to DISPROVEN!
+	f.ctx.KVStore(f.key).Set(types.GraduatedReviewerEntryEnabledKey, []byte{2})
+	f.height(214)
+	err = f.k.BeginBlocker(f.ctx)
+	require.ErrorIs(t, err, activation.ErrMarkerFault)
+	unchanged, found := f.k.GetFact(f.ctx, fact.Id)
+	require.True(t, found)
+	require.Equal(t, types.FactStatus_FACT_STATUS_CHALLENGED, unchanged.Status, "fact transition must roll back on 0x98 marker fault")
+
+	// Strict Step B genesis validation: ValidateGenesisRounds must still refuse
+	// a lowered seat deposit (1 ZRN != 100 ZRN) when 0x98 is not part of GenesisState.
+	gs := types.DefaultGenesis()
+	rCopy := f.round(t, rFact.Id)
+	rCopy.Commits[0].SeatDeposit = "1000000"
+	rCopy.SeatDepositReturns.Returns[0].Amount = "1000000"
+	claimObj, ok := f.k.GetClaim(f.ctx, rFact.ClaimId)
+	require.True(t, ok)
+	gs.PendingClaims = []*types.Claim{claimObj}
+	gs.CompletedRounds = []*types.VerificationRound{rCopy}
+	require.ErrorContains(t, types.ValidateGenesisRounds(gs), "must hold the round's deposit")
 }
