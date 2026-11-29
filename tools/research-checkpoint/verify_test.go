@@ -133,6 +133,21 @@ func TestOfflineCheckpointAndExecutionProof(t *testing.T) {
 	if r.Execution["status"] != "endpoint_observation_only" {
 		t.Fatal("unproved execution overstated")
 	}
+	if _, hasIndex := r.Transaction["index"]; hasIndex {
+		t.Fatal("inclusion-only receipt must not claim an unproven transaction index")
+	}
+}
+
+func TestVerifyCommitLightNeverPanics(t *testing.T) {
+	f := newFixture(t)
+	vs := cmttypes.NewValidatorSet([]*cmttypes.Validator{cmttypes.NewValidator(f.validator.PubKey(), 100)})
+	c := *f.commit.Commit
+	c.Signatures = append([]cmttypes.CommitSig(nil), f.commit.Commit.Signatures...)
+	c.Signatures[0].Timestamp = time.Date(0, 1, 1, 0, 0, 0, 0, time.UTC)
+	err := verifyCommitLight(vs, chainID, f.w.Height, &c)
+	if err == nil || !strings.Contains(err.Error(), "could not be verified") {
+		t.Fatalf("want panic converted to refusal, got %v", err)
+	}
 }
 
 func TestAdversarialCheckpointEvidence(t *testing.T) {
@@ -150,6 +165,14 @@ func TestAdversarialCheckpointEvidence(t *testing.T) {
 		{"proof total", func(f *fixture) { f.tx.Proof.Proof.Total = -1; f.e.Tx = envelope(t, f.tx) }},
 		{"header changed", func(f *fixture) { f.commit.Header.AppHash[0] ^= 1; f.e.Commit = envelope(t, f.commit) }},
 		{"commit signature", func(f *fixture) { f.commit.Commit.Signatures[0].Signature[0] ^= 1; f.e.Commit = envelope(t, f.commit) }},
+		{"malformed commit block ID", func(f *fixture) {
+			f.commit.Commit.BlockID.PartSetHeader.Hash = []byte{1, 2, 3, 4, 5}
+			f.e.Commit = envelope(t, f.commit)
+		}},
+		{"commit signature timestamp before year 1", func(f *fixture) {
+			f.commit.Commit.Signatures[0].Timestamp = time.Date(0, 1, 1, 0, 0, 0, 0, time.UTC)
+			f.e.Commit = envelope(t, f.commit)
+		}},
 		{"signed wrong chain", func(f *fixture) {
 			f.commit.Header.ChainID = "zerone-1"
 			f.e.Commit = envelope(t, signed(t, f.commit.Header, f.validator))

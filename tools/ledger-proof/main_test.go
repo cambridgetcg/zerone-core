@@ -19,8 +19,9 @@ func TestCompiledPolicies(t *testing.T) {
 	want := map[string]struct {
 		address, key, power, source string
 	}{
-		"zerone-dev-1": {"E85D65FC900DEFEB9FF160F1E6EEA2CA00768420", "C7jBQ2qhJ6uORoLnFoshmLIeKOeOtDnDlCsWdpgsJBg=", "1000000", "../research-checkpoint/verify.go"},
-		"zerone-1":     {"93DBC1A1D9A07E67423B193395C9EB6F1E41B844", "LA944mpk44k8Jr9EN/uOzSSf8G+Ng2LiIvf9FJBkl80=", "11111", "../../deploy/legacy-observer/checkpoint/main.go"},
+		"zerone-dev-1":     {"E85D65FC900DEFEB9FF160F1E6EEA2CA00768420", "C7jBQ2qhJ6uORoLnFoshmLIeKOeOtDnDlCsWdpgsJBg=", "1000000", "../research-checkpoint/verify.go"},
+		"zerone-testnet-1": {"15F0AF1ED9DD3CDCB2BC229DD4FF56FFDDCA80F8", "Fi59pHgJWWSYvydfBDz/vuY0sAyWDtlaRBnT2lOfRPU=", "100000", "../../deploy/testnet/artifacts/genesis.json"},
+		"zerone-1":         {"93DBC1A1D9A07E67423B193395C9EB6F1E41B844", "LA944mpk44k8Jr9EN/uOzSSf8G+Ng2LiIvf9FJBkl80=", "11111", "../../deploy/legacy-observer/checkpoint/main.go"},
 	}
 	ps := compiledPolicies()
 	if len(ps) != len(want) {
@@ -32,6 +33,9 @@ func TestCompiledPolicies(t *testing.T) {
 		if p.ChainID != id || p.Label != "ONE_OPERATOR" || !strings.Contains(p.Words, "not independent confirmation") || !strings.Contains(p.Words, "not a promise of finality") || !strings.Contains(p.Source, strings.TrimLeft(w.source, "./")) {
 			t.Fatalf("%s policy words or source: %+v", id, p)
 		}
+		if a.PolicySource != policySourceCompiled || a.PolicySHA256 != "" {
+			t.Fatalf("%s attestation policy metadata: %+v", id, a)
+		}
 		if len(a.Validators) != 1 || a.Validators[0].Address != w.address || a.Validators[0].PublicKey != w.key || a.Validators[0].VotingPower != w.power {
 			t.Fatalf("%s pin: %+v", id, a.Validators)
 		}
@@ -40,6 +44,14 @@ func TestCompiledPolicies(t *testing.T) {
 		if err != nil || !bytes.Contains(src, []byte(w.key)) {
 			t.Fatalf("%s key not found in %s: %v", id, w.source, err)
 		}
+	}
+	testnetTopo, err := os.ReadFile("../../deploy/topology/testnet/topology.json")
+	if err != nil || !bytes.Contains(testnetTopo, []byte(want["zerone-testnet-1"].address)) {
+		t.Fatalf("zerone-testnet-1 address not found in topology.json: %v", err)
+	}
+	testnetGenesis, err := os.ReadFile(want["zerone-testnet-1"].source)
+	if err != nil || !bytes.Contains(testnetGenesis, []byte(`"amount": "100000000000"`)) {
+		t.Fatalf("zerone-testnet-1 genesis stake not found in genesis.json: %v", err)
 	}
 	legacy, _ := os.ReadFile(want["zerone-1"].source)
 	if !bytes.Contains(legacy, []byte(want["zerone-1"].address)) || !bytes.Contains(legacy, []byte("observedPower     = "+want["zerone-1"].power)) {
@@ -238,37 +250,42 @@ func TestCommandLine(t *testing.T) {
 	}
 
 	usage := map[string][]string{
-		"no command":                       nil,
-		"unknown command":                  {"balance"},
-		"unknown flag":                     with(transfer, "--policy", "p.json"),
-		"positional argument":              with(transfer, "extra"),
-		"repeated flag":                    with(transfer, "--amount", f.w.Amount),
-		"repeated boolean flag":            with(transfer, append(group, "--require-execution", "--require-execution")...),
-		"boolean flag cancelled":           with(transfer, "--require-execution", "--require-execution=false"),
-		"boolean flag with a bad value":    with(transfer, append(group, "--require-execution=maybe")...),
-		"missing --tx":                     cut(transfer, "--tx"),
-		"missing --chain":                  cut(transfer, "--chain"),
-		"unknown chain":                    replace(transfer, "--chain", "test-b"),
-		"memo and pay digest":              with(transfer, "--memo", "", "--pay-digest", strings.Repeat("ab", 32)),
-		"uppercase pay digest":             with(transfer, "--pay-digest", strings.Repeat("AB", 32)),
-		"amount with leading zero":         replace(transfer, "--amount", "0250"),
-		"zero amount":                      replace(transfer, "--amount", "0"),
-		"negative amount":                  replace(transfer, "--amount", "-250"),
-		"decimal amount":                   replace(transfer, "--amount", "2.5"),
-		"uppercase sender":                 replace(transfer, "--sender", strings.ToUpper(f.w.Sender)),
-		"sender with another prefix":       replace(transfer, "--sender", otherPrefix),
-		"recipient of 21 bytes":            replace(transfer, "--recipient", address(t, make([]byte, 21))),
-		"short txhash":                     replace(transfer, "--txhash", "abc"),
-		"zero height":                      replace(transfer, "--height", "0"),
-		"height with leading zero":         replace(transfer, "--height", "040"),
-		"account number not decimal":       replace(transfer, "--account-number", "0x9"),
-		"partial execution group":          with(transfer, group[:2]...),
-		"required execution without group": with(transfer, "--require-execution"),
-		"empty file path":                  replace(transfer, "--tx", ""),
-		"unknown kind":                     replace(state, "--kind", "sequence"),
-		"denom with account":               with(state, "--denom", "uzrn"),
-		"invalid denom":                    with(replace(state, "--kind", "balance"), "--denom", "1"),
-		"state height missing":             cut(state, "--height"),
+		"no command":                           nil,
+		"unknown command":                      {"balance"},
+		"unknown flag":                         with(transfer, "--bogus-flag", "x"),
+		"policy override without flag":         with(transfer, "--policy", "p.json"),
+		"allow policy override without policy": with(transfer, "--allow-policy-override"),
+		"counterparty without account number":  with(transfer, "--counterparty", f.w.Recipient),
+		"counterparty account without addr":    with(transfer, "--counterparty-account-number", "10"),
+		"counterparty same as sender":          with(transfer, "--counterparty", f.w.Sender, "--counterparty-account-number", "10"),
+		"positional argument":                  with(transfer, "extra"),
+		"repeated flag":                        with(transfer, "--amount", f.w.Amount),
+		"repeated boolean flag":                with(transfer, append(group, "--require-execution", "--require-execution")...),
+		"boolean flag cancelled":               with(transfer, "--require-execution", "--require-execution=false"),
+		"boolean flag with a bad value":        with(transfer, append(group, "--require-execution=maybe")...),
+		"missing --tx":                         cut(transfer, "--tx"),
+		"missing --chain":                      cut(transfer, "--chain"),
+		"unknown chain":                        replace(transfer, "--chain", "test-b"),
+		"memo and pay digest":                  with(transfer, "--memo", "", "--pay-digest", strings.Repeat("ab", 32)),
+		"uppercase pay digest":                 with(transfer, "--pay-digest", strings.Repeat("AB", 32)),
+		"amount with leading zero":             replace(transfer, "--amount", "0250"),
+		"zero amount":                          replace(transfer, "--amount", "0"),
+		"negative amount":                      replace(transfer, "--amount", "-250"),
+		"decimal amount":                       replace(transfer, "--amount", "2.5"),
+		"uppercase sender":                     replace(transfer, "--sender", strings.ToUpper(f.w.Sender)),
+		"sender with another prefix":           replace(transfer, "--sender", otherPrefix),
+		"recipient of 21 bytes":                replace(transfer, "--recipient", address(t, make([]byte, 21))),
+		"short txhash":                         replace(transfer, "--txhash", "abc"),
+		"zero height":                          replace(transfer, "--height", "0"),
+		"height with leading zero":             replace(transfer, "--height", "040"),
+		"account number not decimal":           replace(transfer, "--account-number", "0x9"),
+		"partial execution group":              with(transfer, group[:2]...),
+		"required execution without group":     with(transfer, "--require-execution"),
+		"empty file path":                      replace(transfer, "--tx", ""),
+		"unknown kind":                         replace(state, "--kind", "sequence"),
+		"denom with account":                   with(state, "--denom", "uzrn"),
+		"invalid denom":                        with(replace(state, "--kind", "balance"), "--denom", "1"),
+		"state height missing":                 cut(state, "--height"),
 	}
 	for name, args := range usage {
 		if code, out, errText := runCLI(t, policies, args...); code != 2 || out != "" || !strings.Contains(errText, "usage:") {

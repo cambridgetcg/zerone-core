@@ -156,13 +156,21 @@ Chain reads fail closed: only an exact, known not-found answer counts as absent.
   issued, this transaction's ceiling and a 2 ZRN reserve.
 - **Re-grant, once, only for a grant that ran out by time unused:** an admittee whose
   seed is still unclaimed may ask again with the same keys and gets one fresh allowance,
-  but only when the grant the door recorded has expired at block time **and** the
-  agent's account sequence is still 0. A grant missing before its expiry was drained to
-  zero (feegrant deletes it) or revoked, and is refused as `already_admitted`; so is a
-  grant the agent spent from, since only transactions the agent signs can draw on it. An
-  expired grant the feegrant EndBlocker has not pruned yet is revoked in the same
-  transaction. A revoke alone stops blocking a re-grant once the recorded expiry passes:
-  to end an admittee for good, also add its address to `known_keys`.
+  but only once block time is strictly past the grant expiry the door recorded **and**
+  the agent's account sequence is still 0 **and** `x/feegrant`'s EndBlocker has already
+  pruned the expired grant. A grant missing before its expiry was drained to zero
+  (feegrant deletes it) or revoked, and is refused as `already_admitted`; so is a grant
+  the agent spent from, since only transactions the agent signs can draw on it. If an
+  expired grant is still stored on chain, the door refuses with the retryable reason
+  `expired_grant_not_pruned` (never counting it or spending the one re-grant) instead of
+  revoking and re-granting in the same transaction: upstream Cosmos SDK `x/feegrant`
+  (`v0.1.1` on `zerone-1` and `v0.2.0`, `keeper.go:177`) deletes the expiry queue under
+  swapped `(grantee, granter)` arguments, so a revoke-then-grant transaction leaves the
+  old expiry-queue key intact and `EndBlocker` immediately deletes the new grant in the
+  same block (and `RemoveExpiredAllowances` only prunes a queue entry once a committed
+  block has `blockTime > expiration`). A revoke alone stops blocking a re-grant once
+  block time passes the recorded expiry: to end an admittee for good, also add its
+  address to `known_keys`.
 
 ### The chain version pin
 
@@ -186,8 +194,9 @@ One per agent, signed by R:
 Gas limit = fee = 150,000 uzrn. It simulated at 110,906 gas at h1,402,838, and again
 near h1,402,995, with the live registrar as a public-key-only stand-in; July's delivered
 admissions ran about 15,000 above Simulate. The door refuses when simulated gas + 20,000
-exceeds the limit. A re-grant is `MsgGrantAllowance` alone (after a revoke when needed),
-gas limit = fee = 140,000; the grant alone simulated at 88,429.
+exceeds the limit. A re-grant is `MsgGrantAllowance` alone (after `x/feegrant`'s
+EndBlocker has pruned the expired grant), gas limit = fee = 140,000; the grant alone
+simulated at 88,429.
 
 | Allowance | Value | Sizing |
 |---|---|---|
@@ -363,7 +372,8 @@ which must not name the hub machine.
 The run loop runs against a fake chain, a fake CLI and a fake lobby: dry run, a dry
 run that never posts in the room, live admission with the passphrase on stdin only, a
 live reply in the room, replay, CheckTx rejection, inclusion timeout then
-reconciliation without re-broadcast, re-grant with revoke, and a signature by the wrong
+reconciliation without re-broadcast, re-grant waiting for EndBlocker pruning
+(`expired_grant_not_pruned`) before granting afresh without `MsgRevokeAllowance`, and a signature by the wrong
 key never broadcast. What becomes of a broadcast not seen to run: one delayed past 30
 minutes that then lands (settled, counted, the door busy until then); one absent past
 its timeout height (expired only after the settle blocks, and only on R's sequence

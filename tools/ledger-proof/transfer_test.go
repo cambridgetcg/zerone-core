@@ -31,10 +31,11 @@ func TestTransferProven(t *testing.T) {
 		t.Fatalf("valid transfer not proven: %+v", c)
 	}
 	x := r.Transaction
-	if x["memo_class"] != "none" || x["amount"] != "250uzrn" || x["gas_limit"] != "200000" || x["sequence"] != "4" || x["timeout_height"] != "0" || x["fee_payer"] != "" {
+	if x["memo_class"] != "none" || x["amount"] != "250uzrn" || x["gas_limit"] != "200000" || x["sequence"] != "4" || x["timeout_height"] != "0" || x["fee_payer"] != "" || x["signing_mode"] != signingModeSingle || x["sign_mode"] != "SIGN_MODE_DIRECT" {
 		t.Fatalf("unexpected facts: %+v", x)
 	}
-	if r.Execution["code"] != uint32(0) || r.Execution["gas_used"] != "61234" || r.Execution["tx_index"] != uint32(1) || r.Execution["tx_count"] != int64(3) || r.Endpoint != nil {
+	wantCommitTime := f.next.Time.UTC().Format(time.RFC3339Nano)
+	if r.Execution["code"] != uint32(0) || r.Execution["gas_used"] != "61234" || r.Execution["tx_index"] != uint32(1) || r.Execution["tx_count"] != int64(3) || r.Execution["commit_time"] != wantCommitTime || r.Endpoint != nil {
 		t.Fatalf("unexpected execution facts: %+v %+v", r.Execution, r.Endpoint)
 	}
 	b, err := json.Marshal(r)
@@ -377,7 +378,7 @@ func TestAuthorisation(t *testing.T) {
 		{"message from another sender", txSpec{signer: other, alter: func(b *txtypes.TxBody, a *txtypes.AuthInfo) {
 			send(t, b, func(m *banktypes.MsgSend) { m.FromAddress = otherAddress })
 		}}, nil, "message sender"},
-		{"multisig signer", txSpec{alter: func(b *txtypes.TxBody, a *txtypes.AuthInfo) {
+		{"unverified multisig signer", txSpec{alter: func(b *txtypes.TxBody, a *txtypes.AuthInfo) {
 			pk := kmultisig.NewLegacyAminoPubKey(2, []cryptotypes.PubKey{secp256k1.GenPrivKey().PubKey(), secp256k1.GenPrivKey().PubKey()})
 			any, err := codectypes.NewAnyWithValue(pk)
 			if err != nil {
@@ -386,13 +387,13 @@ func TestAuthorisation(t *testing.T) {
 			a.SignerInfos[0].PublicKey = any
 			a.SignerInfos[0].ModeInfo = &txtypes.ModeInfo{Sum: &txtypes.ModeInfo_Multi_{Multi: &txtypes.ModeInfo_Multi{Bitarray: cryptotypes.NewCompactBitArray(2), ModeInfos: []*txtypes.ModeInfo{single(signing.SignMode_SIGN_MODE_DIRECT), single(signing.SignMode_SIGN_MODE_DIRECT)}}}}
 		}}, nil, "multisig"},
-		{"amino-json signer", txSpec{alter: func(b *txtypes.TxBody, a *txtypes.AuthInfo) {
+		{"mismatched amino-json signature", txSpec{alter: func(b *txtypes.TxBody, a *txtypes.AuthInfo) {
 			a.SignerInfos[0].ModeInfo = single(signing.SignMode_SIGN_MODE_LEGACY_AMINO_JSON)
 		}}, nil, "SIGN_MODE_LEGACY_AMINO_JSON"},
 		{"ed25519 signer key", txSpec{alter: func(b *txtypes.TxBody, a *txtypes.AuthInfo) {
 			a.SignerInfos[0].PublicKey.TypeUrl = "/cosmos.crypto.ed25519.PubKey"
 		}}, nil, "key type"},
-		{"two signers", txSpec{alter: func(b *txtypes.TxBody, a *txtypes.AuthInfo) { a.SignerInfos = append(a.SignerInfos, a.SignerInfos[0]) }}, nil, "2 signers"},
+		{"two signers without --counterparty", txSpec{alter: func(b *txtypes.TxBody, a *txtypes.AuthInfo) { a.SignerInfos = append(a.SignerInfos, a.SignerInfos[0]) }}, nil, "2 signers"},
 		{"tip", txSpec{alter: func(b *txtypes.TxBody, a *txtypes.AuthInfo) { a.Tip = &txtypes.Tip{Tipper: otherAddress} }}, nil, "tips"},
 		{"wrong account number", txSpec{}, func(w *transferWant) { w.AccountNumber++ }, "signature does not verify"},
 		{"wrong expected recipient", txSpec{}, func(w *transferWant) { w.Recipient = otherAddress }, "recipient"},
