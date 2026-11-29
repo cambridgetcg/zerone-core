@@ -60,7 +60,11 @@ func (k Keeper) SyncPendingVerifierRewardIndex(ctx context.Context, round *types
 	if err := types.ValidateClaimRefundSettlement(round); err != nil {
 		return err
 	}
-	if err := types.ValidateRoundSeatDeposits(round); err != nil {
+	graduated, err := k.GraduatedReviewerEntryEnabled(ctx)
+	if err != nil {
+		return err
+	}
+	if err := types.ValidateRoundSeatDepositsWithGraduation(round, graduated); err != nil {
 		return err
 	}
 	store := k.storeService.OpenKVStore(ctx)

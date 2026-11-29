@@ -68,7 +68,11 @@ func (k Keeper) hasOtherActiveChallenge(ctx context.Context, excludeRoundID, tar
 		if round.Phase == types.VerificationPhase_VERIFICATION_PHASE_COMPLETE || round.Phase == types.VerificationPhase_VERIFICATION_PHASE_EXPIRED {
 			return false, fmt.Errorf("terminal round remains in active review index")
 		}
-		if err := types.ValidateVerificationRoundRecord(&round, true); err != nil {
+		graduated, err := k.GraduatedReviewerEntryEnabled(ctx)
+		if err != nil {
+			return false, err
+		}
+		if err := types.ValidateVerificationRoundRecordWithGraduation(&round, true, graduated); err != nil {
 			return false, err
 		}
 		claimBytes, err := store.Get(types.ClaimKey(round.ClaimId))

@@ -159,6 +159,18 @@ func (k Keeper) setFactWithHistory(ctx context.Context, fact *types.Fact, record
 			return err
 		}
 	}
+	if c, ok := transitionCauseFor(ctx, fact.Id); ok {
+		switch c.eventType {
+		case causeChallengeSurvived:
+			if err := k.maybeRecordProbationaryChallengeOutcomeForFact(cached, fact, true); err != nil {
+				return err
+			}
+		case causeChallengeDisproven:
+			if err := k.maybeRecordProbationaryChallengeOutcomeForFact(cached, fact, false); err != nil {
+				return err
+			}
+		}
+	}
 	write()
 	return nil
 }

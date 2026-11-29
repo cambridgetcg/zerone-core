@@ -151,7 +151,11 @@ func (k Keeper) buildClaimRefundSettlement(ctx context.Context, claim *types.Cla
 			Recipient: claim.Submitter, Amount: strconv.FormatUint(refund, 10), CreatedAtBlock: round.VerdictBlock,
 		}
 	}
-	return types.ValidateClaimFundingRound(claim, round)
+	graduated, err := k.GraduatedReviewerEntryEnabled(ctx)
+	if err != nil {
+		return err
+	}
+	return types.ValidateClaimFundingRoundWithGraduation(claim, round, graduated)
 }
 
 func roundHasPendingFunds(round *types.VerificationRound) bool {
@@ -232,7 +236,11 @@ func (k Keeper) validateRoundFunding(ctx context.Context, round *types.Verificat
 	if err := types.ValidateClaimFundingTerms(claim, true); err != nil {
 		return err
 	}
-	return types.ValidateClaimFundingRound(claim, round)
+	graduated, err := k.GraduatedReviewerEntryEnabled(ctx)
+	if err != nil {
+		return err
+	}
+	return types.ValidateClaimFundingRoundWithGraduation(claim, round, graduated)
 }
 
 func (k Keeper) requireAbsentPredecessorFundingField(ctx context.Context, prefix []byte, field protowire.Number) error {

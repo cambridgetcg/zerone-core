@@ -130,11 +130,15 @@ func (k Keeper) buildClaimHistory(ctx context.Context, id string) (*types.QueryC
 		if err := types.ValidateReviewPolicyVersion(round.ReviewPolicyVersion, neutral); err != nil {
 			return err
 		}
-		if err := types.ValidateVerificationRoundRecord(round, recordIntegrity); err != nil {
+		graduated, err := k.GraduatedReviewerEntryEnabled(ctx)
+		if err != nil {
+			return err
+		}
+		if err := types.ValidateVerificationRoundRecordWithGraduation(round, recordIntegrity, graduated); err != nil {
 			return err
 		}
 		if claim := fundedClaims[round.ClaimId]; claim != nil {
-			if err := types.ValidateClaimFundingRound(claim, round); err != nil {
+			if err := types.ValidateClaimFundingRoundWithGraduation(claim, round, graduated); err != nil {
 				return err
 			}
 			fundedRoundCounts[claim.Id]++

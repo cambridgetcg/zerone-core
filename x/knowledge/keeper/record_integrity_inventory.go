@@ -116,7 +116,11 @@ func (k Keeper) GetAllVerificationRoundsChecked(ctx context.Context) ([]*types.V
 		if round.Id != id {
 			return fmt.Errorf("round primary key does not match payload")
 		}
-		if err := types.ValidateVerificationRoundRecord(round, enabled); err != nil {
+		graduated, err := k.GraduatedReviewerEntryEnabled(ctx)
+		if err != nil {
+			return err
+		}
+		if err := types.ValidateVerificationRoundRecordWithGraduation(round, enabled, graduated); err != nil {
 			return fmt.Errorf("round %s: %w", id, err)
 		}
 		rounds = append(rounds, round)

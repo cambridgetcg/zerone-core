@@ -81,6 +81,17 @@ func SeatDepositAmount(value string) (uint64, error) {
 // the plan, so the rule that a completed round holds its plan is
 // ValidateStoredSeatDeposits', which applies to what is stored or imported.
 func ValidateRoundSeatDeposits(round *VerificationRound) error {
+	return ValidateRoundSeatDepositsWithGraduation(round, false)
+}
+
+// ValidateRoundSeatDepositsWithGraduation validates a round's seat terms,
+// seats' deposits, and returns plan. When graduatedEnabled is false, every seat
+// must hold exactly terms.CountedSeatDeposit (Step B rule). When
+// graduatedEnabled is true, each seat must hold a canonical positive deposit
+// not exceeding terms.CountedSeatDeposit (allowing graduated first-rung seats
+// alongside full-deposit seats in the same round), and every return still
+// repays its own seat's exact locked deposit.
+func ValidateRoundSeatDepositsWithGraduation(round *VerificationRound, graduatedEnabled bool) error {
 	if round == nil {
 		return fmt.Errorf("nil verification round")
 	}
@@ -107,12 +118,23 @@ func ValidateRoundSeatDeposits(round *VerificationRound) error {
 		// deposits outside every return path.
 		return fmt.Errorf("a round with seat terms cannot be expired")
 	}
-	if _, err := SeatDepositAmount(terms.CountedSeatDeposit); err != nil {
+	termsAmount, err := SeatDepositAmount(terms.CountedSeatDeposit)
+	if err != nil {
 		return fmt.Errorf("seat terms: %w", err)
 	}
 	for _, commit := range round.Commits {
-		if commit == nil || commit.SeatDeposit != terms.CountedSeatDeposit {
-			return fmt.Errorf("every seat in a round with seat terms must hold the round's deposit")
+		if !graduatedEnabled {
+			if commit == nil || commit.SeatDeposit != terms.CountedSeatDeposit {
+				return fmt.Errorf("every seat in a round with seat terms must hold the round's deposit")
+			}
+			continue
+		}
+		if commit == nil {
+			return fmt.Errorf("every seat in a round with seat terms must hold a valid deposit")
+		}
+		seatAmount, err := SeatDepositAmount(commit.SeatDeposit)
+		if err != nil || seatAmount > termsAmount {
+			return fmt.Errorf("every seat in a round with seat terms must hold a positive deposit not exceeding the round's base deposit")
 		}
 	}
 	plan := round.SeatDepositReturns
@@ -155,7 +177,11 @@ func ValidateRoundSeatDeposits(round *VerificationRound) error {
 // stored or imported: in addition, a completed round with seats holds its
 // returns plan, so no completed round keeps a deposit outside every return.
 func ValidateStoredSeatDeposits(round *VerificationRound) error {
-	if err := ValidateRoundSeatDeposits(round); err != nil {
+	return ValidateStoredSeatDepositsWithGraduation(round, false)
+}
+
+func ValidateStoredSeatDepositsWithGraduation(round *VerificationRound, graduatedEnabled bool) error {
+	if err := ValidateRoundSeatDepositsWithGraduation(round, graduatedEnabled); err != nil {
 		return err
 	}
 	if round.SeatTerms != nil && round.SeatDepositReturns == nil && round.Phase == VerificationPhase_VERIFICATION_PHASE_COMPLETE && len(round.Commits) > 0 {
@@ -171,7 +197,11 @@ func ValidateStoredSeatDeposits(round *VerificationRound) error {
 // paid, never back and never to another height. Seats themselves are
 // append-only under the scheme-2 rule in SetVerificationRound.
 func ValidateSeatDepositUpdate(before, after *VerificationRound) error {
-	if err := ValidateStoredSeatDeposits(after); err != nil {
+	return ValidateSeatDepositUpdateWithGraduation(before, after, false)
+}
+
+func ValidateSeatDepositUpdateWithGraduation(before, after *VerificationRound, graduatedEnabled bool) error {
+	if err := ValidateStoredSeatDepositsWithGraduation(after, graduatedEnabled); err != nil {
 		return err
 	}
 	if before == nil {

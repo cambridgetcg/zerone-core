@@ -148,6 +148,10 @@ func ValidateClaimRefundSettlementUpdate(before, after *VerificationRound) error
 // The selected pointer may be empty during initial runtime round creation;
 // genesis additionally requires that pointer and exactly one retained round.
 func ValidateClaimFundingRound(claim *Claim, round *VerificationRound) error {
+	return ValidateClaimFundingRoundWithGraduation(claim, round, false)
+}
+
+func ValidateClaimFundingRoundWithGraduation(claim *Claim, round *VerificationRound, graduatedEnabled bool) error {
 	if round == nil {
 		return fmt.Errorf("nil funded verification round")
 	}
@@ -166,7 +170,7 @@ func ValidateClaimFundingRound(claim *Claim, round *VerificationRound) error {
 	if round.ClaimId != claim.Id || (claim.VerificationRoundId != "" && claim.VerificationRoundId != round.Id) || round.ReviewPolicyVersion != ReviewPolicyNeutral || round.CommitmentScheme != CommitmentSchemeReviewV2 {
 		return fmt.Errorf("funded claim and selected neutral round must match")
 	}
-	if err := ValidateVerificationRoundRecord(round, true); err != nil {
+	if err := ValidateVerificationRoundRecordWithGraduation(round, true, graduatedEnabled); err != nil {
 		return err
 	}
 	if round.Phase != VerificationPhase_VERIFICATION_PHASE_COMPLETE {

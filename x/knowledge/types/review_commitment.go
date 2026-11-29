@@ -162,6 +162,10 @@ func ComputeReviewCommitmentV2(chainID, roundID, verifier, vote string, confiden
 // refuses unknown scheme versions instead of selecting a fallback hash.
 // Imported scheme-2 rounds keep their original chain context.
 func ValidateVerificationRoundRecord(round *VerificationRound, recordIntegrityEnabled bool) error {
+	return ValidateVerificationRoundRecordWithGraduation(round, recordIntegrityEnabled, false)
+}
+
+func ValidateVerificationRoundRecordWithGraduation(round *VerificationRound, recordIntegrityEnabled, graduatedEnabled bool) error {
 	if round == nil || round.Id == "" || round.ClaimId == "" {
 		return fmt.Errorf("verification round requires id and claim_id")
 	}
@@ -271,7 +275,7 @@ func ValidateVerificationRoundRecord(round *VerificationRound, recordIntegrityEn
 	if err := ValidateClaimRefundSettlement(round); err != nil {
 		return err
 	}
-	if err := ValidateRoundSeatDeposits(round); err != nil {
+	if err := ValidateRoundSeatDepositsWithGraduation(round, graduatedEnabled); err != nil {
 		return err
 	}
 	return ValidateVerifierRewardSettlement(round)

@@ -92,9 +92,34 @@ func (m *msgServer) submitDepositedCommitment(ctx context.Context, msg *types.Ms
 	if err := k.zeroneAuthKeeper.CheckReviewer(ctx, msg.Verifier); err != nil {
 		return nil, err
 	}
+	graduated, err := k.GraduatedReviewerEntryEnabled(ctx)
+	if err != nil {
+		return nil, err
+	}
 	var locked string
 	lock := func(cache context.Context, round *types.VerificationRound) (string, error) {
 		amount := round.SeatTerms.CountedSeatDeposit
+		if graduated {
+			// Symmetric U2 guard: one seat per address across counted and probationary classes.
+			if _, exists, err := k.GetProbationarySeat(cache, round.Id, msg.Verifier); err != nil {
+				return "", err
+			} else if exists {
+				return "", types.ErrProbationarySeatExists.Wrap("address already holds a probationary seat in this round")
+			}
+			baseAmount, err := types.SeatDepositAmount(amount)
+			if err != nil {
+				return "", err
+			}
+			domain := ""
+			if claim, ok := k.GetClaim(cache, round.ClaimId); ok {
+				domain = claim.Domain
+			}
+			effectiveAmount, _, err := k.EffectiveCountedSeatDepositFor(cache, msg.Verifier, baseAmount, domain)
+			if err != nil {
+				return "", err
+			}
+			amount = types.FormatSeatDeposit(effectiveAmount)
+		}
 		if err := k.lockSeatDeposit(cache, msg.Verifier, amount); err != nil {
 			return "", err
 		}
@@ -390,7 +415,11 @@ func (k roundsExecution) processPendingRoundObligations(ctx context.Context) err
 		if err := types.ValidateClaimRefundSettlement(round); err != nil {
 			return err
 		}
-		if err := types.ValidateRoundSeatDeposits(round); err != nil {
+		graduated, err := k.GraduatedReviewerEntryEnabled(ctx)
+		if err != nil {
+			return err
+		}
+		if err := types.ValidateRoundSeatDepositsWithGraduation(round, graduated); err != nil {
 			return err
 		}
 		if !roundHasPendingObligations(round) {
@@ -451,7 +480,11 @@ func (k Keeper) settleSeatDepositReturns(ctx context.Context, roundID string) er
 	if err != nil {
 		return err
 	}
-	if err := types.ValidateRoundSeatDeposits(round); err != nil {
+	graduated, err := k.GraduatedReviewerEntryEnabled(ctx)
+	if err != nil {
+		return err
+	}
+	if err := types.ValidateRoundSeatDepositsWithGraduation(round, graduated); err != nil {
 		return err
 	}
 	plan := round.SeatDepositReturns
@@ -528,6 +561,17 @@ func (k Keeper) SeatDepositCustody(ctx context.Context) (owed, held sdkmath.Int,
 			return sdkmath.Int{}, sdkmath.Int{}, err
 		}
 		owed = owed.Add(amount)
+	}
+	graduated, err := k.GraduatedReviewerEntryEnabled(ctx)
+	if err != nil {
+		return sdkmath.Int{}, sdkmath.Int{}, err
+	}
+	if graduated {
+		probHeld, err := k.ProbationaryDepositsHeld(ctx)
+		if err != nil {
+			return sdkmath.Int{}, sdkmath.Int{}, err
+		}
+		owed = owed.Add(probHeld)
 	}
 	held = k.bankKeeper.GetBalance(ctx, authtypes.NewModuleAddress(types.SeatDepositModuleName), "uzrn").Amount
 	return owed, held, nil
