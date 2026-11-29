@@ -67,15 +67,19 @@ type stateReport struct {
 }
 
 func runState(args []string, policies map[string]policy) (any, bool, error) {
+	var allowOverride boolFlag
 	files := []string{"query", "next-commit", "next-validators"}
-	v, err := parseFlags("state", args, append([]string{"chain", "height", "kind", "address", "denom"}, files...), nil)
+	v, err := parseFlags("state", args, append([]string{"chain", "policy", "height", "kind", "address", "denom"}, files...), map[string]*boolFlag{"allow-policy-override": &allowOverride})
 	if err != nil {
 		return nil, false, err
 	}
 	if err := requireFlags(v, "chain", "query", "next-commit", "next-validators", "height", "kind", "address"); err != nil {
 		return nil, false, err
 	}
-	p, err := lookupPolicy(policies, v["chain"].value)
+	if v["policy"].given && v["policy"].value == "" {
+		return nil, false, usageError("--policy needs a file path")
+	}
+	p, policyRaw, err := resolvePolicy(policies, v["chain"].value, v["policy"].value, allowOverride.value)
 	if err != nil {
 		return nil, false, err
 	}
@@ -106,6 +110,9 @@ func runState(args []string, policies map[string]policy) (any, bool, error) {
 		return nil, false, err
 	}
 	r, ok := verifyState(p, stateEvidence{Query: in["query"], NextCommit: in["next-commit"], NextValidators: in["next-validators"]}, w)
+	if len(policyRaw) != 0 {
+		r.InputSHA256["policy"] = digest(policyRaw)
+	}
 	return r, ok, nil
 }
 

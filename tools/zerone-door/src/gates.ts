@@ -44,6 +44,7 @@ export type GateReason =
   | "unclaimed_seed_cap"
   | "known_key"
   | "already_admitted"
+  | "expired_grant_not_pruned"
   | "has_balance"
   | "has_account"
   | "has_zerone_auth_record"
@@ -256,8 +257,6 @@ export interface GateInput {
 export interface GateVerdict {
   kind: "admit" | "regrant" | "refuse";
   reasons: GateReason[];
-  /** Set when a re-grant must first revoke an expired, unpruned grant. */
-  revokeFirst: boolean;
 }
 
 function samePayload(a: string, b: string): boolean {
@@ -291,8 +290,11 @@ export function evaluateGates(input: GateInput): GateVerdict {
   const payload = addressPayloadHex(req.address) ?? "";
   const prior = payload ? priorAdmissions(ledger, req, payload) : [];
   let kind: "admit" | "regrant" = "admit";
-  let revokeFirst = false;
-  const rGrant = global.registrarIssued.find((g) => g.granter === registrar && g.grantee === req.address) ?? null;
+  // Check both REST views of R's grants so a lagging endpoint cannot hide an
+  // expired grant that EndBlocker has not pruned yet.
+  const rGrant = global.registrarIssued.find((g) => g.granter === registrar && g.grantee === req.address)
+    ?? subject.grantsToAddress.find((g) => g.granter === registrar && g.grantee === req.address)
+    ?? null;
   if (prior.length > 0) {
     const sameAgent = prior.every((e) => e.address_payload === payload && e.identity_public_key === req.identityPublicKeyHex);
     const alreadyRegranted = prior.some((e) => e.kind === "regrant");
@@ -300,16 +302,27 @@ export function evaluateGates(input: GateInput): GateVerdict {
     const potUnclaimed = subject.potLower !== null && isUnclaimedBootstrap(subject.potLower);
     const grantLive = rGrant !== null && grantIsLive(rGrant, blockTime);
     // A re-grant answers a grant that ran out by time, never one that was
-    // spent or taken away. The grant the door recorded must have expired at
-    // block time: a grant missing before then was drained to zero (feegrant
-    // deletes it) or revoked. And it must have gone unused: only transactions
-    // the agent signs can draw on it, so an account sequence above 0 means the
-    // agent spent from it, which leaves no other trace once the grant is pruned.
-    const expiredByTime = admitted !== undefined && Date.parse(admitted.grant_expiration) <= blockTime.getTime();
+    // spent or taken away. Block time must be STRICTLY past the recorded
+    // expiration: x/feegrant's RemoveExpiredAllowances uses
+    // InclusiveEndBytes(AllowanceByExpTimeKey(&blockTime)) (0x01||time||0x00),
+    // which compares less than 0x01||time||len(grantee)||grantee||... at
+    // blockTime == expiration and therefore does not prune the expiry queue
+    // until a committed block has blockTime > expiration. And it must have
+    // gone unused: only transactions the agent signs can draw on it, so an
+    // account sequence above 0 means the agent spent from it, which leaves no
+    // other trace once the grant is pruned.
+    const expiredByTime = admitted !== undefined && Date.parse(admitted.grant_expiration) < blockTime.getTime();
     const unused = subject.auth === null || subject.auth.sequence === "0";
     if (sameAgent && !alreadyRegranted && admitted && potUnclaimed && !grantLive && expiredByTime && unused) {
       kind = "regrant";
-      revokeFirst = rGrant !== null;
+      if (rGrant !== null) {
+        // Never revoke-and-regrant in one transaction: Cosmos SDK x/feegrant
+        // (v0.1.1 on zerone-1 and v0.2.0, keeper.go:177) deletes the expiry
+        // queue with swapped (grantee, granter) arguments, leaving the old
+        // queue entry intact so EndBlocker immediately deletes the new grant
+        // at the end of the same block. Wait for EndBlocker to prune it first.
+        reasons.add("expired_grant_not_pruned");
+      }
     } else {
       reasons.add("already_admitted");
     }
@@ -359,5 +372,5 @@ export function evaluateGates(input: GateInput): GateVerdict {
   }
 
   const list = [...reasons];
-  return { kind: list.length === 0 ? kind : "refuse", reasons: list, revokeFirst };
+  return { kind: list.length === 0 ? kind : "refuse", reasons: list };
 }

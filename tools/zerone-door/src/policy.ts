@@ -47,10 +47,12 @@ export const ALLOWANCE_DAYS = 14;
  * public-key-only stand-in (tests/live-e2e.test.ts); July's delivered
  * admissions ran about 15,000 above their Simulate. */
 export const ADMIT_GAS = 150_000;
-/** Re-grant: GrantAllowance alone simulated 88,429 at h1402839. An expired
- * grant the feegrant EndBlocker has not pruned yet is revoked first in the
- * same transaction; that variant cannot be simulated until such a grant
- * exists, so it gets more room. */
+/** Re-grant: GrantAllowance alone simulated 88,429 at h1402839. Unpruned
+ * expired grants are refused (expired_grant_not_pruned) until x/feegrant's
+ * EndBlocker prunes them, rather than revoking in the same transaction
+ * (Cosmos SDK x/feegrant's revokeAllowance swaps granter/grantee when deleting
+ * the expiry queue, leaving EndBlocker to delete the new grant in the same
+ * block). The gas cap stays at 140,000 for headroom and budget compatibility. */
 export const REGRANT_GAS = 140_000;
 /** Simulate skips the ante decorators; refuse when sim + margin > limit. */
 export const SIMULATE_MARGIN_GAS = 20_000;

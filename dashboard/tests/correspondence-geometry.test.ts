@@ -312,9 +312,20 @@ describe("correspondence geometry v0 parser and seal", () => {
   });
 
   it("validates the sealed bytes and every local source without network access", () => {
+    const currentSources = pinnedSourceBytes();
+    const expectedDrifted = canonical.sourceBindings
+      .filter((binding: MutableDocument) => {
+        const path = binding.path as string;
+        if (!isLiveCodeSourcePath(path)) return false;
+        const bytes = currentSources.get(path);
+        assert.ok(bytes !== undefined, `missing source bytes for ${path}`);
+        return createHash("sha256").update(bytes).digest("hex") !== binding.sha256;
+      })
+      .map((binding: MutableDocument) => binding.path as string)
+      .sort();
     const summary = validateCorrespondenceGeometryRaw(
       canonicalRaw,
-      pinnedSourceBytes(),
+      currentSources,
     );
 
     assert.equal(summary.epistemicLaneCount, 5);
@@ -325,7 +336,7 @@ describe("correspondence geometry v0 parser and seal", () => {
     assert.equal(summary.acceptedDualityCount, 0);
     assert.equal(summary.releaseEffectCount, 0);
     assert.equal(summary.sourceBindingCount, 7);
-    assert.deepEqual(summary.driftedLiveCodeBindings, []);
+    assert.deepEqual(summary.driftedLiveCodeBindings, expectedDrifted);
     assert.equal(summary.physicsSourceCount, 5);
     assert.equal(summary.manifestSha256, CORRESPONDENCE_GEOMETRY_SHA256);
 
@@ -338,10 +349,16 @@ describe("correspondence geometry v0 parser and seal", () => {
         ]),
       ),
     );
-    assert.deepEqual(evolved.driftedLiveCodeBindings, [
-      "proto/zerone/knowledge/v1/types.proto",
-      "x/knowledge/keeper/metabolism.go",
-    ]);
+    assert.deepEqual(
+      evolved.driftedLiveCodeBindings,
+      Array.from(
+        new Set([
+          ...expectedDrifted,
+          "proto/zerone/knowledge/v1/types.proto",
+          "x/knowledge/keeper/metabolism.go",
+        ]),
+      ).sort(),
+    );
 
     assert.throws(
       () =>

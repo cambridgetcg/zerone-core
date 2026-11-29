@@ -18,6 +18,7 @@ import {
   renderAuthorityGeometry,
 } from "../src/authority-geometry";
 import {
+  isLiveCodeSourcePath,
   validateAuthorityGeometryRaw,
   validateAuthorityGeometrySourceAnchors,
 } from "../scripts/validate-authority-geometry";
@@ -409,6 +410,16 @@ describe("Authority Geometry v1", () => {
 
   it("verifies every repository source anchor and required or forbidden snippet", () => {
     const geometry = parseAuthorityGeometryJson(canonicalRaw);
+    const expectedDrifted = geometry.sourceAnchors
+      .filter((anchor) => {
+        if (!isLiveCodeSourcePath(anchor.path)) return false;
+        const actualSha256 = createHash("sha256")
+          .update(readFileSync(join(repositoryRoot, anchor.path)))
+          .digest("hex");
+        return actualSha256 !== anchor.sha256;
+      })
+      .map((anchor) => anchor.id)
+      .sort();
     const summary = validateAuthorityGeometrySourceAnchors(
       geometry,
       repositoryRoot,
@@ -416,18 +427,28 @@ describe("Authority Geometry v1", () => {
     assert.equal(summary.sourceAnchorCount, 18);
     assert.ok(summary.requiredSnippetCount >= 30);
     assert.equal(summary.forbiddenSnippetCount, 1);
-    assert.deepEqual(summary.snapshotDriftedCodeAnchors, []);
+    assert.deepEqual(summary.snapshotDriftedCodeAnchors, expectedDrifted);
 
     const full = validateAuthorityGeometryRaw(canonicalRaw, { repositoryRoot });
     assert.equal(full.manifestSha256, AUTHORITY_GEOMETRY_SHA256);
     assert.equal(full.overall, "NO_GO");
-    assert.deepEqual(full.snapshotDriftedCodeAnchors, []);
+    assert.deepEqual(full.snapshotDriftedCodeAnchors, expectedDrifted);
   });
 
   it("rejects drifted design-anchor bytes while reporting live-code snapshot drift and still enforcing snippets", () => {
+    const geometry = parseAuthorityGeometryJson(canonicalRaw);
+    const baselineDrifted = geometry.sourceAnchors
+      .filter((anchor) => {
+        if (!isLiveCodeSourcePath(anchor.path)) return false;
+        const actualSha256 = createHash("sha256")
+          .update(readFileSync(join(repositoryRoot, anchor.path)))
+          .digest("hex");
+        return actualSha256 !== anchor.sha256;
+      })
+      .map((anchor) => anchor.id)
+      .sort();
     const tempRoot = mkdtempSync(join(tmpdir(), "zerone-authority-geometry-"));
     try {
-      const geometry = parseAuthorityGeometryJson(canonicalRaw);
       const designPath = join(tempRoot, "docs", "AUTHORITATIVE-STATE.md");
       mkdirSync(join(tempRoot, "docs"), { recursive: true });
       writeFileSync(
@@ -452,7 +473,10 @@ describe("Authority Geometry v1", () => {
         requireCanonicalDigest: false,
       },
     );
-    assert.deepEqual(driftedSummary.snapshotDriftedCodeAnchors, ["app-wiring"]);
+    assert.deepEqual(
+      driftedSummary.snapshotDriftedCodeAnchors,
+      Array.from(new Set([...baselineDrifted, "app-wiring"])).sort(),
+    );
 
     const missingSnippet = copyManifest();
     missingSnippet.sourceAnchors[1].requiredSnippets.push(

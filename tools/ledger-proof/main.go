@@ -1,7 +1,7 @@
 // ledger-proof checks saved, read-only RPC responses offline and prints one
 // JSON report. It signs nothing, broadcasts nothing, queries no network and
-// reads no keyring. Its only trust roots are the policies compiled into
-// policy.go.
+// reads no keyring. Trust roots come from compiled policies in policy.go or an
+// explicitly passed reviewed --policy file whose SHA-256 is recorded in the report.
 package main
 
 import (
@@ -27,14 +27,19 @@ import (
 const maxInputBytes = 8 << 20
 
 const usageText = `usage:
-  ledger-proof transfer --chain ID --tx FILE --commit FILE --validators FILE
+  ledger-proof transfer --chain ID [--policy FILE [--allow-policy-override]]
+      --tx FILE --commit FILE --validators FILE
       --txhash HEX --height H --sender ADDR --recipient ADDR --amount UZRN
-      --account-number N [--memo TEXT | --pay-digest HEX]
+      --account-number N [--counterparty ADDR --counterparty-account-number N]
+      [--memo TEXT | --pay-digest HEX]
       [--block-results FILE --next-commit FILE --next-validators FILE]
       [--require-execution]
-  ledger-proof state --chain ID --query FILE --next-commit FILE
-      --next-validators FILE --height H --kind balance|account --address ADDR
-      [--denom DENOM]
+  ledger-proof state --chain ID [--policy FILE [--allow-policy-override]]
+      --query FILE --next-commit FILE --next-validators FILE
+      --height H --kind balance|account --address ADDR [--denom DENOM]
+  ledger-proof anchors --chain ID [--policy FILE [--allow-policy-override]]
+      --manifest FILE --stream HEX32 --publisher ADDR --account-number N
+      [--start-counter K] [--require-execution] [--require-completeness]
 exit status: 0 every requested proof holds, 1 one does not, 2 usage error`
 
 const (
@@ -75,6 +80,8 @@ func run(args []string, stdout, stderr io.Writer, policies map[string]policy) in
 		report, ok, err = runTransfer(args[1:], policies)
 	case args[0] == "state":
 		report, ok, err = runState(args[1:], policies)
+	case args[0] == "anchors":
+		report, ok, err = runAnchors(args[1:], policies)
 	default:
 		err = usagef("unknown command %q", args[0])
 	}

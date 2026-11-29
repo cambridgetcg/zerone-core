@@ -483,7 +483,7 @@ describe("live", () => {
     expect(readLedger(ctx).entries[0]).toMatchObject({ status: "delivery_failed", height: 1_402_802, chain_window: Math.floor(1_402_802 / 34_272) });
   });
 
-  test("a re-grant revokes an expired stored grant and grants afresh, once", async () => {
+  test("a re-grant waits for EndBlocker to prune an expired grant, then grants afresh without revoking, once", async () => {
     const req = makeRequest();
     const { ctx, state, calls } = setup({ live: true });
     const ledger = readLedger(ctx);
@@ -506,11 +506,25 @@ describe("live", () => {
     state.pots[`bootstrap-${req.address}`] = restPot(req.address);
     state.grants.push(restDoorGrant(R, req.address, "2026-10-15T00:00:00Z"));
     state.auth[req.address] = { account_number: "99", sequence: "0", pub_key: null };
-    const { reply } = await processItem(ctx, { text: req.text, channel: hub });
+
+    // While the expired grant is still in store, refuse retryably without
+    // signing or burning the single re-grant (never bundle MsgRevokeAllowance
+    // with MsgGrantAllowance, which triggers x/feegrant's swapped-key EndBlocker
+    // deletion of the new grant in the same block).
+    const unpruned = await processItem(ctx, { text: req.text, channel: hub });
+    expect(unpruned.reply?.decision).toBe("refused");
+    expect(unpruned.reply?.reasons).toEqual(["expired_grant_not_pruned"]);
+    expect(calls).toEqual([]);
+    expect(readLedger(ctx).entries.length).toBe(1);
+
+    // Once x/feegrant's EndBlocker prunes the expired grant, a fresh request
+    // succeeds with MsgGrantAllowance alone.
+    state.grants = [];
+    const retry = makeRequest({ nonceHex: "a".repeat(32) });
+    const { reply } = await processItem(ctx, { text: retry.text, channel: hub });
     expect(reply?.decision).toBe("regranted");
     const unsigned = JSON.parse(calls.find((c) => c.args[1] === "sign")!.file!);
     expect(unsigned.body.messages.map((m: any) => m["@type"])).toEqual([
-      "/cosmos.feegrant.v1beta1.MsgRevokeAllowance",
       "/cosmos.feegrant.v1beta1.MsgGrantAllowance",
     ]);
     expect(unsigned.auth_info.fee.gas_limit).toBe("140000");
@@ -912,8 +926,17 @@ describe("what is signed", () => {
       auth_info: { signer_infos: [], fee: { amount: [{ denom: "uzrn", amount: "150000" }], gas_limit: "150000", payer: "", granter: "" } },
       signatures: [],
     };
-    const want = { kind: "admit" as const, registrar: R, address: addr, expiration: "2026-11-11T17:31:00Z", revokeFirst: false, timeoutHeight: 1_402_840 };
+    const want = { kind: "admit" as const, registrar: R, address: addr, expiration: "2026-11-11T17:31:00Z", timeoutHeight: 1_402_840 };
     expect(checkBuiltTx(good, want)).toEqual([]);
+    // Re-grant must be MsgGrantAllowance alone; revoke+grant is always refused.
+    const regrantWant = { ...want, kind: "regrant" as const };
+    const regrantOnly = structuredClone(good);
+    regrantOnly.body.messages = [good.body.messages[1]!];
+    regrantOnly.auth_info.fee = { amount: [{ denom: "uzrn", amount: "140000" }], gas_limit: "140000", payer: "", granter: "" };
+    expect(checkBuiltTx(regrantOnly, regrantWant)).toEqual([]);
+    const revokeAndGrant = structuredClone(regrantOnly);
+    revokeAndGrant.body.messages.unshift({ "@type": "/cosmos.feegrant.v1beta1.MsgRevokeAllowance", granter: R, grantee: addr } as any);
+    expect(checkBuiltTx(revokeAndGrant, regrantWant)[0]).toContain("messages");
     const noTimeout = structuredClone(good);
     noTimeout.body.timeout_height = "0";
     expect(checkBuiltTx(noTimeout, want)).toEqual(["timeout height"]);
