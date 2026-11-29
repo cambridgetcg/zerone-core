@@ -24,7 +24,7 @@ func TestReportSucceedsWithDeclaredConflictsVisible(t *testing.T) {
 	if got.Status != "CURRENT_SOURCE_COMPLETELY_CLASSIFIED" {
 		t.Fatalf("status = %q", got.Status)
 	}
-	if got.ManifestSHA256 != canonicalManifestSHA256 || got.SourceAnchorsVerified != 18 {
+	if got.ManifestSHA256 != canonicalManifestSHA256 || got.SourceAnchorsVerified != 21 {
 		t.Fatalf("manifest/source seal not reported: %#v", got)
 	}
 	wantBlockers := expectedBlockerIDs()
@@ -95,8 +95,8 @@ func TestLiveCodeEvolutionPreservingInvariantsSucceedsAndReportsDrift(t *testing
 	if err := json.Unmarshal(output.Bytes(), &got); err != nil {
 		t.Fatalf("decode report: %v", err)
 	}
-	if got.SourceAnchorsVerified != 18 {
-		t.Fatalf("verified anchors = %d, want 18", got.SourceAnchorsVerified)
+	if got.SourceAnchorsVerified != 21 {
+		t.Fatalf("verified anchors = %d, want 21", got.SourceAnchorsVerified)
 	}
 	wantDrifted := []string{"custom-gov-resolution", "knowledge-writers"}
 	if !reflect.DeepEqual(got.SnapshotDriftedCodeAnchors, wantDrifted) {
