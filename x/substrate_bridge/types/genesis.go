@@ -11,8 +11,9 @@ func DefaultGenesis() *GenesisState {
 		Params:       DefaultParams(),
 		Adapters:     nil,
 		StateEntries: nil,
-		// A new chain starts with the consensus-repairs-v1 selection on.
-		QualificationSemanticsEnabled: true,
+		// A new chain starts with the consensus-repairs-v1 and v3 hardening selections on.
+		QualificationSemanticsEnabled:   true,
+		CanonicalBridgeHardeningEnabled: true,
 	}
 }
 

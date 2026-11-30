@@ -1,7 +1,9 @@
 package keeper_test
 
 import (
+	"encoding/json"
 	"math"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -15,35 +17,101 @@ import (
 	"github.com/zerone-chain/zerone/x/substrate_bridge/types"
 )
 
+const canonicalBridgeHardeningGenesisField = "canonical_bridge_hardening_enabled"
+
+func canonicalBridgeHardeningGenesisJSON(t *testing.T, f *qualificationSemanticsFixture, field *bool) json.RawMessage {
+	t.Helper()
+	var fields map[string]json.RawMessage
+	require.NoError(t, json.Unmarshal(f.am.DefaultGenesis(f.cdc), &fields))
+	require.JSONEq(t, "true", string(fields[canonicalBridgeHardeningGenesisField]), "native genesis selects canonical bridge hardening")
+	if field == nil {
+		delete(fields, canonicalBridgeHardeningGenesisField)
+	} else {
+		fields[canonicalBridgeHardeningGenesisField] = json.RawMessage(strconv.FormatBool(*field))
+	}
+	raw, err := json.Marshal(fields)
+	require.NoError(t, err)
+	return raw
+}
+
+func canonicalBridgeHardeningExported(t *testing.T, raw json.RawMessage) bool {
+	t.Helper()
+	var fields map[string]json.RawMessage
+	require.NoError(t, json.Unmarshal(raw, &fields))
+	value, ok := fields[canonicalBridgeHardeningGenesisField]
+	if !ok {
+		return false
+	}
+	var on bool
+	require.NoError(t, json.Unmarshal(value, &on))
+	return on
+}
+
 func TestCanonicalBridgeHardening_KeyAndActivationContract(t *testing.T) {
 	require.Equal(t, []byte{0x92}, types.CanonicalBridgeHardeningEnabledKey)
 	require.True(t, types.IsTypedGenesisStateKey(types.CanonicalBridgeHardeningEnabledKey))
 	require.False(t, types.IsAllowedGenesisStateKey(types.CanonicalBridgeHardeningEnabledKey))
 
-	f := newQualificationSemanticsFixture(t)
-	f.initGenesis(t, f.am.DefaultGenesis(f.cdc))
+	// Native genesis selects the marker; genesis JSON writes only 0x92.
+	on, off := true, false
+	fOn, fOff := newQualificationSemanticsFixture(t), newQualificationSemanticsFixture(t)
+	fOn.initGenesis(t, canonicalBridgeHardeningGenesisJSON(t, fOn, &on))
+	fOff.initGenesis(t, canonicalBridgeHardeningGenesisJSON(t, fOff, &off))
+	want := fOff.snapshot(t)
+	want[string(types.CanonicalBridgeHardeningEnabledKey)] = "\x01"
+	require.Equal(t, want, fOn.snapshot(t), "genesis field must write 0x92 and nothing else")
 
-	// Default-off and gas-free read.
-	gassedCtx := f.ctx.WithGasMeter(storetypes.NewGasMeter(10_000))
-	enabled, err := f.k.CanonicalBridgeHardeningEnabled(gassedCtx)
-	require.NoError(t, err)
-	require.False(t, enabled)
-	require.Zero(t, gassedCtx.GasMeter().GasConsumed(), "activation marker read must be gas-free")
+	// Absent field imports as off and reads gas-free.
+	for _, tc := range []struct {
+		name  string
+		field *bool
+		want  bool
+	}{
+		{"on", &on, true},
+		{"off", &off, false},
+		{"file without field", nil, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := newQualificationSemanticsFixture(t)
+			src.initGenesis(t, canonicalBridgeHardeningGenesisJSON(t, src, tc.field))
+			gassedCtx := src.ctx.WithGasMeter(storetypes.NewGasMeter(10_000))
+			enabled, err := src.k.CanonicalBridgeHardeningEnabled(gassedCtx)
+			require.NoError(t, err)
+			require.Equal(t, tc.want, enabled)
+			require.Zero(t, gassedCtx.GasMeter().GasConsumed(), "activation marker read must be gas-free")
+			if !tc.want {
+				require.Nil(t, src.ctx.KVStore(src.key).Get(types.CanonicalBridgeHardeningEnabledKey))
+			}
+
+			exportedRaw := src.am.ExportGenesis(src.ctx, src.cdc)
+			require.Equal(t, tc.want, canonicalBridgeHardeningExported(t, exportedRaw))
+
+			dst := newQualificationSemanticsFixture(t)
+			dst.initGenesis(t, exportedRaw)
+			got, err := dst.k.CanonicalBridgeHardeningEnabled(dst.ctx)
+			require.NoError(t, err)
+			require.Equal(t, tc.want, got)
+		})
+	}
 
 	// Raw StateEntries cannot smuggle 0x92 around typed genesis.
+	f := newQualificationSemanticsFixture(t)
 	gs := types.DefaultGenesis()
+	gs.CanonicalBridgeHardeningEnabled = false
 	gs.StateEntries = []*types.GenesisStateEntry{{Key: types.CanonicalBridgeHardeningEnabledKey, Value: []byte{1}}}
 	require.ErrorContains(t, gs.Validate(), "forbidden or malformed key")
 	require.ErrorContains(t, f.k.InitGenesis(f.ctx, gs), "forbidden or malformed key")
 
 	// Idempotent enable writes only {1} and does not leak into exported StateEntries.
+	f.initGenesis(t, canonicalBridgeHardeningGenesisJSON(t, f, &off))
 	require.NoError(t, f.k.EnableCanonicalBridgeHardening(f.ctx))
 	require.NoError(t, f.k.EnableCanonicalBridgeHardening(f.ctx))
-	enabled, err = f.k.CanonicalBridgeHardeningEnabled(f.ctx)
+	enabled, err := f.k.CanonicalBridgeHardeningEnabled(f.ctx)
 	require.NoError(t, err)
 	require.True(t, enabled)
 
 	exported := f.k.ExportGenesis(f.ctx)
+	require.True(t, exported.CanonicalBridgeHardeningEnabled)
 	for _, entry := range exported.StateEntries {
 		require.NotEqual(t, types.CanonicalBridgeHardeningEnabledKey, entry.Key)
 	}
@@ -56,6 +124,62 @@ func TestCanonicalBridgeHardening_KeyAndActivationContract(t *testing.T) {
 		require.ErrorIs(t, f.k.EnableCanonicalBridgeHardening(f.ctx), activation.ErrMarkerFault)
 		require.Panics(t, func() { f.k.ExportGenesis(f.ctx) })
 	}
+}
+
+func TestCanonicalBridgeHardening_ZK1_CitedFactStandingAdmission(t *testing.T) {
+	author := testSubmitter("zk1-fact-author")
+	kk := &stubKarmaKnowledgeKeeper{facts: map[string]*knowledgetypes.Fact{
+		"verified":           {Id: "verified", Submitter: author, Status: knowledgetypes.FactStatus_FACT_STATUS_VERIFIED, ClaimType: knowledgetypes.ClaimType_CLAIM_TYPE_ASSERTION},
+		"active":             {Id: "active", Submitter: author, Status: knowledgetypes.FactStatus_FACT_STATUS_ACTIVE, ClaimType: knowledgetypes.ClaimType_CLAIM_TYPE_OBSERVATION},
+		"conjecture-prov":    {Id: "conjecture-prov", Submitter: author, Status: knowledgetypes.FactStatus_FACT_STATUS_PROVISIONAL, ClaimType: knowledgetypes.ClaimType_CLAIM_TYPE_CONJECTURE},
+		"conjecture-verified": {Id: "conjecture-verified", Submitter: author, Status: knowledgetypes.FactStatus_FACT_STATUS_VERIFIED, ClaimType: knowledgetypes.ClaimType_CLAIM_TYPE_CONJECTURE},
+		"disproven":          {Id: "disproven", Submitter: author, Status: knowledgetypes.FactStatus_FACT_STATUS_DISPROVEN, ClaimType: knowledgetypes.ClaimType_CLAIM_TYPE_ASSERTION},
+		"revoked":            {Id: "revoked", Submitter: author, Status: knowledgetypes.FactStatus_FACT_STATUS_REVOKED, ClaimType: knowledgetypes.ClaimType_CLAIM_TYPE_ASSERTION},
+		"contested":          {Id: "contested", Submitter: author, Status: knowledgetypes.FactStatus_FACT_STATUS_CONTESTED, ClaimType: knowledgetypes.ClaimType_CLAIM_TYPE_ASSERTION},
+		"challenged":         {Id: "challenged", Submitter: author, Status: knowledgetypes.FactStatus_FACT_STATUS_CHALLENGED, ClaimType: knowledgetypes.ClaimType_CLAIM_TYPE_ASSERTION},
+		"expired":            {Id: "expired", Submitter: author, Status: knowledgetypes.FactStatus_FACT_STATUS_EXPIRED, ClaimType: knowledgetypes.ClaimType_CLAIM_TYPE_ASSERTION},
+		"pruned":             {Id: "pruned", Submitter: author, Status: knowledgetypes.FactStatus_FACT_STATUS_PRUNED, ClaimType: knowledgetypes.ClaimType_CLAIM_TYPE_ASSERTION},
+		"at-risk":            {Id: "at-risk", Submitter: author, Status: knowledgetypes.FactStatus_FACT_STATUS_AT_RISK, ClaimType: knowledgetypes.ClaimType_CLAIM_TYPE_ASSERTION},
+		"superseded":         {Id: "superseded", Submitter: author, Status: knowledgetypes.FactStatus_FACT_STATUS_SUPERSEDED, ClaimType: knowledgetypes.ClaimType_CLAIM_TYPE_ASSERTION},
+		"pending":            {Id: "pending", Submitter: author, Status: knowledgetypes.FactStatus_FACT_STATUS_PENDING, ClaimType: knowledgetypes.ClaimType_CLAIM_TYPE_ASSERTION},
+		"unspecified":        {Id: "unspecified", Submitter: author, Status: knowledgetypes.FactStatus_FACT_STATUS_UNSPECIFIED, ClaimType: knowledgetypes.ClaimType_CLAIM_TYPE_ASSERTION},
+	}}
+
+	makeLink := func(factID string) *types.SubstrateLink {
+		return &types.SubstrateLink{
+			AdapterId:  "zk1-adapter",
+			CitedFacts: []*types.FactCitation{{FactId: factID}},
+			Source:     validExternalSource("zk1-adapter"),
+		}
+	}
+
+	// Marker OFF preserves legacy existence-only check (conjecture and disproven pass).
+	kOff, ctxOff := setupKarmaExternalKeeper(t, kk)
+	writeActiveAdapter(t, kOff, ctxOff, "zk1-adapter")
+	require.NoError(t, kOff.ValidateLink(ctxOff, makeLink("conjecture-prov"), defaultSubstrateBridgeParams()))
+	require.NoError(t, kOff.ValidateLink(ctxOff, makeLink("disproven"), defaultSubstrateBridgeParams()))
+
+	// Marker ON admits only standing VERIFIED/ACTIVE non-conjecture facts.
+	kOn, ctxOn := setupKarmaExternalKeeper(t, kk)
+	writeActiveAdapter(t, kOn, ctxOn, "zk1-adapter")
+	require.NoError(t, kOn.EnableCanonicalBridgeHardening(ctxOn))
+
+	for _, okID := range []string{"verified", "active"} {
+		require.NoError(t, kOn.ValidateLink(ctxOn, makeLink(okID), defaultSubstrateBridgeParams()), "standing fact %s must be admissible", okID)
+	}
+	for _, badID := range []string{
+		"conjecture-prov", "conjecture-verified", "disproven", "revoked",
+		"contested", "challenged", "expired", "pruned", "at-risk",
+		"superseded", "pending", "unspecified",
+	} {
+		require.ErrorIs(t, kOn.ValidateLink(ctxOn, makeLink(badID), defaultSubstrateBridgeParams()), types.ErrCitedFactNotVerified, "fact %s must be refused", badID)
+	}
+
+	// Malformed marker propagates ErrMarkerFault.
+	f := newQualificationSemanticsFixture(t)
+	f.initGenesis(t, f.am.DefaultGenesis(f.cdc))
+	f.ctx.KVStore(f.key).Set(types.CanonicalBridgeHardeningEnabledKey, []byte{2})
+	require.ErrorIs(t, f.k.ValidateLink(f.ctx, makeLink("verified"), defaultSubstrateBridgeParams()), activation.ErrMarkerFault)
 }
 
 func TestCanonicalBridgeHardening_ZK2_SubmitterCanonicalBech32(t *testing.T) {

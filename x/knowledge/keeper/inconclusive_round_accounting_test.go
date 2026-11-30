@@ -122,6 +122,7 @@ func newQ2Fixture(t *testing.T, enabled bool) *q2Fixture {
 	gs.InconclusiveRoundAccountingEnabled = false
 	gs.CalibrationSmoothingEnabled = false
 	gs.ZeroConfidenceFloorEnabled = false
+	gs.CanonicalDomainHardeningEnabled = false
 	gs.RecordIntegrityEnabled = false
 	gs.ReviewNeutralityEnabled = false
 	gs.ClaimRecordsEnabled = false

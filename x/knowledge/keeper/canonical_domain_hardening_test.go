@@ -1,33 +1,110 @@
 package keeper_test
 
 import (
+	"encoding/json"
+	"strconv"
 	"strings"
 	"testing"
 
 	storetypes "cosmossdk.io/store/types"
+	"github.com/cosmos/cosmos-sdk/codec"
+	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
 	"github.com/stretchr/testify/require"
 
 	"github.com/zerone-chain/zerone/internal/activation"
+	knowledgemodule "github.com/zerone-chain/zerone/x/knowledge"
 	"github.com/zerone-chain/zerone/x/knowledge/keeper"
 	"github.com/zerone-chain/zerone/x/knowledge/types"
 )
 
+const canonicalDomainHardeningGenesisField = "canonical_domain_hardening_enabled"
+
 func TestCanonicalDomainHardening_KeyAndActivationContract(t *testing.T) {
 	require.Equal(t, []byte{0x99}, types.CanonicalDomainHardeningEnabledKey)
 
+	// Native DefaultGenesis selects the marker; typed JSON genesis round-trips
+	// true, false, and absent (imports as off), and malformed markers panic on export.
+	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
+	on, off := true, false
+
+	genesisJSON := func(t *testing.T, am knowledgemodule.AppModule, field *bool) json.RawMessage {
+		t.Helper()
+		var fields map[string]json.RawMessage
+		require.NoError(t, json.Unmarshal(am.DefaultGenesis(cdc), &fields))
+		require.JSONEq(t, "true", string(fields[canonicalDomainHardeningGenesisField]))
+		if field == nil {
+			delete(fields, canonicalDomainHardeningGenesisField)
+		} else {
+			fields[canonicalDomainHardeningGenesisField] = json.RawMessage(strconv.FormatBool(*field))
+		}
+		raw, err := json.Marshal(fields)
+		require.NoError(t, err)
+		return raw
+	}
+
+	exportedFlag := func(t *testing.T, raw json.RawMessage) bool {
+		t.Helper()
+		var fields map[string]json.RawMessage
+		require.NoError(t, json.Unmarshal(raw, &fields))
+		val, ok := fields[canonicalDomainHardeningGenesisField]
+		if !ok {
+			return false
+		}
+		var b bool
+		require.NoError(t, json.Unmarshal(val, &b))
+		return b
+	}
+
+	for _, tc := range []struct {
+		name  string
+		field *bool
+		want  bool
+	}{
+		{"on", &on, true},
+		{"off", &off, false},
+		{"file without field", nil, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newKnowledgeStoreFixture(t, "canonical-domain-genesis")
+			am := knowledgemodule.NewAppModule(cdc, f.k)
+			raw := genesisJSON(t, am, tc.field)
+			require.NoError(t, am.ValidateGenesis(cdc, nil, raw))
+			am.InitGenesis(f.ctx, cdc, raw)
+
+			gassedCtx := f.ctx.WithGasMeter(storetypes.NewGasMeter(10_000))
+			enabled, err := f.k.CanonicalDomainHardeningEnabled(gassedCtx)
+			require.NoError(t, err)
+			require.Equal(t, tc.want, enabled)
+			require.Zero(t, gassedCtx.GasMeter().GasConsumed(), "activation marker read must be gas-free")
+			if !tc.want {
+				require.Nil(t, f.ctx.KVStore(f.key).Get(types.CanonicalDomainHardeningEnabledKey))
+			}
+
+			exported := am.ExportGenesis(f.ctx, cdc)
+			require.Equal(t, tc.want, exportedFlag(t, exported))
+
+			f2 := newKnowledgeStoreFixture(t, "canonical-domain-reimport")
+			am2 := knowledgemodule.NewAppModule(cdc, f2.k)
+			require.NoError(t, am2.ValidateGenesis(cdc, nil, exported))
+			am2.InitGenesis(f2.ctx, cdc, exported)
+			got, err := f2.k.CanonicalDomainHardeningEnabled(f2.ctx)
+			require.NoError(t, err)
+			require.Equal(t, tc.want, got)
+		})
+	}
+
+	// Malformed 0x99 panics on ExportGenesis rather than exporting as off.
+	fBad := newKnowledgeStoreFixture(t, "canonical-domain-malformed-export")
+	amBad := knowledgemodule.NewAppModule(cdc, fBad.k)
+	amBad.InitGenesis(fBad.ctx, cdc, genesisJSON(t, amBad, &off))
+	fBad.ctx.KVStore(fBad.key).Set(types.CanonicalDomainHardeningEnabledKey, []byte{2})
+	require.Panics(t, func() { amBad.ExportGenesis(fBad.ctx, cdc) })
+
+	// Idempotent enable on a fresh keeper.
 	k, ctx := setupKnowledgeTest(t)
-
-	// Default-off and gas-free read.
-	gassedCtx := ctx.WithGasMeter(storetypes.NewGasMeter(10_000))
-	enabled, err := k.CanonicalDomainHardeningEnabled(gassedCtx)
-	require.NoError(t, err)
-	require.False(t, enabled)
-	require.Zero(t, gassedCtx.GasMeter().GasConsumed(), "activation marker read must be gas-free")
-
-	// Idempotent enable.
 	require.NoError(t, k.EnableCanonicalDomainHardening(ctx))
 	require.NoError(t, k.EnableCanonicalDomainHardening(ctx))
-	enabled, err = k.CanonicalDomainHardeningEnabled(ctx)
+	enabled, err := k.CanonicalDomainHardeningEnabled(ctx)
 	require.NoError(t, err)
 	require.True(t, enabled)
 
@@ -238,4 +315,66 @@ func TestCanonicalDomainHardening_MalformedMarkerFaultsBeforeWrite(t *testing.T)
 		require.True(t, found)
 		require.Empty(t, d.Endorsers)
 	}
+}
+
+func TestCanonicalDomainHardening_ZK3_ContradictionNoCitedKarmaOrEnergy(t *testing.T) {
+	author := makeValidBech32Addr("zk3-target-author")
+	challenger := makeValidBech32Addr("zk3-contradictor")
+	supporter := makeValidBech32Addr("zk3-supporter")
+
+	runRelation := func(enableHardening bool, relType types.RelationType, submitter string) (uint64, int) {
+		k, ctx := setupKnowledgeTest(t)
+		if enableHardening {
+			require.NoError(t, k.EnableCanonicalDomainHardening(ctx))
+		}
+		require.NoError(t, k.SetFact(ctx, &types.Fact{
+			Id:        "fact-target",
+			Content:   "Standing target fact",
+			Domain:    "physics",
+			Submitter: author,
+			Status:    types.FactStatus_FACT_STATUS_ACTIVE,
+			Energy:    500_000,
+		}))
+		claim := &types.Claim{
+			Id:          "claim-rel",
+			FactContent: "Relation claim against target",
+			Domain:      "physics",
+			Submitter:   submitter,
+			Stake:       "1000000",
+			Status:      types.ClaimStatus_CLAIM_STATUS_IN_VERIFICATION,
+			Relations: []*types.ClaimRelation{{
+				TargetFactId: "fact-target",
+				Relation:     relType,
+			}},
+		}
+		require.NoError(t, k.SetClaim(ctx, claim))
+		round := makeRoundInPhase("round-rel", claim.Id, types.VerificationPhase_VERIFICATION_PHASE_AGGREGATION, 80)
+		require.NoError(t, k.SetVerificationRound(ctx, round))
+		require.NoError(t, k.CompleteRound(ctx, round, &keeper.VerificationResult{
+			Verdict:    types.Verdict_VERDICT_ACCEPT,
+			Confidence: 850_000,
+		}))
+		return k.GetNewCitationsThisEpoch(ctx, "fact-target"), len(karmaEdgesOfKind(ctx.EventManager().Events(), "cited"))
+	}
+
+	// Marker OFF preserves legacy behavior (CONTRADICTS credits citation energy + "cited" edge).
+	citesOff, edgesOff := runRelation(false, types.RelationType_RELATION_TYPE_CONTRADICTS, challenger)
+	require.Equal(t, uint64(1), citesOff)
+	require.Equal(t, 1, edgesOff)
+
+	// Marker ON blocks CONTRADICTS from crediting citation energy or emitting "cited" recognition.
+	citesOn, edgesOn := runRelation(true, types.RelationType_RELATION_TYPE_CONTRADICTS, challenger)
+	require.Equal(t, uint64(0), citesOn, "CONTRADICTS must not credit NewCitationsThisEpoch")
+	require.Equal(t, 0, edgesOn, "CONTRADICTS must not emit positive cited recognition")
+
+	// Marker ON preserves supportive SUPPORTS citation energy and "cited" recognition.
+	citesSup, edgesSup := runRelation(true, types.RelationType_RELATION_TYPE_SUPPORTS, supporter)
+	require.Equal(t, uint64(1), citesSup)
+	require.Equal(t, 1, edgesSup)
+
+	// Malformed 0x99 faults CompleteRound before any writes.
+	f := newKnowledgeStoreFixture(t, "zk3-malformed")
+	f.ctx.KVStore(f.key).Set(types.CanonicalDomainHardeningEnabledKey, []byte{2})
+	round := makeRoundInPhase("round-fault", "claim-missing", types.VerificationPhase_VERIFICATION_PHASE_AGGREGATION, 80)
+	require.ErrorIs(t, f.k.CompleteRound(f.ctx, round, &keeper.VerificationResult{Verdict: types.Verdict_VERDICT_ACCEPT}), activation.ErrMarkerFault)
 }

@@ -8,6 +8,7 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	"github.com/zerone-chain/zerone/internal/activation"
+	knowledgetypes "github.com/zerone-chain/zerone/x/knowledge/types"
 	"github.com/zerone-chain/zerone/x/substrate_bridge/types"
 )
 
@@ -65,4 +66,18 @@ func saturatingAddUint64(a, b uint64) uint64 {
 		return math.MaxUint64
 	}
 	return a + b
+}
+
+// isAdmissibleCitedFact reports whether f is standing, verified, non-conjecture
+// knowledge eligible to be cited by a new external attestation under the
+// canonical bridge hardening marker (0x92).
+func isAdmissibleCitedFact(f *knowledgetypes.Fact) bool {
+	if f == nil {
+		return false
+	}
+	if f.ClaimType == knowledgetypes.ClaimType_CLAIM_TYPE_CONJECTURE {
+		return false
+	}
+	return f.Status == knowledgetypes.FactStatus_FACT_STATUS_VERIFIED ||
+		f.Status == knowledgetypes.FactStatus_FACT_STATUS_ACTIVE
 }

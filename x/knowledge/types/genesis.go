@@ -455,6 +455,8 @@ func DefaultGenesis() *GenesisState {
 		InconclusiveRoundAccountingEnabled: true,
 		CalibrationSmoothingEnabled:        true,
 		ZeroConfidenceFloorEnabled:         true,
+		// And with the v3 domain/citation hardening selection on.
+		CanonicalDomainHardeningEnabled: true,
 	}
 }
 

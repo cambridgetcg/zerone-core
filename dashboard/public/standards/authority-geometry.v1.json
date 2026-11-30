@@ -848,7 +848,7 @@
     {
       "id": "knowledge-slash-callsites",
       "path": "x/knowledge/keeper/rounds.go",
-      "sha256": "30be15c650cb93160deefd8757636da57019929b18d2a8c2b34320c5801bd69e",
+      "sha256": "273f9b7d5d1d97d76262a2aa58959864abf2c1e9cdeb69c90f61e0db07a084b0",
       "requiredSnippets": [
         "for _, slash := range result.Slashes {",
         "slashedAmt, err := k.stakingKeeper.SlashValidatorToModule(ctx, slash.Verifier, slash.SlashBps, types.VindicationEscrowModuleName)",

@@ -64,6 +64,7 @@ func setupV11SemanticsTest(t *testing.T) *v11Fixture {
 	gs.InconclusiveRoundAccountingEnabled = false
 	gs.CalibrationSmoothingEnabled = false
 	gs.ZeroConfidenceFloorEnabled = false
+	gs.CanonicalDomainHardeningEnabled = false
 
 	db := dbm.NewMemDB()
 	t.Cleanup(func() { require.NoError(t, db.Close()) })

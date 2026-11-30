@@ -13,8 +13,9 @@ import (
 // with both flags false every changed leaf dispatches to its frozen legacy body.
 type roundsExecution struct {
 	Keeper
-	calibrationSmoothing bool
-	zeroConfidenceFloor  bool
+	calibrationSmoothing     bool
+	zeroConfidenceFloor      bool
+	canonicalDomainHardening bool
 }
 
 func (k Keeper) selectRoundsExecution(ctx context.Context) (roundsExecution, error) {
@@ -26,7 +27,11 @@ func (k Keeper) selectRoundsExecution(ctx context.Context) (roundsExecution, err
 	if err != nil {
 		return roundsExecution{}, err
 	}
-	return roundsExecution{k, calibration, floor}, nil
+	domainHardening, err := k.CanonicalDomainHardeningEnabled(ctx)
+	if err != nil {
+		return roundsExecution{}, err
+	}
+	return roundsExecution{k, calibration, floor, domainHardening}, nil
 }
 
 // CompleteRound is also a standalone entry point. Block processing instead

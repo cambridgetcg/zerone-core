@@ -802,6 +802,12 @@ export interface GenesisState {
    * from bounty creation totals or resetting the counters.
    */
   accountingState?: KnowledgeGenesisAccounting;
+  /**
+   * Canonical domain and citation hardening marker (consensus-repairs-v3,
+   * store key 0x99). Fields 77-81 are reserved by open v3 drafts (#187, #199,
+   * #201). Native genesis sets it; a file without the field imports as off.
+   */
+  canonicalDomainHardeningEnabled: boolean;
 }
 /**
  * Exports each ordered source/target pair once, including full provenance.
@@ -2218,7 +2224,8 @@ function createBaseGenesisState(): GenesisState {
     inconclusiveRoundAccountingEnabled: false,
     calibrationSmoothingEnabled: false,
     zeroConfidenceFloorEnabled: false,
-    accountingState: undefined
+    accountingState: undefined,
+    canonicalDomainHardeningEnabled: false
   };
 }
 /**
@@ -2350,6 +2357,9 @@ export const GenesisState = {
     if (message.accountingState !== undefined) {
       KnowledgeGenesisAccounting.encode(message.accountingState, writer.uint32(610).fork()).ldelim();
     }
+    if (message.canonicalDomainHardeningEnabled === true) {
+      writer.uint32(656).bool(message.canonicalDomainHardeningEnabled);
+    }
     return writer;
   },
   decode(input: BinaryReader | Uint8Array, length?: number): GenesisState {
@@ -2479,6 +2489,9 @@ export const GenesisState = {
         case 76:
           message.accountingState = KnowledgeGenesisAccounting.decode(reader, reader.uint32());
           break;
+        case 82:
+          message.canonicalDomainHardeningEnabled = reader.bool();
+          break;
         default:
           reader.skipType(tag & 7);
           break;
@@ -2528,6 +2541,7 @@ export const GenesisState = {
     message.calibrationSmoothingEnabled = object.calibrationSmoothingEnabled ?? false;
     message.zeroConfidenceFloorEnabled = object.zeroConfidenceFloorEnabled ?? false;
     message.accountingState = object.accountingState !== undefined && object.accountingState !== null ? KnowledgeGenesisAccounting.fromPartial(object.accountingState) : undefined;
+    message.canonicalDomainHardeningEnabled = object.canonicalDomainHardeningEnabled ?? false;
     return message;
   }
 };
