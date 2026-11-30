@@ -70,6 +70,12 @@ func TestGenesisAccountingLegacyImportParity(t *testing.T) {
 			gs.InconclusiveRoundAccountingEnabled = false
 			gs.CalibrationSmoothingEnabled = false
 			gs.ZeroConfidenceFloorEnabled = false
+			// initGenesisLegacy predates the consensus-repairs-v3 markers, which
+			// InitGenesis writes outside it.
+			gs.DoctrineIdentityEnabled = false
+			gs.DormantFactContestEnabled = false
+			gs.ReviewerBalanceParamEnabled = false
+			gs.CanonicalDomainHardeningEnabled = false
 			require.Nil(t, gs.AccountingState)
 			switch mode {
 			case "existing-primary-keys":

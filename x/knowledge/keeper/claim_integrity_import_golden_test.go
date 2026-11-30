@@ -25,6 +25,11 @@ func v11ImportGenesis() *types.GenesisState {
 	gs.InconclusiveRoundAccountingEnabled = false
 	gs.CalibrationSmoothingEnabled = false
 	gs.ZeroConfidenceFloorEnabled = false
+	// Nor the consensus-repairs-v3 markers (0x94-0x96, 0x99).
+	gs.DoctrineIdentityEnabled = false
+	gs.DormantFactContestEnabled = false
+	gs.ReviewerBalanceParamEnabled = false
+	gs.CanonicalDomainHardeningEnabled = false
 	structure := func(subject string, tags ...string) *types.ClaimStructure {
 		return &types.ClaimStructure{Subject: subject, Predicate: "has dry mass in grams", Object: "3.5", Scope: "dry sample at 20 C", Tags: tags}
 	}

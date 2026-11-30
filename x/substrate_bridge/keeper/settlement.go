@@ -15,9 +15,33 @@ import (
 //   - PARTIAL (reduced reward, lineage propagation on the partial)
 //   - REJECTED (slash; attestation closed; no lineage)
 //
+// With the cited-reward escrow marker on, a link with cited facts and no
+// pending claims settles with its bond returned and nothing minted, and its
+// reward waits in the witness escrow (see escrowCitedReward). Witness-only
+// links, links with pending claims and both rejection paths are the same in
+// either state.
+//
 // Eager: called synchronously when an attestation reaches READY or
 // when BeginBlocker detects timeout or rejection-threshold trip.
+//
+// SettleAttestation is a standalone entry point: it reads the marker once,
+// before any write, and returns a marker fault instead of settling.
+// BeginBlocker reads the marker once per block and calls settleAttestation.
 func (k Keeper) SettleAttestation(ctx context.Context, attestationID string) error {
+	citedRewardEscrow, err := k.CitedRewardEscrowEnabled(ctx)
+	if err != nil {
+		return err
+	}
+	canonicalHardening, err := k.CanonicalBridgeHardeningEnabled(ctx)
+	if err != nil {
+		return err
+	}
+	return k.settleAttestation(ctx, attestationID, citedRewardEscrow, canonicalHardening)
+}
+
+// settleAttestation is SettleAttestation with the v3 markers already read.
+// With both markers false it is the settlement that ran before they existed.
+func (k Keeper) settleAttestation(ctx context.Context, attestationID string, citedRewardEscrow, canonicalHardening bool) error {
 	att, found := k.GetAttestation(ctx, attestationID)
 	if !found {
 		return types.ErrAttestationNotFound
@@ -49,14 +73,19 @@ func (k Keeper) SettleAttestation(ctx context.Context, attestationID string) err
 		if err := k.finalizeSettle(ctx, att, sdkmath.ZeroInt(), types.AttestationStatus_ATTESTATION_STATUS_SETTLED); err != nil {
 			return err
 		}
-		k.EscrowWitnessReward(ctx, att)
+		k.escrowWitnessReward(ctx, att, canonicalHardening)
 		return nil
 	}
 
 	// Rejection threshold check.
 	pendingTotal := att.VerifiedCount + att.RejectedCount
 	if pendingTotal > 0 {
-		rejectionRatioBps := uint32(att.RejectedCount) * 10000 / pendingTotal
+		var rejectionRatioBps uint32
+		if canonicalHardening {
+			rejectionRatioBps = uint32(uint64(att.RejectedCount) * 10000 / uint64(pendingTotal))
+		} else {
+			rejectionRatioBps = uint32(att.RejectedCount) * 10000 / pendingTotal
+		}
 		if rejectionRatioBps >= params.PendingClaimRejectionThresholdBps {
 			return k.settleRejected(ctx, att, fmt.Sprintf("rejection ratio %d bps >= threshold %d bps",
 				rejectionRatioBps, params.PendingClaimRejectionThresholdBps))
@@ -65,7 +94,12 @@ func (k Keeper) SettleAttestation(ctx context.Context, attestationID string) err
 
 	// Compute verified ratio.
 	verifiedNumerator := uint32(att.VerifiedCount) + uint32(len(att.Link.CitedFacts))
-	verifiedRatioBps := verifiedNumerator * 10000 / totalCount
+	var verifiedRatioBps uint32
+	if canonicalHardening {
+		verifiedRatioBps = uint32(uint64(verifiedNumerator) * 10000 / uint64(totalCount))
+	} else {
+		verifiedRatioBps = verifiedNumerator * 10000 / totalCount
+	}
 
 	// Min-verified-ratio check.
 	if verifiedRatioBps < params.MinVerifiedRatioForSettleBps {
@@ -80,6 +114,21 @@ func (k Keeper) SettleAttestation(ctx context.Context, attestationID string) err
 	finalStatus := types.AttestationStatus_ATTESTATION_STATUS_SETTLED
 	if att.RejectedCount > 0 {
 		finalStatus = types.AttestationStatus_ATTESTATION_STATUS_PARTIAL
+	}
+
+	if citedRewardEscrow && len(att.Link.PendingClaims) == 0 {
+		// A cited-fact link adds no newly verified knowledge: citation checks
+		// only that the fact exists. Its reward follows survival, like a
+		// witness reward: settlement returns the bond and mints nothing, and
+		// the reward is escrowed under the challenge window
+		// (witness_escrow.go). It carries no pending claims to partially
+		// reject, so it settles as SETTLED (matching the witness-reward
+		// genesis invariant in types/genesis_state_entries.go).
+		if err := k.finalizeSettle(ctx, att, sdkmath.ZeroInt(), types.AttestationStatus_ATTESTATION_STATUS_SETTLED); err != nil {
+			return err
+		}
+		k.escrowCitedReward(ctx, att, reward)
+		return nil
 	}
 
 	return k.finalizeSettle(ctx, att, reward, finalStatus)
@@ -118,8 +167,11 @@ func (k Keeper) computeReward(att *types.ExternalAttestation, verifiedRatioBps u
 }
 
 // emitExternalCiteKarma emits one zerone.karma.edge per cited fact when an
-// attestation settles: the cited facts raised the attester's mint above, and
-// until now their authors heard nothing about being relied on. Ordinal
+// attestation settles: the cited facts earned the attester's reward above
+// (paid at settlement, or escrowed under the challenge window when the
+// cited-reward escrow marker is on, in which case the edges are emitted even
+// if the escrow is later cancelled), and until now their authors heard
+// nothing about being relied on. Ordinal
 // recognition only — no magnitude until a buyer's settled payment exists to
 // partition (K-alpha; pricing is a later stage). Runs on the BeginBlocker
 // drain, so it never errors: a fact that no longer resolves, or resolves
@@ -145,6 +197,7 @@ func (k Keeper) emitExternalCiteKarma(sdkCtx sdk.Context, att *types.ExternalAtt
 	if k.knowledgeKeeper == nil || att.Link == nil {
 		return
 	}
+	canonicalHardening, markerErr := k.CanonicalBridgeHardeningEnabled(sdkCtx)
 	for i, c := range att.Link.CitedFacts {
 		if i >= types.MaxCitedFactsPerLink {
 			break
@@ -165,7 +218,11 @@ func (k Keeper) emitExternalCiteKarma(sdkCtx sdk.Context, att *types.ExternalAtt
 			sdk.NewAttribute("domain", fact.Domain),
 			sdk.NewAttribute("register", types.KarmaRegisterPricedCoherence),
 		)
-		if fact.Submitter == att.Submitter {
+		isSelf := fact.Submitter == att.Submitter
+		if markerErr == nil && canonicalHardening {
+			isSelf = canonicalBech32Equal(fact.Submitter, att.Submitter)
+		}
+		if isSelf {
 			event = event.AppendAttributes(sdk.NewAttribute("self", "true"))
 		}
 		sdkCtx.EventManager().EmitEvent(event)

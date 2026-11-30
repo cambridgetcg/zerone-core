@@ -862,3 +862,24 @@ var CalibrationSmoothingEnabledKey = []byte{0x92}
 // decision zc-pr37-frontier-fixes
 // (keeper/zero_confidence_floor_activation.go), unused like 0x91.
 var ZeroConfidenceFloorEnabledKey = []byte{0x93}
+
+// DoctrineIdentityEnabledKey is the consensus-repairs-v3 marker for the
+// doctrine-identity repair (keeper/doctrine_identity_activation.go). It
+// continues after the v2 markers at 0x91-0x93 and is unused like 0x91.
+var DoctrineIdentityEnabledKey = []byte{0x94}
+
+// DormantFactContestEnabledKey is the consensus-repairs-v3 marker for the
+// dormant-fact contest repair (keeper/dormant_fact_contest_activation.go),
+// unused like 0x91.
+var DormantFactContestEnabledKey = []byte{0x95}
+
+// ReviewerBalanceParamEnabledKey is the consensus-repairs-v3 marker for the
+// reviewer-balance parameter repair
+// (keeper/reviewer_balance_param_activation.go), unused like 0x91.
+var ReviewerBalanceParamEnabledKey = []byte{0x96}
+
+// CanonicalDomainHardeningEnabledKey is the consensus-repairs-v3 marker for
+// canonical domain/citation hardening
+// (keeper/canonical_domain_hardening_activation.go). 0x97 is reserved by #199
+// and 0x98 by #201.
+var CanonicalDomainHardeningEnabledKey = []byte{0x99}

@@ -14,7 +14,20 @@ import (
 //     but BeginBlocker also pulls them in case OnClaimResolved didn't fire
 //     for the last pending claim).
 func (k Keeper) BeginBlocker(ctx context.Context) error {
+	canonicalHardening, err := k.CanonicalBridgeHardeningEnabled(ctx)
+	if err != nil {
+		return err
+	}
 	sdkCtx := sdk.UnwrapSDKContext(ctx)
+
+	// Select the cited-reward escrow repair once, before any begin-block write,
+	// for both settlement and the escrow sweep. The reader is gas-free; a
+	// malformed or unreadable marker wraps activation.ErrMarkerFault and is
+	// returned, never read as off.
+	citedRewardEscrow, err := k.CitedRewardEscrowEnabled(ctx)
+	if err != nil {
+		return err
+	}
 
 	// Fail closed while enforcement is unarmed. Every mint path — settlement
 	// (SettleAttestation) and witness-reward release (SweepWitnessRewards) —
@@ -32,7 +45,14 @@ func (k Keeper) BeginBlocker(ctx context.Context) error {
 		return nil
 	}
 
-	currentHeight := uint64(sdkCtx.BlockHeight())
+	var currentHeight uint64
+	if canonicalHardening {
+		if h := sdkCtx.BlockHeight(); h > 0 {
+			currentHeight = uint64(h)
+		}
+	} else {
+		currentHeight = uint64(sdkCtx.BlockHeight())
+	}
 	params := k.GetParams(ctx)
 
 	// Timeout scan.
@@ -42,13 +62,20 @@ func (k Keeper) BeginBlocker(ctx context.Context) error {
 		if !found {
 			return false
 		}
-		if currentHeight-att.SubmittedAtBlock >= params.MaxPendingWindowBlocks {
+		var timedOutNow bool
+		if canonicalHardening {
+			timedOutNow = currentHeight >= att.SubmittedAtBlock &&
+				currentHeight-att.SubmittedAtBlock >= params.MaxPendingWindowBlocks
+		} else {
+			timedOutNow = currentHeight-att.SubmittedAtBlock >= params.MaxPendingWindowBlocks
+		}
+		if timedOutNow {
 			timedOut = append(timedOut, id)
 		}
 		return false
 	})
 	for _, id := range timedOut {
-		if err := k.SettleAttestation(ctx, id); err != nil {
+		if err := k.settleAttestation(ctx, id, citedRewardEscrow, canonicalHardening); err != nil {
 			k.Logger(sdkCtx).Error("timeout-settle failed", "attestation_id", id, "err", err)
 		}
 	}
@@ -60,13 +87,13 @@ func (k Keeper) BeginBlocker(ctx context.Context) error {
 		return false
 	})
 	for _, id := range ready {
-		if err := k.SettleAttestation(ctx, id); err != nil {
+		if err := k.settleAttestation(ctx, id, citedRewardEscrow, canonicalHardening); err != nil {
 			k.Logger(sdkCtx).Error("ready-settle failed", "attestation_id", id, "err", err)
 		}
 	}
 
 	// Witness-reward escrows whose challenge window closed.
-	k.SweepWitnessRewards(ctx)
+	k.sweepWitnessRewards(ctx, citedRewardEscrow, canonicalHardening)
 
 	return nil
 }

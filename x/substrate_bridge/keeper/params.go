@@ -20,8 +20,18 @@ func (k Keeper) GetParams(ctx context.Context) *types.Params {
 }
 
 func (k Keeper) SetParams(ctx context.Context, p *types.Params) error {
-	if err := p.Validate(); err != nil {
+	canonicalHardening, err := k.CanonicalBridgeHardeningEnabled(ctx)
+	if err != nil {
 		return err
+	}
+	if canonicalHardening {
+		if err := p.ValidateStrict(); err != nil {
+			return err
+		}
+	} else {
+		if err := p.Validate(); err != nil {
+			return err
+		}
 	}
 	sdk.UnwrapSDKContext(ctx).KVStore(k.storeKey).Set(types.ParamsKey, k.cdc.MustMarshal(p))
 	return nil
