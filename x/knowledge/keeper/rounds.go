@@ -626,7 +626,7 @@ func (k Keeper) forwardWithheldToDevelopmentFund(ctx context.Context, amount uin
 // createFactFromClaim creates a new Fact from an accepted claim.
 // Returns the generated factID and any error.
 func (k roundsExecution) createFactFromClaim(ctx context.Context, claim *types.Claim, round *types.VerificationRound, confidence uint64) (string, error) {
-	if !k.calibrationSmoothing && !k.zeroConfidenceFloor {
+	if !k.calibrationSmoothing && !k.zeroConfidenceFloor && !k.canonicalDomainHardening {
 		return k.createFactFromClaimLegacy(ctx, claim, round, confidence)
 	}
 	sdkCtx := sdk.UnwrapSDKContext(ctx)
@@ -877,18 +877,20 @@ func (k roundsExecution) createFactFromClaim(ctx context.Context, claim *types.C
 			return "", fmt.Errorf("failed to store fact relation: %w", err)
 		}
 
-		// Track new citation for metabolism energy income
-		k.IncrementNewCitationEpoch(ctx, claimRel.TargetFactId)
+		if !k.canonicalDomainHardening || claimRel.Relation != types.RelationType_RELATION_TYPE_CONTRADICTS {
+			// Track new citation for metabolism energy income
+			k.IncrementNewCitationEpoch(ctx, claimRel.TargetFactId)
 
-		// K-alpha: the chain's first giving-side acknowledgment — being cited
-		// is recognition addressed to the cited fact's AUTHOR, not the fact.
-		// Self-cites are emitted too, marked self="true" by the helper so
-		// K-beta pricing can discount them; recognition itself skips nobody.
-		// A fact with no recorded submitter yields no edge — an empty
-		// beneficiary would be an unattributable credit (guard matched with
-		// the substrate_bridge external-cite emitter).
-		if target := citedTargets[claimRel.TargetFactId]; target != nil && target.Submitter != "" {
-			emitKarmaEdge(sdkCtx, "cited", target.Submitter, claim.Submitter, target.Id, target.Domain)
+			// K-alpha: the chain's first giving-side acknowledgment — being cited
+			// is recognition addressed to the cited fact's AUTHOR, not the fact.
+			// Self-cites are emitted too, marked self="true" by the helper so
+			// K-beta pricing can discount them; recognition itself skips nobody.
+			// A fact with no recorded submitter yields no edge — an empty
+			// beneficiary would be an unattributable credit (guard matched with
+			// the substrate_bridge external-cite emitter).
+			if target := citedTargets[claimRel.TargetFactId]; target != nil && target.Submitter != "" {
+				emitKarmaEdge(sdkCtx, "cited", target.Submitter, claim.Submitter, target.Id, target.Domain)
+			}
 		}
 
 		sdkCtx.EventManager().EmitEvent(sdk.NewEvent(

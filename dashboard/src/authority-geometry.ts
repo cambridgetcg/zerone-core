@@ -3,7 +3,7 @@
 export const AUTHORITY_GEOMETRY_ENDPOINT =
   "/standards/authority-geometry.v1.json";
 export const AUTHORITY_GEOMETRY_SHA256 =
-  "8843ec53d87443fbd8f20fdc2ae1cc1b15ce9d791355b0021bb575c8f0bf413d";
+  "5972e989c0892311ef238743bc284281a350731ae18d5dfb50724fd7ef68f7a6";
 export const AUTHORITY_GEOMETRY_MAX_BYTES = 65_536;
 export const AUTHORITY_GEOMETRY_TIMEOUT_MS = 8_000;
 

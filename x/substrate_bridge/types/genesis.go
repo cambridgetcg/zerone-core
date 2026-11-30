@@ -11,8 +11,9 @@ func DefaultGenesis() *GenesisState {
 		Params:       DefaultParams(),
 		Adapters:     nil,
 		StateEntries: nil,
-		// A new chain starts with the consensus-repairs-v1 selection on.
-		QualificationSemanticsEnabled: true,
+		// A new chain starts with the consensus-repairs-v1 and v3 hardening selections on.
+		QualificationSemanticsEnabled:   true,
+		CanonicalBridgeHardeningEnabled: true,
 	}
 }
 
@@ -64,7 +65,9 @@ func IsTypedGenesisStateKey(key []byte) bool {
 	if len(key) == 0 {
 		return false
 	}
-	if bytes.Equal(key, ParamsKey) || bytes.Equal(key, QualificationSemanticsEnabledKey) {
+	if bytes.Equal(key, ParamsKey) ||
+		bytes.Equal(key, QualificationSemanticsEnabledKey) ||
+		bytes.Equal(key, CanonicalBridgeHardeningEnabledKey) {
 		return true
 	}
 	prefix := key[:1]

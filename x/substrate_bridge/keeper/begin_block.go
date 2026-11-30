@@ -14,6 +14,10 @@ import (
 //     but BeginBlocker also pulls them in case OnClaimResolved didn't fire
 //     for the last pending claim).
 func (k Keeper) BeginBlocker(ctx context.Context) error {
+	canonicalHardening, err := k.CanonicalBridgeHardeningEnabled(ctx)
+	if err != nil {
+		return err
+	}
 	sdkCtx := sdk.UnwrapSDKContext(ctx)
 
 	// Fail closed while enforcement is unarmed. Every mint path — settlement
@@ -32,7 +36,14 @@ func (k Keeper) BeginBlocker(ctx context.Context) error {
 		return nil
 	}
 
-	currentHeight := uint64(sdkCtx.BlockHeight())
+	var currentHeight uint64
+	if canonicalHardening {
+		if h := sdkCtx.BlockHeight(); h > 0 {
+			currentHeight = uint64(h)
+		}
+	} else {
+		currentHeight = uint64(sdkCtx.BlockHeight())
+	}
 	params := k.GetParams(ctx)
 
 	// Timeout scan.
@@ -42,7 +53,14 @@ func (k Keeper) BeginBlocker(ctx context.Context) error {
 		if !found {
 			return false
 		}
-		if currentHeight-att.SubmittedAtBlock >= params.MaxPendingWindowBlocks {
+		var timedOutNow bool
+		if canonicalHardening {
+			timedOutNow = currentHeight >= att.SubmittedAtBlock &&
+				currentHeight-att.SubmittedAtBlock >= params.MaxPendingWindowBlocks
+		} else {
+			timedOutNow = currentHeight-att.SubmittedAtBlock >= params.MaxPendingWindowBlocks
+		}
+		if timedOutNow {
 			timedOut = append(timedOut, id)
 		}
 		return false
@@ -66,7 +84,7 @@ func (k Keeper) BeginBlocker(ctx context.Context) error {
 	}
 
 	// Witness-reward escrows whose challenge window closed.
-	k.SweepWitnessRewards(ctx)
+	k.sweepWitnessRewards(ctx, canonicalHardening)
 
 	return nil
 }

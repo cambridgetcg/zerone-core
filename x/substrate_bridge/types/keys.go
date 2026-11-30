@@ -37,6 +37,12 @@ var (
 	// zerone-core #126 (keeper/qualification_semantics_activation.go). Genesis
 	// carries it as a typed field, never as a raw state entry.
 	QualificationSemanticsEnabledKey = []byte{0x90}
+
+	// CanonicalBridgeHardeningEnabledKey is a default-off v3 consensus-repair
+	// marker (keeper/canonical_hardening_activation.go). 0x91 is reserved by
+	// the cited-reward-escrow v3 draft (zerone-core #187). Genesis never
+	// carries this key as a raw state entry (see IsTypedGenesisStateKey).
+	CanonicalBridgeHardeningEnabledKey = []byte{0x92}
 )
 
 // SourceRefKey indexes the one attestation holding an external source

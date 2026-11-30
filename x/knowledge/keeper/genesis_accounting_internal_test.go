@@ -70,6 +70,7 @@ func TestGenesisAccountingLegacyImportParity(t *testing.T) {
 			gs.InconclusiveRoundAccountingEnabled = false
 			gs.CalibrationSmoothingEnabled = false
 			gs.ZeroConfidenceFloorEnabled = false
+			gs.CanonicalDomainHardeningEnabled = false
 			require.Nil(t, gs.AccountingState)
 			switch mode {
 			case "existing-primary-keys":

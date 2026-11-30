@@ -67,6 +67,14 @@ func (k Keeper) deleteWitnessPending(ctx context.Context, pr WitnessPendingRewar
 // minted). Called after a witness-only attestation settles with its bond
 // returned. No-op when the adapter carries no reward.
 func (k Keeper) EscrowWitnessReward(ctx context.Context, att *types.ExternalAttestation) {
+	canonicalHardening, err := k.CanonicalBridgeHardeningEnabled(ctx)
+	if err != nil {
+		return
+	}
+	k.escrowWitnessReward(ctx, att, canonicalHardening)
+}
+
+func (k Keeper) escrowWitnessReward(ctx context.Context, att *types.ExternalAttestation, canonicalHardening bool) {
 	// Only the source's ref-holder may escrow (and later mint) a witness reward.
 	// A duplicate that reached settlement without holding the ref — a legacy or
 	// pre-arming twin — mints nothing; the source's single witness reward belongs
@@ -89,7 +97,16 @@ func (k Keeper) EscrowWitnessReward(ctx context.Context, att *types.ExternalAtte
 		window = 34_272 // ~1 day at 2.521s block time — defensive default
 	}
 	sdkCtx := sdk.UnwrapSDKContext(ctx)
-	deadline := uint64(sdkCtx.BlockHeight()) + window
+	var deadline uint64
+	if canonicalHardening {
+		var height uint64
+		if h := sdkCtx.BlockHeight(); h > 0 {
+			height = uint64(h)
+		}
+		deadline = saturatingAddUint64(height, window)
+	} else {
+		deadline = uint64(sdkCtx.BlockHeight()) + window
+	}
 	k.SetWitnessPendingReward(ctx, WitnessPendingReward{
 		AttestationId: att.AttestationId,
 		AdapterId:     att.AdapterId,
@@ -209,11 +226,32 @@ func (k Keeper) cancelWitnessReward(ctx context.Context, pr WitnessPendingReward
 //	SUSPENDED  → defer one window (challenge in progress; not falsified yet)
 //	TOMBSTONED → cancel (source falsified inside the window)
 func (k Keeper) SweepWitnessRewards(ctx context.Context) {
+	canonicalHardening, err := k.CanonicalBridgeHardeningEnabled(ctx)
+	if err != nil {
+		return
+	}
+	k.sweepWitnessRewards(ctx, canonicalHardening)
+}
+
+func (k Keeper) sweepWitnessRewards(ctx context.Context, canonicalHardening bool) {
 	sdkCtx := sdk.UnwrapSDKContext(ctx)
-	height := uint64(sdkCtx.BlockHeight())
+	var height uint64
+	if canonicalHardening {
+		if h := sdkCtx.BlockHeight(); h > 0 {
+			height = uint64(h)
+		}
+	} else {
+		height = uint64(sdkCtx.BlockHeight())
+	}
 	store := sdkCtx.KVStore(k.storeKey)
 
-	upper := append(append([]byte{}, types.WitnessDeadlineIndexPrefix...), types.BeUint64(height+1)...)
+	var upperBound uint64
+	if canonicalHardening {
+		upperBound = saturatingAddUint64(height, 1)
+	} else {
+		upperBound = height + 1
+	}
+	upper := append(append([]byte{}, types.WitnessDeadlineIndexPrefix...), types.BeUint64(upperBound)...)
 	iter := store.Iterator(types.WitnessDeadlineIndexPrefix, upper)
 	// Collect due attestation IDs first; do not mutate the store during iteration.
 	var due []string
@@ -245,7 +283,11 @@ func (k Keeper) SweepWitnessRewards(ctx context.Context) {
 				window = 34_272
 			}
 			k.deleteWitnessPending(ctx, pr)
-			pr.Deadline = height + window
+			if canonicalHardening {
+				pr.Deadline = saturatingAddUint64(height, window)
+			} else {
+				pr.Deadline = height + window
+			}
 			k.SetWitnessPendingReward(ctx, pr)
 		default:
 			k.releaseWitnessReward(ctx, pr)

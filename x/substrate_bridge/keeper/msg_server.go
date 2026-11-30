@@ -83,11 +83,18 @@ func (m msgServer) TombstoneAdapter(ctx context.Context, msg *types.MsgTombstone
 }
 
 func (m msgServer) SubmitExternalAttestation(ctx context.Context, msg *types.MsgSubmitExternalAttestation) (*types.MsgSubmitExternalAttestationResponse, error) {
-	// Read exactly once, before ensureDedupeArmed can write. The foundation
-	// reader is gas-free even on open adapters; a marker fault is never off.
+	// Read markers once before ensureDedupeArmed can write. The foundation
+	// readers are gas-free even on open adapters; a marker fault is never off.
 	enabled, err := m.QualificationSemanticsEnabled(ctx)
 	if err != nil {
 		return nil, err
+	}
+	canonicalHardening, err := m.CanonicalBridgeHardeningEnabled(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if canonicalHardening && !isCanonicalBech32(msg.Submitter) {
+		return nil, types.ErrNonCanonicalAddress
 	}
 	if !enabled {
 		return m.submitExternalAttestationLegacy(ctx, msg)

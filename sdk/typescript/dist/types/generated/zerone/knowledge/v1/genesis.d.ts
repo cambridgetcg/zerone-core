@@ -801,6 +801,12 @@ export interface GenesisState {
      * from bounty creation totals or resetting the counters.
      */
     accountingState?: KnowledgeGenesisAccounting;
+    /**
+     * Canonical domain and citation hardening marker (consensus-repairs-v3,
+     * store key 0x99). Fields 77-81 are reserved by open v3 drafts (#187, #199,
+     * #201). Native genesis sets it; a file without the field imports as off.
+     */
+    canonicalDomainHardeningEnabled: boolean;
 }
 /**
  * Exports each ordered source/target pair once, including full provenance.
