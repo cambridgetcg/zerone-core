@@ -17,6 +17,10 @@ import (
 //
 // Forward/backward indexes maintained.
 func (k Keeper) CreateLineageEdge(ctx context.Context, e *types.LineageEdge) error {
+	canonicalHardening, err := k.CanonicalBridgeHardeningEnabled(ctx)
+	if err != nil {
+		return err
+	}
 	if e == nil || e.UpstreamAttestationId == "" || e.DownstreamAttestationId == "" {
 		return types.ErrAttestationNotFound
 	}
@@ -37,7 +41,11 @@ func (k Keeper) CreateLineageEdge(ctx context.Context, e *types.LineageEdge) err
 		return types.ErrLineageCycle
 	}
 
-	if upstream.Submitter == downstream.Submitter {
+	sameSubmitter := upstream.Submitter == downstream.Submitter
+	if canonicalHardening {
+		sameSubmitter = canonicalBech32Equal(upstream.Submitter, downstream.Submitter)
+	}
+	if sameSubmitter {
 		params := k.GetParams(ctx)
 		if e.ContributionShareBps > params.SelfCitationCapBps {
 			return types.ErrSelfCitationCapExceeded

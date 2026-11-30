@@ -18,6 +18,10 @@ import (
 // Eager: called synchronously when an attestation reaches READY or
 // when BeginBlocker detects timeout or rejection-threshold trip.
 func (k Keeper) SettleAttestation(ctx context.Context, attestationID string) error {
+	canonicalHardening, err := k.CanonicalBridgeHardeningEnabled(ctx)
+	if err != nil {
+		return err
+	}
 	att, found := k.GetAttestation(ctx, attestationID)
 	if !found {
 		return types.ErrAttestationNotFound
@@ -49,14 +53,19 @@ func (k Keeper) SettleAttestation(ctx context.Context, attestationID string) err
 		if err := k.finalizeSettle(ctx, att, sdkmath.ZeroInt(), types.AttestationStatus_ATTESTATION_STATUS_SETTLED); err != nil {
 			return err
 		}
-		k.EscrowWitnessReward(ctx, att)
+		k.escrowWitnessReward(ctx, att, canonicalHardening)
 		return nil
 	}
 
 	// Rejection threshold check.
 	pendingTotal := att.VerifiedCount + att.RejectedCount
 	if pendingTotal > 0 {
-		rejectionRatioBps := uint32(att.RejectedCount) * 10000 / pendingTotal
+		var rejectionRatioBps uint32
+		if canonicalHardening {
+			rejectionRatioBps = uint32(uint64(att.RejectedCount) * 10000 / uint64(pendingTotal))
+		} else {
+			rejectionRatioBps = uint32(att.RejectedCount) * 10000 / pendingTotal
+		}
 		if rejectionRatioBps >= params.PendingClaimRejectionThresholdBps {
 			return k.settleRejected(ctx, att, fmt.Sprintf("rejection ratio %d bps >= threshold %d bps",
 				rejectionRatioBps, params.PendingClaimRejectionThresholdBps))
@@ -65,7 +74,12 @@ func (k Keeper) SettleAttestation(ctx context.Context, attestationID string) err
 
 	// Compute verified ratio.
 	verifiedNumerator := uint32(att.VerifiedCount) + uint32(len(att.Link.CitedFacts))
-	verifiedRatioBps := verifiedNumerator * 10000 / totalCount
+	var verifiedRatioBps uint32
+	if canonicalHardening {
+		verifiedRatioBps = uint32(uint64(verifiedNumerator) * 10000 / uint64(totalCount))
+	} else {
+		verifiedRatioBps = verifiedNumerator * 10000 / totalCount
+	}
 
 	// Min-verified-ratio check.
 	if verifiedRatioBps < params.MinVerifiedRatioForSettleBps {
@@ -145,6 +159,7 @@ func (k Keeper) emitExternalCiteKarma(sdkCtx sdk.Context, att *types.ExternalAtt
 	if k.knowledgeKeeper == nil || att.Link == nil {
 		return
 	}
+	canonicalHardening, markerErr := k.CanonicalBridgeHardeningEnabled(sdkCtx)
 	for i, c := range att.Link.CitedFacts {
 		if i >= types.MaxCitedFactsPerLink {
 			break
@@ -165,7 +180,11 @@ func (k Keeper) emitExternalCiteKarma(sdkCtx sdk.Context, att *types.ExternalAtt
 			sdk.NewAttribute("domain", fact.Domain),
 			sdk.NewAttribute("register", types.KarmaRegisterPricedCoherence),
 		)
-		if fact.Submitter == att.Submitter {
+		isSelf := fact.Submitter == att.Submitter
+		if markerErr == nil && canonicalHardening {
+			isSelf = canonicalBech32Equal(fact.Submitter, att.Submitter)
+		}
+		if isSelf {
 			event = event.AppendAttributes(sdk.NewAttribute("self", "true"))
 		}
 		sdkCtx.EventManager().EmitEvent(event)

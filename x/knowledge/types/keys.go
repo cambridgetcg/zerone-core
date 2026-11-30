@@ -862,3 +862,8 @@ var CalibrationSmoothingEnabledKey = []byte{0x92}
 // decision zc-pr37-frontier-fixes
 // (keeper/zero_confidence_floor_activation.go), unused like 0x91.
 var ZeroConfidenceFloorEnabledKey = []byte{0x93}
+
+// CanonicalDomainHardeningEnabledKey is a default-off v3 consensus-repair
+// marker (keeper/canonical_domain_hardening_activation.go). 0x94-0x96 are
+// reserved by consensus-repairs-v3 #187, 0x97 by #199, and 0x98 by #201.
+var CanonicalDomainHardeningEnabledKey = []byte{0x99}

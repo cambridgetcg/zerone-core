@@ -64,7 +64,9 @@ func IsTypedGenesisStateKey(key []byte) bool {
 	if len(key) == 0 {
 		return false
 	}
-	if bytes.Equal(key, ParamsKey) || bytes.Equal(key, QualificationSemanticsEnabledKey) {
+	if bytes.Equal(key, ParamsKey) ||
+		bytes.Equal(key, QualificationSemanticsEnabledKey) ||
+		bytes.Equal(key, CanonicalBridgeHardeningEnabledKey) {
 		return true
 	}
 	prefix := key[:1]

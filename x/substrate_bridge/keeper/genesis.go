@@ -49,6 +49,9 @@ func (k Keeper) ExportGenesis(ctx context.Context) *types.GenesisState {
 	if err != nil {
 		panic(err)
 	}
+	if _, err := k.CanonicalBridgeHardeningEnabled(ctx); err != nil {
+		panic(err)
+	}
 	gs := &types.GenesisState{Params: params, QualificationSemanticsEnabled: qualificationSemantics}
 	k.IterateAdapters(ctx, func(a *types.AdapterRegistration) bool {
 		gs.Adapters = append(gs.Adapters, a)
