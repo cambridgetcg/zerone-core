@@ -131,7 +131,8 @@ func ConsensusRepairsV2GenesisSelections() []ActivationSelection {
 //     exemption for doctrine follows provenance instead of the category label.
 //   - substrate_bridge/cited_reward_escrow_enabled (substrate_bridge 0x91): the
 //     reward for an attestation that cites existing facts waits in the existing
-//     witness escrow window.
+//     witness escrow window, and the sweep releases it only while each cited
+//     fact still stands.
 //   - knowledge/dormant_fact_contest_enabled (knowledge 0x95): a fact that lost
 //     standing through disuse stays open to challenge and contradiction, and a
 //     pruned conjecture stays an open question.
