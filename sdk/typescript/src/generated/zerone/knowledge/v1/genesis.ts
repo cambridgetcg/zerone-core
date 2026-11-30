@@ -823,6 +823,13 @@ export interface GenesisState {
    * as off. No carrier upgrade sets it in place yet.
    */
   reviewerBalanceParamEnabled: boolean;
+  /**
+   * Canonical domain and citation hardening marker (consensus-repairs-v3,
+   * store key 0x99). Fields 80-81 are reserved by open v3 drafts (#199, #201).
+   * Native genesis sets it; a file without the field imports as off. No
+   * carrier upgrade sets it in place yet.
+   */
+  canonicalDomainHardeningEnabled: boolean;
 }
 /**
  * Exports each ordered source/target pair once, including full provenance.
@@ -2242,7 +2249,8 @@ function createBaseGenesisState(): GenesisState {
     accountingState: undefined,
     doctrineIdentityEnabled: false,
     dormantFactContestEnabled: false,
-    reviewerBalanceParamEnabled: false
+    reviewerBalanceParamEnabled: false,
+    canonicalDomainHardeningEnabled: false
   };
 }
 /**
@@ -2383,6 +2391,9 @@ export const GenesisState = {
     if (message.reviewerBalanceParamEnabled === true) {
       writer.uint32(632).bool(message.reviewerBalanceParamEnabled);
     }
+    if (message.canonicalDomainHardeningEnabled === true) {
+      writer.uint32(656).bool(message.canonicalDomainHardeningEnabled);
+    }
     return writer;
   },
   decode(input: BinaryReader | Uint8Array, length?: number): GenesisState {
@@ -2521,6 +2532,9 @@ export const GenesisState = {
         case 79:
           message.reviewerBalanceParamEnabled = reader.bool();
           break;
+        case 82:
+          message.canonicalDomainHardeningEnabled = reader.bool();
+          break;
         default:
           reader.skipType(tag & 7);
           break;
@@ -2573,6 +2587,7 @@ export const GenesisState = {
     message.doctrineIdentityEnabled = object.doctrineIdentityEnabled ?? false;
     message.dormantFactContestEnabled = object.dormantFactContestEnabled ?? false;
     message.reviewerBalanceParamEnabled = object.reviewerBalanceParamEnabled ?? false;
+    message.canonicalDomainHardeningEnabled = object.canonicalDomainHardeningEnabled ?? false;
     return message;
   }
 };

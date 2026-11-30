@@ -35,6 +35,11 @@ var knowledgeV3Markers = []knowledgeV2Marker{
 		enabled: keeper.Keeper.ReviewerBalanceParamEnabled, enable: keeper.Keeper.EnableReviewerBalanceParam,
 		genesis: func(gs *types.GenesisState) *bool { return &gs.ReviewerBalanceParamEnabled },
 	},
+	{
+		field: "canonical_domain_hardening_enabled", pinned: 0x99, key: types.CanonicalDomainHardeningEnabledKey,
+		enabled: keeper.Keeper.CanonicalDomainHardeningEnabled, enable: keeper.Keeper.EnableCanonicalDomainHardening,
+		genesis: func(gs *types.GenesisState) *bool { return &gs.CanonicalDomainHardeningEnabled },
+	},
 }
 
 func TestKnowledgeV3MarkersNativeGenesisSelectsMarker(t *testing.T) {

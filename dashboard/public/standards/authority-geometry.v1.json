@@ -783,7 +783,7 @@
     {
       "id": "knowledge-writers",
       "path": "x/knowledge/keeper/msg_server.go",
-      "sha256": "6ea454ef8298c8c0dc4727903abce8cae11d47da8c4e05f77b1425002ab3b4c1",
+      "sha256": "b6397f750b401d09f35e7b84daf3516adcac8d4c67a595844cb9dd6e201455a9",
       "requiredSnippets": [
         "func (m *msgServer) AddFact(ctx context.Context, msg *types.MsgAddFact)",
         "func (m *msgServer) ProposeDomain(ctx context.Context, msg *types.MsgProposeDomain)",
@@ -848,7 +848,7 @@
     {
       "id": "knowledge-slash-callsites",
       "path": "x/knowledge/keeper/rounds.go",
-      "sha256": "8d34789305582f5ce3605f1fa6bce6e632061e3a660e7cd2babe55d63cd3dcc5",
+      "sha256": "c74eac4a332f75276499c62710734b805b059af7acdcf59501e0d65796910e45",
       "requiredSnippets": [
         "for _, slash := range result.Slashes {",
         "slashedAmt, err := k.stakingKeeper.SlashValidatorToModule(ctx, slash.Verifier, slash.SlashBps, types.VindicationEscrowModuleName)",

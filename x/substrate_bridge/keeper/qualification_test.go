@@ -58,7 +58,8 @@ func newQualificationFixture(t *testing.T) qualificationFixture {
 		qualificationkeeper.NewSubstrateBridgeQualificationAdapter(native), bank, nil)
 	ctx := sdk.NewContext(cms, cmtproto.Header{Height: 100}, false, log.NewNopLogger())
 	gs := types.DefaultGenesis()
-	gs.QualificationSemanticsEnabled = false // Rehearse pre-carrier state explicitly.
+	gs.QualificationSemanticsEnabled = false   // Rehearse pre-carrier state explicitly.
+	gs.CanonicalBridgeHardeningEnabled = false // Rehearse pre-carrier state explicitly.
 	require.NoError(t, bridge.InitGenesis(ctx, gs))
 	bridge.SetDedupeArmed(ctx)
 	return qualificationFixture{bridge, native, ctx, bridgeKey, nativeKey, bank}

@@ -13,8 +13,9 @@ func DefaultGenesis() *GenesisState {
 		StateEntries: nil,
 		// A new chain starts with the consensus-repairs-v1 selection on.
 		QualificationSemanticsEnabled: true,
-		// And with the consensus-repairs-v3 selection on.
-		CitedRewardEscrowEnabled: true,
+		// And with the consensus-repairs-v3 selections on.
+		CitedRewardEscrowEnabled:        true,
+		CanonicalBridgeHardeningEnabled: true,
 	}
 }
 
@@ -66,7 +67,10 @@ func IsTypedGenesisStateKey(key []byte) bool {
 	if len(key) == 0 {
 		return false
 	}
-	if bytes.Equal(key, ParamsKey) || bytes.Equal(key, QualificationSemanticsEnabledKey) || bytes.Equal(key, CitedRewardEscrowEnabledKey) {
+	if bytes.Equal(key, ParamsKey) ||
+		bytes.Equal(key, QualificationSemanticsEnabledKey) ||
+		bytes.Equal(key, CitedRewardEscrowEnabledKey) ||
+		bytes.Equal(key, CanonicalBridgeHardeningEnabledKey) {
 		return true
 	}
 	prefix := key[:1]

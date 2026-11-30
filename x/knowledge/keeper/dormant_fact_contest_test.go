@@ -50,6 +50,9 @@ func newDormantFixture(t *testing.T, dormant bool) *dormantFixture {
 	gs := types.DefaultGenesis()
 	gs.BootstrapFundAllocation = "22222000000"
 	gs.DormantFactContestEnabled = dormant
+	// Isolate dormant-fact contest (0x95) from canonical domain hardening (0x99),
+	// which withholds CONTRADICTS citation credit for all targets.
+	gs.CanonicalDomainHardeningEnabled = false
 	f := newClaimIntegrityGenesisFixture(t, "dormant-contest-test", gs)
 	enabled, err := f.k.DormantFactContestEnabled(f.ctx)
 	require.NoError(t, err)
@@ -901,20 +904,19 @@ func TestDormantFactContest_OneChallengePerChallengerPerBlock(t *testing.T) {
 	}
 }
 
-// The stated limit of the citation rule (dormant_fact_contest.go): it lives in
-// the creation body that consensus-repairs-v2's creation markers select. With
-// either of them on, an accepted contradiction of an EXPIRED fact feeds it no
-// citation energy and its author no "cited" edge. With both off, the frozen
-// creation body runs, has no dormant gate and feeds it both. Native genesis
-// cannot select that configuration; this test keeps the limit visible, and
-// fails once a guard closes it.
-func TestDormantFactContest_CitationRuleNeedsAV2CreationMarker(t *testing.T) {
+// The citation rule now runs whenever dormant_fact_contest_enabled (0x95) is
+// selected, even if neither consensus-repairs-v2 creation marker is on: the
+// createFactFromClaim legacy fallback guard includes dormantFactContest, so
+// an accepted contradiction of an EXPIRED fact feeds it no citation energy and
+// its author no "cited" edge across all four v2 marker combinations.
+func TestDormantFactContest_CitationRuleWorksWithoutV2CreationMarkers(t *testing.T) {
 	for _, tc := range []struct{ calibration, floor bool }{{true, true}, {true, false}, {false, true}, {false, false}} {
 		t.Run(fmt.Sprintf("calibration=%t/floor=%t", tc.calibration, tc.floor), func(t *testing.T) {
 			gs := types.DefaultGenesis()
 			gs.BootstrapFundAllocation = "22222000000"
 			gs.CalibrationSmoothingEnabled = tc.calibration
 			gs.ZeroConfidenceFloorEnabled = tc.floor
+			gs.CanonicalDomainHardeningEnabled = false
 			require.True(t, gs.DormantFactContestEnabled)
 			f := &dormantFixture{v11Fixture: newClaimIntegrityGenesisFixture(t, "dormant-contest-test", gs)}
 			_, factF := f.assertedFact(t, "v2")
@@ -922,12 +924,8 @@ func TestDormantFactContest_CitationRuleNeedsAV2CreationMarker(t *testing.T) {
 			c := f.mustContradict(t, v11Addr("dfc-v2-ct"), factF, "Synthetic dormant-fact contest: a counter-observation of an expired fact.", f.vdMinimum(t, factF).String())
 			f.accept(t, c, v11Reviewers()...)
 			require.Equal(t, dfcExpired, f.fact(t, factF).Status, "the target is never moved")
-			fed := 0
-			if !tc.calibration && !tc.floor {
-				fed = 1 // the stated limit: the frozen creation body has no dormant gate
-			}
-			require.Equal(t, uint64(fed), f.k.GetNewCitationsThisEpoch(f.ctx, factF))
-			require.Len(t, f.citedEdges(factF), fed)
+			require.Zero(t, f.k.GetNewCitationsThisEpoch(f.ctx, factF))
+			require.Empty(t, f.citedEdges(factF))
 		})
 	}
 }

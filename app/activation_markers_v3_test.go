@@ -24,6 +24,7 @@ func consensusRepairsV3TestLocations() []consensusRepairsMarkerLocation {
 	return []consensusRepairsMarkerLocation{
 		{"knowledge", []byte{0x94}}, {"substrate_bridge", []byte{0x91}},
 		{"knowledge", []byte{0x95}}, {"knowledge", []byte{0x96}},
+		{"substrate_bridge", []byte{0x92}}, {"knowledge", []byte{0x99}},
 	}
 }
 

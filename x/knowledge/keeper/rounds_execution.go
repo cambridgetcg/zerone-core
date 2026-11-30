@@ -16,9 +16,10 @@ import (
 // citation credit of a new fact's relations) act as before.
 type roundsExecution struct {
 	Keeper
-	calibrationSmoothing bool
-	zeroConfidenceFloor  bool
-	dormantFactContest   bool
+	calibrationSmoothing     bool
+	zeroConfidenceFloor      bool
+	dormantFactContest       bool
+	canonicalDomainHardening bool
 }
 
 // selectRoundsExecution reads every marker the round and block paths use, once,
@@ -42,7 +43,17 @@ func (k Keeper) selectRoundsExecution(ctx context.Context) (roundsExecution, err
 	if err != nil {
 		return roundsExecution{}, err
 	}
-	return roundsExecution{Keeper: k, calibrationSmoothing: calibration, zeroConfidenceFloor: floor, dormantFactContest: dormant}, nil
+	domainHardening, err := k.CanonicalDomainHardeningEnabled(ctx)
+	if err != nil {
+		return roundsExecution{}, err
+	}
+	return roundsExecution{
+		Keeper:                   k,
+		calibrationSmoothing:     calibration,
+		zeroConfidenceFloor:      floor,
+		dormantFactContest:       dormant,
+		canonicalDomainHardening: domainHardening,
+	}, nil
 }
 
 // CompleteRound is also a standalone entry point. Block processing instead

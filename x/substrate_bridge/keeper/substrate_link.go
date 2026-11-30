@@ -72,6 +72,10 @@ func writeUint64(h interface{ Write([]byte) (int, error) }, v uint64) {
 }
 
 func (k Keeper) ValidateLink(ctx context.Context, l *types.SubstrateLink, p *types.Params) error {
+	canonicalHardening, err := k.CanonicalBridgeHardeningEnabled(ctx)
+	if err != nil {
+		return err
+	}
 	if l == nil {
 		return types.ErrAdapterNotFound
 	}
@@ -135,8 +139,21 @@ func (k Keeper) ValidateLink(ctx context.Context, l *types.SubstrateLink, p *typ
 	// Cited facts must exist in x/knowledge. Only called when knowledgeKeeper is non-nil.
 	if k.knowledgeKeeper != nil {
 		for _, c := range l.CitedFacts {
-			if _, found := k.knowledgeKeeper.GetFact(ctx, c.FactId); !found {
+			if c == nil {
+				if canonicalHardening {
+					return types.ErrCitedFactNotFound
+				}
+				continue
+			}
+			fact, found := k.knowledgeKeeper.GetFact(ctx, c.FactId)
+			if !found {
 				return types.ErrCitedFactNotFound
+			}
+			if canonicalHardening && !isAdmissibleCitedFact(fact) {
+				return types.ErrCitedFactNotVerified.Wrapf(
+					"fact %s has status %s and claim_type %s",
+					c.FactId, fact.Status, fact.ClaimType,
+				)
 			}
 		}
 	}

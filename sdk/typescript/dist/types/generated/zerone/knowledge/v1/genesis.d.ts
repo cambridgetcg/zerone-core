@@ -822,6 +822,13 @@ export interface GenesisState {
      * as off. No carrier upgrade sets it in place yet.
      */
     reviewerBalanceParamEnabled: boolean;
+    /**
+     * Canonical domain and citation hardening marker (consensus-repairs-v3,
+     * store key 0x99). Fields 80-81 are reserved by open v3 drafts (#199, #201).
+     * Native genesis sets it; a file without the field imports as off. No
+     * carrier upgrade sets it in place yet.
+     */
+    canonicalDomainHardeningEnabled: boolean;
 }
 /**
  * Exports each ordered source/target pair once, including full provenance.

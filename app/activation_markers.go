@@ -139,6 +139,13 @@ func ConsensusRepairsV2GenesisSelections() []ActivationSelection {
 //   - knowledge/reviewer_balance_param_enabled (knowledge 0x96): the balance a
 //     reviewer must hold to commit is read from a knowledge parameter instead
 //     of a fixed constant.
+//   - substrate_bridge/canonical_bridge_hardening_enabled (substrate_bridge 0x92):
+//     canonical Bech32 self-citation/lineage checks, standing-only cited-fact
+//     admission and survival enforcement, strict parameter bounds, and
+//     saturating height/ratio arithmetic.
+//   - knowledge/canonical_domain_hardening_enabled (knowledge 0x99): canonical
+//     Bech32 self-endorsement checks, strict domain-name validation, and
+//     exclusion of CONTRADICTS edges from citation credit.
 //
 // Native genesis selects each one through its module's genesis field, and a
 // genesis without the field imports with the marker off. No carrier upgrade,
@@ -158,6 +165,10 @@ func (app *ZeroneApp) ConsensusRepairsV3Markers() []ActivationMarker {
 			app.KnowledgeKeeper.DormantFactContestEnabled, app.KnowledgeKeeper.EnableDormantFactContest},
 		{zeroneknowledgetypes.ModuleName, "reviewer_balance_param_enabled",
 			app.KnowledgeKeeper.ReviewerBalanceParamEnabled, app.KnowledgeKeeper.EnableReviewerBalanceParam},
+		{substratebridgetypes.ModuleName, "canonical_bridge_hardening_enabled",
+			app.SubstrateBridgeKeeper.CanonicalBridgeHardeningEnabled, app.SubstrateBridgeKeeper.EnableCanonicalBridgeHardening},
+		{zeroneknowledgetypes.ModuleName, "canonical_domain_hardening_enabled",
+			app.KnowledgeKeeper.CanonicalDomainHardeningEnabled, app.KnowledgeKeeper.EnableCanonicalDomainHardening},
 	}
 }
 
@@ -171,5 +182,7 @@ func ConsensusRepairsV3GenesisSelections() []ActivationSelection {
 		{substratebridgetypes.ModuleName, "cited_reward_escrow_enabled"},
 		{zeroneknowledgetypes.ModuleName, "dormant_fact_contest_enabled"},
 		{zeroneknowledgetypes.ModuleName, "reviewer_balance_param_enabled"},
+		{substratebridgetypes.ModuleName, "canonical_bridge_hardening_enabled"},
+		{zeroneknowledgetypes.ModuleName, "canonical_domain_hardening_enabled"},
 	}
 }

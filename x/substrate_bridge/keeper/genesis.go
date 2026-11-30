@@ -45,6 +45,11 @@ func (k Keeper) InitGenesis(ctx context.Context, gs *types.GenesisState) error {
 			return err
 		}
 	}
+	if gs.CanonicalBridgeHardeningEnabled {
+		if err := k.EnableCanonicalBridgeHardening(ctx); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
@@ -58,7 +63,16 @@ func (k Keeper) ExportGenesis(ctx context.Context) *types.GenesisState {
 	if err != nil {
 		panic(err)
 	}
-	gs := &types.GenesisState{Params: params, QualificationSemanticsEnabled: qualificationSemantics, CitedRewardEscrowEnabled: citedRewardEscrow}
+	canonicalBridgeHardening, err := k.CanonicalBridgeHardeningEnabled(ctx)
+	if err != nil {
+		panic(err)
+	}
+	gs := &types.GenesisState{
+		Params:                          params,
+		QualificationSemanticsEnabled:   qualificationSemantics,
+		CitedRewardEscrowEnabled:        citedRewardEscrow,
+		CanonicalBridgeHardeningEnabled: canonicalBridgeHardening,
+	}
 	k.IterateAdapters(ctx, func(a *types.AdapterRegistration) bool {
 		gs.Adapters = append(gs.Adapters, a)
 		return false

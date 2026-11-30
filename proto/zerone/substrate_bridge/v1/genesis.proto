@@ -33,6 +33,11 @@ message GenesisState {
   // carrier upgrade sets it in place yet.
   // Its store key is typed state, so it never appears in state_entries.
   bool cited_reward_escrow_enabled = 5;
+  // Canonical bridge hardening marker (consensus-repairs-v3, store key 0x92).
+  // Native genesis sets it; a file without the field imports as off. No
+  // carrier upgrade sets it in place yet.
+  // Its store key is typed state, so it never appears in state_entries.
+  bool canonical_bridge_hardening_enabled = 6;
 }
 
 // GenesisStateEntry is one allow-listed substrate_bridge KV entry.

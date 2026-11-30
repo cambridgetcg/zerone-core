@@ -1362,6 +1362,18 @@ func (m *msgServer) claimIntegrityContradictionAdmission(ctx context.Context, ms
 // ─── Domain handlers ─────────────────────────────────────────────────────────
 
 func (m *msgServer) ProposeDomain(ctx context.Context, msg *types.MsgProposeDomain) (*types.MsgProposeDomainResponse, error) {
+	domainHardening, err := m.keeper.CanonicalDomainHardeningEnabled(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if domainHardening {
+		if err := ValidateCanonicalDomainName(msg.Name); err != nil {
+			return nil, err
+		}
+		if err := validateCanonicalKnowledgeAddress("proposer", msg.Proposer); err != nil {
+			return nil, err
+		}
+	}
 	sdkCtx := sdk.UnwrapSDKContext(ctx)
 	height := uint64(sdkCtx.BlockHeight())
 
@@ -1408,6 +1420,15 @@ func (m *msgServer) ProposeDomain(ctx context.Context, msg *types.MsgProposeDoma
 }
 
 func (m *msgServer) EndorseDomainProposal(ctx context.Context, msg *types.MsgEndorseDomainProposal) (*types.MsgEndorseDomainProposalResponse, error) {
+	domainHardening, err := m.keeper.CanonicalDomainHardeningEnabled(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if domainHardening {
+		if err := validateCanonicalKnowledgeAddress("endorser", msg.Endorser); err != nil {
+			return nil, err
+		}
+	}
 	domain, found := m.keeper.GetDomain(ctx, msg.ProposalId)
 	if !found {
 		return nil, fmt.Errorf("domain proposal %s not found", msg.ProposalId)
@@ -1419,7 +1440,11 @@ func (m *msgServer) EndorseDomainProposal(ctx context.Context, msg *types.MsgEnd
 
 	// Check for duplicate endorsement
 	for _, e := range domain.Endorsers {
-		if e == msg.Endorser {
+		sameEndorser := e == msg.Endorser
+		if domainHardening {
+			sameEndorser = knowledgeCanonicalBech32Equal(e, msg.Endorser)
+		}
+		if sameEndorser {
 			return nil, fmt.Errorf("already endorsed by %s", msg.Endorser)
 		}
 	}

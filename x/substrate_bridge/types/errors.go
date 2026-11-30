@@ -42,4 +42,8 @@ var (
 
 	// Registration after qualification-semantics activation.
 	ErrInvalidQualificationMinimum = errors.Register(codespace, 32, "adapter qualification minimum is unsupported (UW + M3)")
+
+	// Canonical attribution and input hardening (v3 default-off).
+	ErrNonCanonicalAddress  = errors.Register(codespace, 33, "address must use canonical lowercase Bech32 encoding")
+	ErrCitedFactNotVerified = errors.Register(codespace, 34, "cited fact must be standing verified knowledge (VERIFIED or ACTIVE) and not a conjecture")
 )

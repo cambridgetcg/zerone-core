@@ -77,6 +77,14 @@ func (k Keeper) deleteWitnessPending(ctx context.Context, pr WitnessPendingRewar
 // minted). Called after a witness-only attestation settles with its bond
 // returned. No-op when the adapter carries no reward.
 func (k Keeper) EscrowWitnessReward(ctx context.Context, att *types.ExternalAttestation) {
+	canonicalHardening, err := k.CanonicalBridgeHardeningEnabled(ctx)
+	if err != nil {
+		return
+	}
+	k.escrowWitnessReward(ctx, att, canonicalHardening)
+}
+
+func (k Keeper) escrowWitnessReward(ctx context.Context, att *types.ExternalAttestation, canonicalHardening bool) {
 	// Only the source's ref-holder may escrow (and later mint) a witness reward.
 	// A duplicate that reached settlement without holding the ref — a legacy or
 	// pre-arming twin — mints nothing; the source's single witness reward belongs
@@ -93,7 +101,7 @@ func (k Keeper) EscrowWitnessReward(ctx context.Context, att *types.ExternalAtte
 	if !ok || !reward.IsPositive() {
 		return
 	}
-	k.writeSurvivalEscrow(ctx, att, reward)
+	k.writeSurvivalEscrow(ctx, att, reward, canonicalHardening)
 }
 
 // escrowCitedReward records the reward computed for a cited-fact link with no
@@ -111,19 +119,28 @@ func (k Keeper) escrowCitedReward(ctx context.Context, att *types.ExternalAttest
 	if !k.authorizeSourceMint(ctx, att) {
 		return
 	}
-	k.writeSurvivalEscrow(ctx, att, reward)
+	k.writeSurvivalEscrow(ctx, att, reward, true)
 }
 
 // writeSurvivalEscrow stores reward as pending under the challenge window and
 // emits witness_reward_escrowed. Callers authorize the source first.
-func (k Keeper) writeSurvivalEscrow(ctx context.Context, att *types.ExternalAttestation, reward sdkmath.Int) {
+func (k Keeper) writeSurvivalEscrow(ctx context.Context, att *types.ExternalAttestation, reward sdkmath.Int, saturateDeadline bool) {
 	params := k.GetParams(ctx)
 	window := params.WitnessRewardChallengeWindowBlocks
 	if window == 0 {
 		window = 34_272 // ~1 day at 2.521s block time — defensive default
 	}
 	sdkCtx := sdk.UnwrapSDKContext(ctx)
-	deadline := uint64(sdkCtx.BlockHeight()) + window
+	var deadline uint64
+	if saturateDeadline {
+		var height uint64
+		if h := sdkCtx.BlockHeight(); h > 0 {
+			height = uint64(h)
+		}
+		deadline = saturatingAddUint64(height, window)
+	} else {
+		deadline = uint64(sdkCtx.BlockHeight()) + window
+	}
 	k.SetWitnessPendingReward(ctx, WitnessPendingReward{
 		AttestationId: att.AttestationId,
 		AdapterId:     att.AdapterId,
@@ -235,22 +252,26 @@ func (k Keeper) cancelWitnessReward(ctx context.Context, pr WitnessPendingReward
 }
 
 // SweepWitnessRewards resolves escrows whose window closed. It is a standalone
-// entry point: it reads the cited-reward escrow marker once, before any write,
-// and returns a marker fault instead of sweeping. BeginBlocker reads the
-// marker once per block and calls sweepWitnessRewards.
+// entry point: it reads the v3 markers once, before any write, and returns a
+// marker fault instead of sweeping. BeginBlocker reads the markers once per
+// block and calls sweepWitnessRewards.
 func (k Keeper) SweepWitnessRewards(ctx context.Context) error {
 	citedRewardEscrow, err := k.CitedRewardEscrowEnabled(ctx)
 	if err != nil {
 		return err
 	}
-	k.sweepWitnessRewards(ctx, citedRewardEscrow)
+	canonicalHardening, err := k.CanonicalBridgeHardeningEnabled(ctx)
+	if err != nil {
+		return err
+	}
+	k.sweepWitnessRewards(ctx, citedRewardEscrow, canonicalHardening)
 	return nil
 }
 
-// sweepWitnessRewards is SweepWitnessRewards with the cited-reward escrow
-// marker already read. The pending entry is the source of truth for
-// exactly-once issuance; the deadline index is an ordered scan hint. Adapter
-// status at the deadline decides first:
+// sweepWitnessRewards is SweepWitnessRewards with the v3 markers already read.
+// The pending entry is the source of truth for exactly-once issuance; the
+// deadline index is an ordered scan hint. Adapter status at the deadline
+// decides first:
 //
 //	ACTIVE     → release (survived its window)
 //	SUSPENDED  → defer one window (challenge in progress; not falsified yet)
@@ -258,10 +279,11 @@ func (k Keeper) SweepWitnessRewards(ctx context.Context) error {
 //
 // With citedRewardEscrow true, an escrow the adapter rule would release is
 // then decided by the facts its attestation cites (citedFactStanding): cancel
-// if one is missing, DISPROVEN or REVOKED; otherwise defer one window if one
-// is CHALLENGED or CONTESTED; otherwise release. A witness-only escrow cites
-// nothing and is released as before. With citedRewardEscrow false no fact is
-// read: this is the sweep that ran before the marker existed.
+// if one is missing, DISPROVEN or REVOKED (and, with canonicalHardening true,
+// also if one is a PROVISIONAL node or CONJECTURE); otherwise defer one window
+// if one is CHALLENGED or CONTESTED; otherwise release. A witness-only escrow
+// cites nothing and is released as before. With citedRewardEscrow false no fact
+// is read: this is the sweep that ran before the marker existed.
 //
 // Both deferrals repeat at each new deadline, with no count, no limit and no
 // event, until the adapter or the cited facts let the sweep decide. A cited
@@ -272,12 +294,25 @@ func (k Keeper) SweepWitnessRewards(ctx context.Context) error {
 // CONTESTED fact cannot be challenged at all, and admitting a contradiction of
 // a VERIFIED or ACTIVE fact makes it CONTESTED at once. Such an escrow stays
 // pending for as long as the fact stays CONTESTED.
-func (k Keeper) sweepWitnessRewards(ctx context.Context, citedRewardEscrow bool) {
+func (k Keeper) sweepWitnessRewards(ctx context.Context, citedRewardEscrow, canonicalHardening bool) {
 	sdkCtx := sdk.UnwrapSDKContext(ctx)
-	height := uint64(sdkCtx.BlockHeight())
+	var height uint64
+	if canonicalHardening {
+		if h := sdkCtx.BlockHeight(); h > 0 {
+			height = uint64(h)
+		}
+	} else {
+		height = uint64(sdkCtx.BlockHeight())
+	}
 	store := sdkCtx.KVStore(k.storeKey)
 
-	upper := append(append([]byte{}, types.WitnessDeadlineIndexPrefix...), types.BeUint64(height+1)...)
+	var upperBound uint64
+	if canonicalHardening {
+		upperBound = saturatingAddUint64(height, 1)
+	} else {
+		upperBound = height + 1
+	}
+	upper := append(append([]byte{}, types.WitnessDeadlineIndexPrefix...), types.BeUint64(upperBound)...)
 	iter := store.Iterator(types.WitnessDeadlineIndexPrefix, upper)
 	// Collect due attestation IDs first; do not mutate the store during iteration.
 	var due []string
@@ -303,19 +338,19 @@ func (k Keeper) sweepWitnessRewards(ctx context.Context, citedRewardEscrow bool)
 		case adapter.Status == types.AdapterStatus_ADAPTER_STATUS_SUSPENDED:
 			// Mid-challenge at the deadline: defer one window rather than
 			// deciding — reinstatement releases, tombstoning cancels.
-			k.deferWitnessReward(ctx, pr, height)
+			k.deferWitnessReward(ctx, pr, height, citedRewardEscrow || canonicalHardening)
 		case !citedRewardEscrow:
 			k.releaseWitnessReward(ctx, pr)
 		default:
 			// The adapter rule would release. With the marker on, the cited
 			// facts decide whether the reward is still owed.
-			switch standing, reason := k.citedFactStanding(ctx, pr); standing {
+			switch standing, reason := k.citedFactStanding(ctx, pr, canonicalHardening); standing {
 			case citedFallen:
 				k.cancelWitnessReward(ctx, pr, reason)
 			case citedChallenged:
 				// Under challenge at the deadline: defer one window, as for
 				// a SUSPENDED adapter. The next sweep decides again.
-				k.deferWitnessReward(ctx, pr, height)
+				k.deferWitnessReward(ctx, pr, height, true)
 			default:
 				k.releaseWitnessReward(ctx, pr)
 			}
@@ -326,14 +361,18 @@ func (k Keeper) sweepWitnessRewards(ctx context.Context, citedRewardEscrow bool)
 // deferWitnessReward moves an escrow's deadline one window past height and
 // decides nothing. The pending entry and its deadline-index entry move
 // together; nothing is minted and no event is emitted.
-func (k Keeper) deferWitnessReward(ctx context.Context, pr WitnessPendingReward, height uint64) {
+func (k Keeper) deferWitnessReward(ctx context.Context, pr WitnessPendingReward, height uint64, saturateDeadline bool) {
 	params := k.GetParams(ctx)
 	window := params.WitnessRewardChallengeWindowBlocks
 	if window == 0 {
 		window = 34_272
 	}
 	k.deleteWitnessPending(ctx, pr)
-	pr.Deadline = height + window
+	if saturateDeadline {
+		pr.Deadline = saturatingAddUint64(height, window)
+	} else {
+		pr.Deadline = height + window
+	}
 	k.SetWitnessPendingReward(ctx, pr)
 }
 
@@ -375,7 +414,7 @@ const (
 // witness-only one included. So with the marker on, a witness-only escrow
 // costs one more store read at release; its state, events and coins are the
 // same as with the marker off.
-func (k Keeper) citedFactStanding(ctx context.Context, pr WitnessPendingReward) (citedStanding, string) {
+func (k Keeper) citedFactStanding(ctx context.Context, pr WitnessPendingReward, canonicalHardening bool) (citedStanding, string) {
 	if k.knowledgeKeeper == nil {
 		return citedStand, ""
 	}
@@ -391,6 +430,11 @@ func (k Keeper) citedFactStanding(ctx context.Context, pr WitnessPendingReward) 
 		fact, found := k.knowledgeKeeper.GetFact(ctx, c.FactId)
 		if !found || fact == nil {
 			return citedFallen, fmt.Sprintf("cited fact %s missing from the knowledge store", c.FactId)
+		}
+		if canonicalHardening &&
+			(fact.ClaimType == knowledgetypes.ClaimType_CLAIM_TYPE_CONJECTURE ||
+				fact.Status == knowledgetypes.FactStatus_FACT_STATUS_PROVISIONAL) {
+			return citedFallen, fmt.Sprintf("cited fact %s is non-standing (%s/%s)", c.FactId, fact.ClaimType, fact.Status)
 		}
 		switch fact.Status {
 		case knowledgetypes.FactStatus_FACT_STATUS_DISPROVEN,

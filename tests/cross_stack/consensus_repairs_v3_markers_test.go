@@ -17,7 +17,14 @@ import (
 var repairsV3MarkerLocations = []struct {
 	store string
 	key   byte
-}{{"knowledge", 0x94}, {"substrate_bridge", 0x91}, {"knowledge", 0x95}, {"knowledge", 0x96}}
+}{
+	{"knowledge", 0x94},
+	{"substrate_bridge", 0x91},
+	{"knowledge", 0x95},
+	{"knowledge", 0x96},
+	{"substrate_bridge", 0x92},
+	{"knowledge", 0x99},
+}
 
 // Synthetic pre-carrier state: an existing chain that has not run a v3
 // carrier. The owner module tests separately pin true DefaultGenesis and the
@@ -93,6 +100,8 @@ func TestConsensusRepairsV3RegistryEnablesEveryMarker(t *testing.T) {
 		"substrate_bridge/cited_reward_escrow_enabled",
 		"knowledge/dormant_fact_contest_enabled",
 		"knowledge/reviewer_balance_param_enabled",
+		"substrate_bridge/canonical_bridge_hardening_enabled",
+		"knowledge/canonical_domain_hardening_enabled",
 	}, listed)
 	require.Len(t, zeroneapp.ConsensusRepairsV3GenesisSelections(), len(listed))
 	require.Len(t, repairsV3MarkerLocations, len(listed))

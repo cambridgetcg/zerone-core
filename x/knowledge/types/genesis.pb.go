@@ -1455,8 +1455,13 @@ type GenesisState struct {
 	// a fixed constant. Native genesis sets it; a file without the field imports
 	// as off. No carrier upgrade sets it in place yet.
 	ReviewerBalanceParamEnabled bool `protobuf:"varint,79,opt,name=reviewer_balance_param_enabled,json=reviewerBalanceParamEnabled,proto3" json:"reviewer_balance_param_enabled,omitempty"`
-	unknownFields               protoimpl.UnknownFields
-	sizeCache                   protoimpl.SizeCache
+	// Canonical domain and citation hardening marker (consensus-repairs-v3,
+	// store key 0x99). Fields 80-81 are reserved by open v3 drafts (#199, #201).
+	// Native genesis sets it; a file without the field imports as off. No
+	// carrier upgrade sets it in place yet.
+	CanonicalDomainHardeningEnabled bool `protobuf:"varint,82,opt,name=canonical_domain_hardening_enabled,json=canonicalDomainHardeningEnabled,proto3" json:"canonical_domain_hardening_enabled,omitempty"`
+	unknownFields                   protoimpl.UnknownFields
+	sizeCache                       protoimpl.SizeCache
 }
 
 func (x *GenesisState) Reset() {
@@ -1786,6 +1791,13 @@ func (x *GenesisState) GetDormantFactContestEnabled() bool {
 func (x *GenesisState) GetReviewerBalanceParamEnabled() bool {
 	if x != nil {
 		return x.ReviewerBalanceParamEnabled
+	}
+	return false
+}
+
+func (x *GenesisState) GetCanonicalDomainHardeningEnabled() bool {
+	if x != nil {
+		return x.CanonicalDomainHardeningEnabled
 	}
 	return false
 }
@@ -2375,7 +2387,7 @@ const file_zerone_knowledge_v1_genesis_proto_rawDesc = "" +
 	"\x1badd_fact_veto_window_blocks\x18\xa0\x01 \x01(\x04R\x17addFactVetoWindowBlocks\x1aN\n" +
 	" MethodologyNormalizationBpsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\x04R\x05value:\x028\x01J\x04\b!\x10\"J\x04\b#\x10$J\x04\b$\x10%J\x04\b%\x10&J\x04\b+\x10,J\x04\b,\x10-J\x04\b-\x10.J\x04\b.\x10/J\x04\b/\x100J\x04\b0\x101J\x04\b2\x103R\x11novelty_bonus_bpsR\x17max_citations_per_claimR\x18citation_decay_per_levelR\x1aself_citation_discount_bpsR\x18conformity_threshold_bpsR\x1dcalibration_trivial_thresholdR\x1fmisbehavior_rejection_thresholdR#min_domain_contributors_for_noveltyR\x1amin_participation_rate_bpsR\x1dchallenge_stake_ratio_min_bpsR\x19malformed_claim_slash_bps\"\xf3\x19\n" +
+	"\x05value\x18\x02 \x01(\x04R\x05value:\x028\x01J\x04\b!\x10\"J\x04\b#\x10$J\x04\b$\x10%J\x04\b%\x10&J\x04\b+\x10,J\x04\b,\x10-J\x04\b-\x10.J\x04\b.\x10/J\x04\b/\x100J\x04\b0\x101J\x04\b2\x103R\x11novelty_bonus_bpsR\x17max_citations_per_claimR\x18citation_decay_per_levelR\x1aself_citation_discount_bpsR\x18conformity_threshold_bpsR\x1dcalibration_trivial_thresholdR\x1fmisbehavior_rejection_thresholdR#min_domain_contributors_for_noveltyR\x1amin_participation_rate_bpsR\x1dchallenge_stake_ratio_min_bpsR\x19malformed_claim_slash_bps\"\xc0\x1a\n" +
 	"\fGenesisState\x123\n" +
 	"\x06params\x18\x01 \x01(\v2\x1b.zerone.knowledge.v1.ParamsR\x06params\x12/\n" +
 	"\x05facts\x18\x02 \x03(\v2\x19.zerone.knowledge.v1.FactR\x05facts\x12A\n" +
@@ -2420,7 +2432,8 @@ const file_zerone_knowledge_v1_genesis_proto_rawDesc = "" +
 	"\x10accounting_state\x18L \x01(\v2/.zerone.knowledge.v1.KnowledgeGenesisAccountingR\x0faccountingState\x12:\n" +
 	"\x19doctrine_identity_enabled\x18M \x01(\bR\x17doctrineIdentityEnabled\x12?\n" +
 	"\x1cdormant_fact_contest_enabled\x18N \x01(\bR\x19dormantFactContestEnabled\x12C\n" +
-	"\x1ereviewer_balance_param_enabled\x18O \x01(\bR\x1breviewerBalanceParamEnabled\"V\n" +
+	"\x1ereviewer_balance_param_enabled\x18O \x01(\bR\x1breviewerBalanceParamEnabled\x12K\n" +
+	"\"canonical_domain_hardening_enabled\x18R \x01(\bR\x1fcanonicalDomainHardeningEnabled\"V\n" +
 	"\x13FactRelationGenesis\x12?\n" +
 	"\trelations\x18\x01 \x03(\v2!.zerone.knowledge.v1.FactRelationR\trelations\"N\n" +
 	"\x17StatusTransitionCounter\x12\x17\n" +

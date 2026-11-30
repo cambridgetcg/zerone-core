@@ -43,6 +43,12 @@ var (
 	// Like 0x90 it lies outside the reserved 0x80-0x8F range, and genesis
 	// carries it as a typed field, never as a raw state entry.
 	CitedRewardEscrowEnabledKey = []byte{0x91}
+
+	// CanonicalBridgeHardeningEnabledKey is the consensus-repairs-v3 marker for
+	// canonical attribution, standing admission, parameter validation, and
+	// overflow/underflow hardening (keeper/canonical_hardening_activation.go).
+	// Genesis carries it as a typed field, never as a raw state entry.
+	CanonicalBridgeHardeningEnabledKey = []byte{0x92}
 )
 
 // SourceRefKey indexes the one attestation holding an external source

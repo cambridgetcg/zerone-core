@@ -636,7 +636,7 @@ func (k roundsExecution) createFactFromClaim(ctx context.Context, claim *types.C
 	if refuted {
 		return "", nil
 	}
-	if !k.calibrationSmoothing && !k.zeroConfidenceFloor {
+	if !k.calibrationSmoothing && !k.zeroConfidenceFloor && !k.dormantFactContest && !k.canonicalDomainHardening {
 		return k.createFactFromClaimLegacy(ctx, claim, round, confidence)
 	}
 	sdkCtx := sdk.UnwrapSDKContext(ctx)
@@ -887,13 +887,19 @@ func (k roundsExecution) createFactFromClaim(ctx context.Context, claim *types.C
 			return "", fmt.Errorf("failed to store fact relation: %w", err)
 		}
 
-		// Dormant-fact contest: a contradiction of an AT_RISK, EXPIRED or
-		// PRUNED fact is a contest of it, and a contest buys a dormant fact
-		// nothing. The edge is stored, but the target earns no citation energy
-		// and its author no "cited" edge (dormant_fact_contest.go).
+		// Dormant-fact contest & canonical domain hardening: a contradiction
+		// of a dormant target (0x95) or of any target (0x99) is a contest of
+		// it, not a supportive citation. The edge is stored, but the target
+		// earns no citation energy and its author no "cited" edge.
 		target := citedTargets[claimRel.TargetFactId]
-		feeds := !k.dormantFactContest || claimRel.Relation != types.RelationType_RELATION_TYPE_CONTRADICTS ||
-			target == nil || !isDormantStatus(target.Status)
+		feeds := true
+		if claimRel.Relation == types.RelationType_RELATION_TYPE_CONTRADICTS {
+			if k.canonicalDomainHardening {
+				feeds = false
+			} else if k.dormantFactContest && target != nil && isDormantStatus(target.Status) {
+				feeds = false
+			}
+		}
 
 		// Track new citation for metabolism energy income
 		if feeds {

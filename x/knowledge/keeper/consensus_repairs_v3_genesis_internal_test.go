@@ -25,6 +25,8 @@ var v3GenesisMarkers = []v3GenesisMarker{
 		func(gs *types.GenesisState) *bool { return &gs.DormantFactContestEnabled }},
 	{"reviewer_balance_param_enabled", types.ReviewerBalanceParamEnabledKey,
 		func(gs *types.GenesisState) *bool { return &gs.ReviewerBalanceParamEnabled }},
+	{"canonical_domain_hardening_enabled", types.CanonicalDomainHardeningEnabledKey,
+		func(gs *types.GenesisState) *bool { return &gs.CanonicalDomainHardeningEnabled }},
 }
 
 // initGenesisV3Markers and exportGenesisV3Markers carry every

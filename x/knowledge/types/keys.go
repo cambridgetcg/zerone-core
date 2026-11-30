@@ -877,3 +877,9 @@ var DormantFactContestEnabledKey = []byte{0x95}
 // reviewer-balance parameter repair
 // (keeper/reviewer_balance_param_activation.go), unused like 0x91.
 var ReviewerBalanceParamEnabledKey = []byte{0x96}
+
+// CanonicalDomainHardeningEnabledKey is the consensus-repairs-v3 marker for
+// canonical domain/citation hardening
+// (keeper/canonical_domain_hardening_activation.go). 0x97 is reserved by #199
+// and 0x98 by #201.
+var CanonicalDomainHardeningEnabledKey = []byte{0x99}

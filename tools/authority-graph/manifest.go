@@ -16,7 +16,7 @@ const (
 	manifestPath            = "dashboard/public/standards/authority-geometry.v1.json"
 	manifestSchema          = "zerone.authority-geometry/v1"
 	checkerSchema           = "zerone.authority-graph-check/v1"
-	canonicalManifestSHA256 = "8843ec53d87443fbd8f20fdc2ae1cc1b15ce9d791355b0021bb575c8f0bf413d"
+	canonicalManifestSHA256 = "5b90e93a3d84db75cc91a42a904b4ffeaedfd6ef287939442eb2e0a98d349ffe"
 	canonicalDesignSHA256   = "1ec84986d2e14b8f938e76d5187266c3e23a6881818d59bbba420ba663f5176a"
 )
 

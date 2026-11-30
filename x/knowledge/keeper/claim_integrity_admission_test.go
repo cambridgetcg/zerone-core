@@ -91,7 +91,25 @@ func g2AttrSplits(t *testing.T) []g2AttrSplit {
 
 func (f *v11Fixture) proposeDomain(t *testing.T, name string) {
 	t.Helper()
-	_, err := f.server.ProposeDomain(f.ctx, &types.MsgProposeDomain{Proposer: v11Addr("v12-g2-domains"), Name: name, Description: "Synthetic v12 review G2 domain."})
+	hardened, err := f.k.CanonicalDomainHardeningEnabled(f.ctx)
+	require.NoError(t, err)
+	if hardened {
+		// Under v3 canonical domain hardening (0x99), ProposeDomain itself refuses
+		// delimiter/uppercase domain names; seed the pre-existing domain directly
+		// to continue exercising v12 claim-admission defense-in-depth.
+		require.Error(t, func() error {
+			_, err := f.server.ProposeDomain(f.ctx, &types.MsgProposeDomain{Proposer: v11Addr("v12-g2-domains"), Name: name, Description: "Synthetic v12 review G2 domain."})
+			return err
+		}())
+		require.NoError(t, f.k.SetDomain(f.ctx, &types.Domain{
+			Name:        name,
+			Description: "Synthetic v12 review G2 domain.",
+			Status:      types.DomainStatus_DOMAIN_STATUS_PROPOSED,
+			Proposer:    v11Addr("v12-g2-domains"),
+		}))
+		return
+	}
+	_, err = f.server.ProposeDomain(f.ctx, &types.MsgProposeDomain{Proposer: v11Addr("v12-g2-domains"), Name: name, Description: "Synthetic v12 review G2 domain."})
 	require.NoError(t, err)
 }
 
