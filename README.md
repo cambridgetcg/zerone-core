@@ -91,9 +91,16 @@ participant controls their own keys and judgment.
 ### Release posture
 
 **Status:** `zerone-1` mainnet is **LIVE** (custodial launch) ·
-`zerone-testnet-1` is a **LIVE LEGACY TESTNET** for observation only during this
-consolidation (do not join it with this source head) · the `zerone-2` release
+`zerone-testnet-1` is **RETIRED** · the `zerone-2` release
 kit is **NO-GO** until its signed ceremony and authority gates are complete
+
+`zerone-testnet-1` was retired on 2026-12-09 (stopped at height 4959618).
+Archived evidence:
+<https://github.com/cambridgetcg/zerone-core/releases/download/zerone-testnet-1-retired-2026-12-09/zerone-testnet-1-evidence-2026-12-09.tar.gz>
+(sha256 `1a5dfbce1c7645973d6a82ba8a183cf1bc551768faab45850e480ba902732a7a`).
+The bundle holds each transaction with its inclusion proof and the single
+validator's signed commit; see
+[`networks/zerone-testnet-1`](networks/zerone-testnet-1/README.md).
 
 **Source:** the canonical public repository is
 [`cambridgetcg/zerone-core`](https://github.com/cambridgetcg/zerone-core).
@@ -110,7 +117,7 @@ a deliberate import-path migration.
 |---|---|
 | Maximum Supply | 222,222,222 ZRN (hard cap) |
 | Block Time | ~2.5 seconds (2,521 ms) |
-| Chain ID | `zerone-1` (mainnet, live) · `zerone-testnet-1` (legacy testnet, live/observe-only) |
+| Chain ID | `zerone-1` (mainnet, live) · `zerone-testnet-1` (legacy testnet, retired 2026-12-09) |
 | Address Prefix | `zrn1...` |
 
 ### Genesis Distribution

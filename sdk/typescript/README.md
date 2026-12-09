@@ -61,8 +61,12 @@ a message field it does not know when it decodes the transaction. As checked on
 | Network | Node software | Registration with identity proof | Dual-signature `MsgRotateKey` |
 | --- | --- | --- | --- |
 | `zerone-1` (mainnet) | Cosmos SDK v0.50.15 line | Not available | Not available; do not send |
-| `zerone-testnet-1` | Cosmos SDK v0.50.15 line | Not available | Not available; do not send |
 | `zerone-dev-1` (valueless development funds) | current `x/auth` source | Available | Available |
+
+`zerone-testnet-1`, which ran the same v0.50.15 line, was retired on
+2026-12-09 (stopped at height 4959618). Archived evidence:
+<https://github.com/cambridgetcg/zerone-core/releases/download/zerone-testnet-1-retired-2026-12-09/zerone-testnet-1-evidence-2026-12-09.tar.gz>
+(sha256 `1a5dfbce1c7645973d6a82ba8a183cf1bc551768faab45850e480ba902732a7a`).
 
 `zerone-1` is evolving through ordered software upgrades, each approved by
 on-chain governance, and these flows reach it only with the upgrade whose
@@ -74,7 +78,7 @@ consensus version 1 on all of these lines, so module versions do not tell them
 apart. Confirm from the network's upgrade record that `accounting-authority-v1`
 has been applied, and simulate, before signing either flow.
 
-On the v0.50.15 line that `zerone-1` and `zerone-testnet-1` run today:
+On the v0.50.15 line that `zerone-1` runs today:
 
 - `MsgRegisterAccount` has fields 1-6. A message carrying
   `identityProofSignature` (field 7) is expected to be refused at transaction
