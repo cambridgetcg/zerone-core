@@ -1,6 +1,8 @@
 # Development review handoff
 
 Status: **prepared 23 September 2026; participant review not yet completed.**
+The network has been paused since 18 December 2026, so no review round can open
+until the development page says it runs again.
 This handoff supports one fresh, bounded review on `zerone-dev-1`. The
 [participant guide](SHARED-DEVELOPMENT.md) supplies commands and the
 [development publication](https://zerone.ai/development/) supplies exact pins.

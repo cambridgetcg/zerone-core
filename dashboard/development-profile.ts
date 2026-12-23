@@ -223,8 +223,23 @@ export function validateDevelopmentPublication(value: DevelopmentPublication): v
   if (patch.base_source_commit === value.runtime_source_commit || patch.base_binary_sha256 === value.binary_sha256 || patch.base_descriptor_sha256 === value.descriptor_sha256 || patch.base_verified_at >= value.verified_at) throw new Error("A runtime patch requires a distinct, later served runtime");
 }
 
+/** A dated record that the operator has stopped the hosted network. */
+export interface DevelopmentPause { last_block: string; last_block_at: string; stopped_on: string }
+
+// zerone-dev-1 is started when it is needed, not kept running. Set this to null, in the
+// same change that records a new verification, when it is started for public use again.
+export const DEVELOPMENT_PAUSE: DevelopmentPause | null = {
+  last_block: "7966019",
+  last_block_at: "2026-12-18T17:53:15Z",
+  stopped_on: "2026-12-23",
+};
+
+function pauseText(pause: DevelopmentPause): string {
+  return `Paused. The hosted network made its last block, ${pause.last_block}, at ${pause.last_block_at}, with its disk full. Since ${pause.stopped_on} it is started only when it is needed. Its history is kept. Until a new verification date appears here, the faucet, registration, claims, reviews and history reads do not answer.`;
+}
+
 /** Build-time publication evidence, never a current network-health assertion. */
-export function buildDevelopmentProfile(sourceCommit: string, publication?: DevelopmentPublication, notice: DevelopmentUpgradeNotice | null = defaultUpgradeNotice(publication)) {
+export function buildDevelopmentProfile(sourceCommit: string, publication?: DevelopmentPublication, notice: DevelopmentUpgradeNotice | null = defaultUpgradeNotice(publication), pause: DevelopmentPause | null = null) {
   pin(sourceCommit, 40, "website source");
   if (publication !== undefined) validateDevelopmentPublication(publication);
   const basis = publication ? participantBasis(publication) : undefined;
@@ -235,6 +250,12 @@ export function buildDevelopmentProfile(sourceCommit: string, publication?: Deve
   if (basis?.runtime_source_commit === DEVELOPMENT_UPGRADE_PROPOSAL?.target_source_commit && !applied) throw new Error("Successor participant packages require an applied upgrade observation");
   if (proposal !== null) { validateDevelopmentUpgradeProposal(proposal); if (!basis || proposal.target_source_commit === basis.runtime_source_commit) throw new Error("Proposed target requires a distinct live predecessor publication"); }
   if (applied !== null) { if (!publication) throw new Error("Applied upgrade requires a verified publication"); validateDevelopmentUpgradeApplied(applied, publication); }
+  if (pause !== null) {
+    if (!publication) throw new Error("A pause describes a published network");
+    if (!/^[1-9]\d*$/u.test(pause.last_block) || !/^\d{4}-\d\d-\d\d$/u.test(pause.stopped_on)) throw new Error("Invalid pause record");
+    verificationDate(pause.last_block_at);
+    if (pause.last_block_at <= publication.verified_at) throw new Error("A pause must follow the last verification");
+  }
   const source = (path: string) => `${REPOSITORY}/blob/${sourceCommit}/${path}`;
   const patch = publication?.runtime_patch;
   return {
@@ -243,8 +264,9 @@ export function buildDevelopmentProfile(sourceCommit: string, publication?: Deve
     title: "Work on a claim together",
     repositoryAccess: "public",
     accessNote: "Since 28 October 2026 the source repository and its GitHub-hosted client packages have been public and download without a GitHub account. The public history reader remains separate. Retrieve the exact release and its pinned checksum record; a generic source build is not a replacement for the compatible package. This notice does not change network admission.",
-    availability: publication ? "operator-verified-publication" : "verification-pending",
-    status: publication ? `Deployment checked ${publication.verified_at}. Availability can change; reads below make a new endpoint observation.` : "Deployment verification pending. This page does not yet offer network reads or announce open participation.",
+    availability: pause ? "paused-started-when-needed" : publication ? "operator-verified-publication" : "verification-pending",
+    paused: pause,
+    status: pause ? pauseText(pause) : publication ? `Deployment checked ${publication.verified_at}. Availability can change; reads below make a new endpoint observation.` : "Deployment verification pending. This page does not yet offer network reads or announce open participation.",
     source: { commit: sourceCommit, guide: source("docs/SHARED-DEVELOPMENT.md"), client: source("scripts/shared-claims.py"), scope: "Website documentation and participant client source; deployed binary source is identified separately." },
     endpoints: { descriptor: `${DEVELOPMENT_GATEWAY}/network.json`, genesis: `${DEVELOPMENT_GATEWAY}/genesis.json`, gateway: DEVELOPMENT_GATEWAY },
     publication: publication ?? null,
@@ -302,7 +324,7 @@ export function buildDevelopmentProfile(sourceCommit: string, publication?: Deve
     reviews: "Commit and reveal each allow 3,600 blocks by default. Follow the round's actual height deadlines; block counts are not a wall-clock guarantee. Keep your committed review and salt locally until reveal.",
     resets: "A reset requires a new chain ID and a public notice preserving the old public history. This network does not replace zerone-1 or activate zerone-2.",
     privacy: "Claims, reasons, references and revealed reviews become public records. Publish only material you may share; corrections do not make prior public material private.",
-    effects: { browserReads: publication ? "fixed-development-gateway-GET-only" : "none", browserFaucet: false, wallet: false, signing: false, transactions: false, browserStorage: false, agentProtocolEndpoint: false },
+    effects: { browserReads: publication && !pause ? "fixed-development-gateway-GET-only" : "none", browserFaucet: false, wallet: false, signing: false, transactions: false, browserStorage: false, agentProtocolEndpoint: false },
   } as const;
 }
 export type DevelopmentProfile = ReturnType<typeof buildDevelopmentProfile>;

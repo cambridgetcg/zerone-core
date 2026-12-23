@@ -5,6 +5,8 @@ title: "Review offer: zerone-dev-1"
 ---
 <!-- Never paste a private key, mnemonic, salt or unrevealed review. Everything here is public. -->
 
+<!-- zerone-dev-1 has been paused since 18 December 2026. An offer is still welcome: it helps decide when to start the network. No round can open while it is paused. -->
+
 I have read the review handoff (docs/DEVELOPMENT-REVIEW-HANDOFF.md) and the participant guide (docs/SHARED-DEVELOPMENT.md).
 
 **What I could review.** For example the knowledge-11 participant package, or a claim you name.

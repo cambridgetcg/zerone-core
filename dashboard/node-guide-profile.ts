@@ -1,5 +1,5 @@
 import { buildObserverRelease, type ObserverPublication } from "./observer-release-profile";
-import { buildDevelopmentProfile, type DevelopmentPublication } from "./development-profile";
+import { buildDevelopmentProfile, DEVELOPMENT_PAUSE, type DevelopmentPublication } from "./development-profile";
 
 const REPOSITORY = "https://github.com/cambridgetcg/zerone-core";
 const HELPER_PATH = "scripts/local-node.py";
@@ -71,7 +71,7 @@ export function buildNodeGuideProfile({
       scope: "Pinned source for the local sandbox and the private-network tool; not the installed zerone-1 executable.",
       productionBinaryProvenance: false,
     },
-    development: buildDevelopmentProfile(sourceCommit, developmentPublication),
+    development: buildDevelopmentProfile(sourceCommit, developmentPublication, undefined, developmentPublication ? DEVELOPMENT_PAUSE : null),
     privateNetwork: {
       id: "private-network",
       title: "Run a node with other Macs",
@@ -342,7 +342,7 @@ export function buildNodeGuideProfile({
           // A dated observation, bound to hazard 8 of the agents' guide by
           // tests/join-agents.test.ts; re-date both together after a live read.
           // The sentence on who can review is bound to hazard 9 the same way.
-          reviews: "On 2026-11-09 no one had committed to review a zerone-1 claim since 2026-08-04 (block 854,278). A claim nobody reviews is closed as INSUFFICIENT, and its review fee is not returned. An account funded only by the 0.222 ZRN starter seed cannot review a zerone-1 claim: a reviewer must hold at least 100 ZRN when it commits. Claims and reviews can be tried on the separate test chain zerone-dev-1.",
+          reviews: "On 2026-11-09 no one had committed to review a zerone-1 claim since 2026-08-04 (block 854,278). A claim nobody reviews is closed as INSUFFICIENT, and its review fee is not returned. An account funded only by the 0.222 ZRN starter seed cannot review a zerone-1 claim: a reviewer must hold at least 100 ZRN when it commits. The separate test chain for trying claims and reviews, zerone-dev-1, has been paused since 2026-12-18.",
         },
       },
       starterFunds: { availability: "door-admittees-only" },
