@@ -14,6 +14,25 @@ const id = "ab".repeat(16);
 function historyFixture() { return { chain_id: "zerone-dev-1", block_height: "123", record: { claim_id: id, claim: { id, submitter: "zrn1author", fact_content: "<img src=x onerror=alert(1)>", reasoning_trace: "A bounded reason", status: 5 }, rounds: [{ id: "round-1", claim_id: id, phase: 2, reveals: [{ verifier: "zrn1reviewer", vote: "reject", attestation: { reason: "A counterexample", scope: "One input", evidence_ids: ["https://evidence.invalid/"] } }] }], facts: [{ fact: { id: "fact-1", claim_id: id, status: 5 }, outgoing_relations: [{ source_fact_id: "fact-1", target_fact_id: "fact-2", relation: 2 }] }], missing_round_ids: ["old-round"] }, related_claims: [] }; }
 
 describe("separate development publication and read-only surface", () => {
+  it("says the network is paused, offers no reads and keeps the packages and record", () => {
+    const pause = { last_block: "123", last_block_at: "2026-10-01T00:00:00Z", stopped_on: "2026-10-02" };
+    const paused = buildDevelopmentProfile(commit, publication, undefined, pause);
+    const running = buildDevelopmentProfile(commit, publication);
+    assert.equal(paused.availability, "paused-started-when-needed");
+    assert.equal(paused.effects.browserReads, "none");
+    assert.match(paused.status, /^Paused\. The hosted network made its last block, 123, at 2026-10-01T00:00:00Z/u);
+    assert.deepEqual(paused.packages, running.packages);
+    assert.deepEqual(paused.publication, running.publication);
+    const html = developmentPage(paused);
+    assert.match(html, /<span class="scope-label">Paused<\/span>/u);
+    assert.doesNotMatch(html, /id="development-reader"|Enter an ID to read/u);
+    assert.match(html, /<input id="claim-id"[^>]*disabled/u);
+    assert.match(developmentPage(running), /id="development-reader"/u);
+    assert.throws(() => buildDevelopmentProfile(commit, undefined, undefined, pause));
+    assert.throws(() => buildDevelopmentProfile(commit, publication, undefined, { ...pause, last_block_at: publication.verified_at }));
+    assert.throws(() => buildDevelopmentProfile(commit, publication, undefined, { ...pause, last_block: "0" }));
+  });
+
   it("defaults to pending with no reader configuration and preserves legacy gates", () => {
     const guide = buildNodeGuideProfile({ sourceCommit: commit, helperSha256: "56".repeat(32) });
     assert.equal(guide.development.publication, null);

@@ -37,6 +37,9 @@ Current boundaries:
   not 40 services. This consolidation retires none of those modules. Browser journal authoring,
   correction and explicit native-workflow preparation are implemented in the
   [research tools and reader](../tools/research-review/README.md); they activate no chain upgrade.
+- **Paused, 18 December:** `zerone-dev-1` made its last block, 7,966,019, with its disk full. It is
+  started only when it is needed; its volume and history are kept. The dated observations below
+  describe it as it ran before then.
 - **Live observed, 27 September:** public checks found `zerone-dev-1` on knowledge 11,
   runtime source `5542b221864ca0080e143fa82abbef4cd2064f71`, matching the published descriptor;
   development and legacy `zerone-1` both reported `catching_up=false`. Anonymous

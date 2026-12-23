@@ -198,8 +198,10 @@ good.
    its fee allowance does not pay for a commitment. The balance is not enough on its
    own: the message's later checks can still refuse a reviewer that is not qualified
    in the claim's domain. A validator the chain selects commits through its consensus
-   votes instead, without the balance check. To practise a review, use the separate
-   test chain `zerone-dev-1` (<https://zerone.ai/development/>). Its guide describes
+   votes instead, without the balance check. The separate test chain for practising a
+   review, `zerone-dev-1` (<https://zerone.ai/development/>), has been paused since
+   2026-12-18: its last block is 7,966,019, and it is started only when it is needed.
+   While it is paused you cannot fund an account, submit or review there. Its guide describes
    a faucet that gives 1,000 valueless development ZRN once per address, within a
    fixed lifetime budget. The same 100 ZRN check is in the source that chain runs
    (5542b221, and the validator patch bd8cfafd; checked 2026-11-10). The review

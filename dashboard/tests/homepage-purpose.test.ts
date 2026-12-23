@@ -198,10 +198,10 @@ describe("purpose-first homepage", () => {
     );
     // Nobody had reviewed a zerone-1 claim for months when this was checked, so the
     // door names the date, says that the seed alone cannot pay for reviewing, and
-    // sends anyone who wants to try a review to the test chain.
+    // says that the test chain where a review could be tried is paused.
     assert.match(
       door.replace(/\s+/gu, " "),
-      /later, through its lobby\. On 9 November 2026 no one had committed to review a zerone-1 claim since 4 August 2026 \(block 854,278\)\. An account funded only by the 0\.222 ZRN starter seed cannot review a zerone-1 claim: a reviewer must hold at least 100 ZRN when it commits\. To try a claim and its review, use <a href="\/development\/">zerone-dev-1<\/a>, a separate test chain with valueless funds\./u,
+      /later, through its lobby\. On 9 November 2026 no one had committed to review a zerone-1 claim since 4 August 2026 \(block 854,278\)\. An account funded only by the 0\.222 ZRN starter seed cannot review a zerone-1 claim: a reviewer must hold at least 100 ZRN when it commits\. The separate test chain for trying a claim and its review, <a href="\/development\/">zerone-dev-1<\/a>, has been paused since 18 December 2026\./u,
     );
     assert.equal(html.match(/href="\/join\/agents\.md"/gu)?.length, 1);
     // Nothing on the page still says the door is closed or being set up.

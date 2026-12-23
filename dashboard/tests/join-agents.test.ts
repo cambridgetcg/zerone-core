@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
+import { DEVELOPMENT_PAUSE } from "../development-profile";
 import { isDiscoveryShaped } from "../functions/_middleware";
 import { nodeGuidePage } from "../node-guide-page";
 import { buildNodeGuideProfile } from "../node-guide-profile";
@@ -229,7 +230,9 @@ describe("the agents' join guide at /join/agents.md", () => {
     assert.match(prose, new RegExp(`\`MsgSubmitCommitment\` refuses an account whose balance is below ${minimumUzrn} uzrn`, "u"));
     // It points to where a review can be practised, and promises nothing there.
     const nine = prose.slice(prose.indexOf("9. **Reviewing and other roles.**"), prose.indexOf("10. **"));
-    assert.match(nine, /use the separate test chain `zerone-dev-1` \(<https:\/\/zerone\.ai\/development\/>\)/u);
+    assert.match(nine, /The separate test chain for practising a review, `zerone-dev-1` \(<https:\/\/zerone\.ai\/development\/>\), has been paused since 2026-12-18/u);
+    // The pause is one record: this guide repeats the last block the development page names.
+    assert.ok(DEVELOPMENT_PAUSE && nine.includes(`its last block is ${Number(DEVELOPMENT_PAUSE.last_block).toLocaleString("en-US")}, and it is started only when it is needed`));
     assert.match(nine, /`docs\/DEVELOPMENT-REVIEW-HANDOFF\.md` in the source repository/u);
     assert.ok(existsSync(new URL("../../docs/DEVELOPMENT-REVIEW-HANDOFF.md", import.meta.url)), "the review handoff hazard 9 names must exist");
     // The handoff's own status line still says what hazard 9 repeats from it.

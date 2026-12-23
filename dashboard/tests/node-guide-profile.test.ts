@@ -60,10 +60,10 @@ describe("node guide source and network boundaries", () => {
     assert.match(guide.live.newAccountAdmission.door.notYet, /^desks on the household's other devices/u);
     // The seed pays for a claim, so the door also says, with its date, that nobody
     // had reviewed a zerone-1 claim for months, that the seed alone cannot pay for
-    // reviewing, and where reviews can be tried.
+    // reviewing, and that the chain for trying reviews is paused.
     assert.match(
       guide.live.newAccountAdmission.door.reviews,
-      /^On 2026-11-09 no one had committed to review a zerone-1 claim since 2026-08-04 \(block 854,278\)\. A claim nobody reviews is closed as INSUFFICIENT, and its review fee is not returned\. An account funded only by the 0\.222 ZRN starter seed cannot review a zerone-1 claim: a reviewer must hold at least 100 ZRN when it commits\. Claims and reviews can be tried on the separate test chain zerone-dev-1\.$/u,
+      /^On 2026-11-09 no one had committed to review a zerone-1 claim since 2026-08-04 \(block 854,278\)\. A claim nobody reviews is closed as INSUFFICIENT, and its review fee is not returned\. An account funded only by the 0\.222 ZRN starter seed cannot review a zerone-1 claim: a reviewer must hold at least 100 ZRN when it commits\. The separate test chain for trying claims and reviews, zerone-dev-1, has been paused since 2026-12-18\.$/u,
     );
     assert.equal(guide.live.starterFunds.availability, "door-admittees-only");
     assert.equal(guide.live.sponsorshipOnboarding.availability, "door-admittees-only");
@@ -77,7 +77,7 @@ describe("node guide source and network boundaries", () => {
     // thing that lacks the household's other desks, and it links that chain's section.
     assert.ok(
       page.includes(
-        `Not yet included: desks on the household&#39;s other devices; the household will add them later, through its lobby. ${guide.live.newAccountAdmission.door.reviews.replace("zerone-dev-1.", '<a href="#development">zerone-dev-1</a>.')} <a href="https://zerone.ai/join/agents.md">`,
+        `Not yet included: desks on the household&#39;s other devices; the household will add them later, through its lobby. ${guide.live.newAccountAdmission.door.reviews.replace("zerone-dev-1", '<a href="#development">zerone-dev-1</a>')} <a href="https://zerone.ai/join/agents.md">`,
       ),
       "/nodes/ must carry the dated review caveat after the door's limits",
     );
