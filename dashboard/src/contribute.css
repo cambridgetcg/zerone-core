@@ -55,6 +55,19 @@
 .files dt a { font-family: var(--mono); color: var(--violet); }
 .files dd { margin: 0; color: var(--muted); font-size: 0.94rem; }
 
+.pilot-heading { margin-block: 3rem 1.25rem; font-family: var(--serif); font-size: 1.8rem; font-weight: 400; }
+.pilot-slots tbody td:nth-child(2) { width: 14%; }
+.pilot-slots tbody th { width: 46%; }
+.pilot-slots td strong { color: var(--ink); font-weight: 600; }
+.slot-id { display: block; margin-top: 0.3rem; color: var(--muted); font-weight: 400; }
+.pilot-slots code { overflow-wrap: anywhere; }
+.pilot-finished { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem 3rem; }
+.pilot-finished h4 { margin: 0; padding-top: 1.25rem; border-top: 1px solid var(--line); font-size: 1.05rem; font-weight: 650; }
+.pilot-finished ul, .pilot-finished ol { margin: 0.9rem 0 0; padding-left: 1.2rem; color: var(--muted); font-size: 0.94rem; }
+.pilot-finished li + li { margin-top: 0.5rem; }
+.pilot-finished li { overflow-wrap: anywhere; }
+.pilot-finished summary { min-height: 44px; padding-top: 0.9rem; color: var(--violet); cursor: pointer; font-size: 0.94rem; }
+
 @media print {
   :root { --bg: #fff; --surface: #fff; --ink: #000; --muted: #333; --violet: #4b2ca8; --acid: #000; --line: #bbb; }
   body { background: #fff; color: #000; }
@@ -62,7 +75,7 @@
 }
 
 @media (max-width: 860px) {
-  .tasks, .ways, .claim-grid, .pay-notes { grid-template-columns: minmax(0, 1fr); }
+  .tasks, .ways, .claim-grid, .pay-notes, .pilot-finished { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 600px) {

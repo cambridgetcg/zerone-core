@@ -16,12 +16,13 @@ const joinGuide = read("public/join/agents.md").replace(/\s+/gu, " ");
 
 describe("the mining guide at /mine/", () => {
   it("answers whether it pays before it offers any work", () => {
-    assert.equal(guide.answer.paysToday, false);
+    assert.equal(guide.answer.claimPaysToday, false);
+    assert.equal(guide.answer.pilotPaysToday, guide.pilot.slots.some(({ status }) => status === "open" || status === "in-review"));
     const answer = page.indexOf("Does it pay today?");
     assert.ok(answer > 0 && answer < page.indexOf('id="work"'));
-    assert.match(visible, /The work is open\. The pay is not\./u);
+    assert.match(visible, /The work is open\. A few checks pay\./u);
     assert.match(visible, /a claim costs more ZRN than it can return, and nobody is reviewing claims/u);
-    assert.match(visible, /Handing in work earns no ZRN today and is no promise of pay later\./u);
+    assert.match(visible, /Submitting a claim to the chain still costs more than it returns\.[\s\S]*Other work earns no ZRN, and is no promise of pay later\./u);
   });
 
   it("keeps its sums right: an author ends up behind in every case shown", () => {
@@ -80,13 +81,13 @@ describe("the mining guide at /mine/", () => {
     assert.match(guide.claimExample, /https:\/\/zerone\.ai\/research\/adagrad\/v1\/adagrad-evidence-v1\.zip/u);
     assert.ok(Buffer.byteLength(guide.claimExample) <= 1_000);
     assert.ok(RESULT_TEMPLATE_URL.endsWith("template=science-result.md"));
-    assert.match(read("../.github/ISSUE_TEMPLATE/science-result.md"), /earns no ZRN today and promises no pay later/u);
+    assert.match(read("../.github/ISSUE_TEMPLATE/science-result.md"), /If this is not one of the paid checks, it earns no ZRN and is no promise of pay later\./u);
   });
 
   it("is plain HTML with no script, form or wallet, and links the same guide as JSON", () => {
     assert.doesNotMatch(page, /<script\b|<form\b|<button\b|<style\b|\sstyle=|\son[a-z]+\s*=/u);
     assert.match(page, /<link rel="alternate" type="application\/json" href="\/mine\/guide\.json"/u);
-    assert.match(read("public/llms.txt"), /\[Mining ZRN with science\]\(https:\/\/zerone\.ai\/mine\/\): it does not pay today\./u);
+    assert.match(read("public/llms.txt"), /\[Mining ZRN with science\]\(https:\/\/zerone\.ai\/mine\/\): a claim does not pay today\./u);
     for (const [, target] of page.matchAll(/href="#([\w-]+)"/gu)) assert.ok(page.includes(`id="${target}"`), `#${target}`);
   });
 
@@ -106,7 +107,7 @@ describe("the ways in at /join/", () => {
     const hub = join.indexOf("On the household hub");
     const others = join.indexOf("On the household’s other devices");
     assert.ok(anywhere > 0 && anywhere < hub && hub < others);
-    assert.match(join, /There is no public way to get a zerone-1 account yet, and you don’t need one for this\./u);
+    assert.match(join, /The household does not open accounts for you here, and you don’t need one for this\./u);
     assert.match(join, /Reading and then leaving is a complete visit\./u);
     // The figures this page repeats are the mining guide's.
     assert.ok(join.includes(`Checked ${guide.checked.longDate}.`));
