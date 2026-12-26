@@ -3,3 +3,6 @@
 # with or without its slash, goes to the evidence page; every file inside is served as before.
 /research/adagrad/v1/ /research/adagrad/ 302
 /research/adagrad/v1 /research/adagrad/ 302
+# Pages on thekingdom.dev still link to a participation guide at this address; it no longer exists.
+/guide /understand/ 302
+/guide/ /understand/ 302
