@@ -178,6 +178,9 @@ describe("purpose-first homepage", () => {
     assert.doesNotMatch(main, /^import[^;]*from "\.\/(?:authority-geometry|knowledge-geometry|frontier-participation)";/mu);
     assert.match(main, /details\.addEventListener\("toggle"/u);
     assert.match(main, /window\.addEventListener\("hashchange", \(\) => void openCloserForHash\(\)\)/u);
+    // One try per page: Vite never fetches a failed stylesheet again, so a retry would draw the view unstyled.
+    assert.match(main, /ready = initialise\(\)\.then\(\(\) => true, \(\) => false\);\s+closerReady\.set\(view, ready\);/u);
+    assert.doesNotMatch(main, /closerReady\.delete/u);
   });
 
   it("shows two ways in after the purpose, and says there what pays and what does not", () => {

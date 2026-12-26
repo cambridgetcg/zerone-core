@@ -21,7 +21,10 @@ hash, so a first visit fetches none of their code, styles or artifacts: each
 loads its module and its own stylesheet (`src/authority-geometry.css`,
 `src/knowledge-geometry.css`, `src/frontier-participation.css`) with a dynamic
 `import()` at that moment. The folds' placeholder, loading and error styles
-stay in `styles.css`. `#authority`,
+stay in `styles.css`. Each is tried once per page: if its code or stylesheet
+cannot be downloaded the fold keeps its placeholder and every opening says to
+reload, because Vite's preload helper never fetches a failed stylesheet again
+and a second try would draw the view unstyled. `#authority`,
 `#understanding`, `#liquidity` and `#participate` open their fold on load and
 on `hashchange`. Visible homepage links go only to places a visitor can open;
 `tests/homepage-purpose.test.ts` holds that order and these boundaries.

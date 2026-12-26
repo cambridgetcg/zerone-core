@@ -1360,21 +1360,22 @@ const closerViews: Record<string, () => Promise<void>> = {
     withStyles(import("./frontier-participation"), import("./frontier-participation.css"))
       .then((view) => view.initialiseFrontierParticipation(frontierParticipationRoot)),
 };
-const closerReady = new Map<string, Promise<void>>();
+const closerReady = new Map<string, Promise<boolean>>();
 const loadCloserView = (view: string): Promise<void> => {
   const initialise = closerViews[view];
   if (!initialise) return Promise.resolve();
   let ready = closerReady.get(view);
   if (!ready) {
-    // If its code or styles could not be downloaded, the fold keeps its
-    // placeholder and says so; a later opening may try again.
-    ready = initialise().catch(() => {
-      closerReady.delete(view);
-      showToast("This view could not load. Reload the page to try again.", "error");
-    });
+    // One try per page. Vite's preload helper marks a stylesheet as loaded before
+    // its download ends and never fetches it again, so a second try after a failed
+    // download would draw the view without its styles. If its code or styles could
+    // not be downloaded, the fold keeps its placeholder and each opening says so.
+    ready = initialise().then(() => true, () => false);
     closerReady.set(view, ready);
   }
-  return ready;
+  return ready.then((loaded) => {
+    if (!loaded) showToast("This view could not load. Reload the page to try again.", "error");
+  });
 };
 const openCloserForHash = (): Promise<void> => {
   const view = window.location.hash.slice(1);
