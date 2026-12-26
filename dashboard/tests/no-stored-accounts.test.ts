@@ -23,7 +23,7 @@ describe("what the site stores", () => {
       const source = read(file);
       assert.doesNotMatch(source, /\benv\b|D1Database|KVNamespace|R2Bucket|DurableObject|set-cookie/iu, file);
       // Edge code may reach outside functions/ only for the profile checked above.
-      for (const [, target] of source.matchAll(/(?:from|import)\s*\(?\s*["']((?:\.\.\/)+[^"']+)["']/gu)) {
+      for (const [, target = ""] of source.matchAll(/(?:from|import)\s*\(?\s*["']((?:\.\.\/)+[^"']+)["']/gu)) {
         const resolved = join(file, "..", target);
         assert.ok(resolved.startsWith("functions/") || resolved === "network-profile", `${file} imports ${target}`);
       }
