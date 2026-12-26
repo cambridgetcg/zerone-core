@@ -29,9 +29,6 @@
     "check:literature": "python3 -I -B public/research/adagrad/v1/reproduce.py --manifest-sha256 2314721c1aa7b93bd6e34b47fbe8ca66db76cc7035b01e2de5100336107304d3 --verify-only"
   },
   "dependencies": {
-    "@cosmjs/amino": "0.39.0",
-    "@cosmjs/crypto": "0.39.0",
-    "@cosmjs/encoding": "0.39.0",
     "@cosmjs/proto-signing": "0.39.0",
     "@cosmjs/stargate": "0.39.0",
     "@zerone-chain/sdk": "file:../sdk/typescript",
@@ -39,7 +36,6 @@
   },
   "devDependencies": {
     "@types/node": "26.1.2",
-    "miniflare": "4.20260722.1",
     "tsx": "4.23.1",
     "typescript": "7.0.2",
     "vite": "8.1.7",

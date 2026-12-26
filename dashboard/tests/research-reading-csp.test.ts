@@ -16,7 +16,7 @@ const hash = (value: string) => `'sha256-${createHash("sha256").update(value, "u
 describe("Frozen research reading-copy CSP", () => {
   it("preserves the global app policy and confines header replacement to six exact document routes", () => {
     const global = headers.split("\n\n")[0]!;
-    assert.ok(global.includes("  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-FdszTUgRXyXO9dcmwGS4VdY8An7lQXTPUIS+Sfar9Cc='; style-src 'self' 'sha256-fpcmZX/xppFTzqMnGjIVcv/CIhI79REG6tv04UkzKjc='; img-src 'self' data:; connect-src 'self' https://zerone-dev-1.fly.dev; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"));
+    assert.ok(global.includes("  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'sha256-fpcmZX/xppFTzqMnGjIVcv/CIhI79REG6tv04UkzKjc='; img-src 'self' data:; connect-src 'self' https://zerone-dev-1.fly.dev; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"));
     assert.ok(!global.includes("unsafe-hashes") && !headers.includes("unsafe-inline"));
     const replacements = headers.split("\n\n").filter(rule => rule.includes("! Content-Security-Policy"));
     assert.equal(replacements.length, 6);

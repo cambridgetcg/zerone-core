@@ -58,9 +58,9 @@ describe("release-bound network profile", () => {
     assert.match(html, /id="validator-value">Unknown</);
     assert.match(html, /id="observer-refresh" disabled/);
   });
-  it("blocks alternate legacy API and Pi routes before dispatch for every observer profile", async () => {
+  it("blocks alternate legacy API routes before dispatch for every observer profile", async () => {
     for (const profile of [syntheticProfile(), syntheticProfile("beta-active"), syntheticProfile("beta-archive"), parseNetworkProfile({})]) {
-      for (const path of ["knowledge", "knowledge%2Fprivate", "%6bnowledge", "pi/session", "pi/bind", "unknown"]) {
+      for (const path of ["knowledge", "knowledge%2Fprivate", "%6bnowledge", "unknown"]) {
         let nextCalls = 0;
         const response = await apiMiddleware({ request: new Request(`https://dashboard.invalid/api/${path}`, { method: "POST" }), waitUntil() {}, async next() { nextCalls += 1; return Response.json({}); } }, profile);
         assert.equal(response.status, 403); assert.equal(nextCalls, 0);

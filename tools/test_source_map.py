@@ -571,7 +571,7 @@ class SourceMapTests(unittest.TestCase):
             ".readme-hash": "integrity-pin", ".specs-and-plans-hashes": "integrity-pin",
             "LICENSE": "license", "sdk/typescript/LICENSE": "license",
             "docs/examples/NOTICE": "license", "docs/.gitkeep": "placeholder",
-            "dashboard/migrations/0001_pi_identity.sql": "migration",
+            "dashboard/migrations/0001_example.sql": "migration",
             "dashboard/public/_headers": "config", "dashboard/public/llms.txt": "doc",
             "dashboard/public/evidence.zip": "archive",
             "deploy/query-gateway/default.conf.template": "config",

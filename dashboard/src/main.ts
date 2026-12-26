@@ -103,7 +103,6 @@ const knowledgeGeometryRoot = byId<HTMLElement>("knowledge-geometry-root");
 const frontierParticipationRoot = byId<HTMLElement>(
   "frontier-participation-root",
 );
-const piPilotSection = byId<HTMLElement>("contribute");
 const keeperHeading = byId<HTMLHeadingElement>("block-keeper-title");
 const keepBlockButton = byId<HTMLButtonElement>("keep-block");
 const checkKeptButton = byId<HTMLButtonElement>("check-kept");
@@ -136,12 +135,6 @@ let keptCheckRunning = false;
 
 const loadWallet = () => import("./wallet");
 const BANK_SEND_FEE_UZRN = 200_000n;
-const PI_PILOT_ENABLED =
-  import.meta.env.VITE_PI_PILOT_ENABLED === "true";
-const PI_WALLET_PROOF_ENABLED =
-  import.meta.env.VITE_PI_WALLET_PROOF_ENABLED === "true";
-const PI_CONSTRUCTIVE_COMPASS_ENABLED =
-  import.meta.env.VITE_PI_CONSTRUCTIVE_COMPASS_ENABLED === "true";
 
 function formatHeight(height: number): string {
   return new Intl.NumberFormat("en-GB").format(height);
@@ -1216,53 +1209,6 @@ function initialiseReveal(): void {
   items.forEach((item) => observer.observe(item));
 }
 
-async function initialisePiPilotIfEnabled(): Promise<void> {
-  if (!PI_PILOT_ENABLED) return;
-  try {
-    // Public exploration stays optional and its selection stays in this page.
-    // Neither the tree code nor its data loads on the default homepage.
-    const constructiveTreeReady = PI_CONSTRUCTIVE_COMPASS_ENABLED
-      ? import("./constructive-tree").then(({ initialiseConstructiveTree }) => {
-          const constructiveTreeRoot = document.createElement("div");
-          constructiveTreeRoot.id = "pi-constructive-tree-root";
-          constructiveTreeRoot.className = "ci-tree-root";
-          constructiveTreeRoot.setAttribute("aria-label", "Optional public skill explorer");
-          piPilotSection.append(constructiveTreeRoot);
-          return initialiseConstructiveTree(constructiveTreeRoot);
-        })
-      : Promise.resolve(null);
-    const { initialisePiPilot } = await import("./pi-ui");
-    await initialisePiPilot({
-      walletProofEnabled: PI_WALLET_PROOF_ENABLED,
-      constructiveCompass: PI_CONSTRUCTIVE_COMPASS_ENABLED
-        ? constructiveTreeReady.then((constructiveTree) =>
-            constructiveTree
-              ? {
-                  resolveCapability: (id: string) =>
-                    constructiveTree.resolveCapability(id),
-                  openCapability: (id: string) =>
-                    constructiveTree.openCapability(id),
-                }
-              : null,
-          )
-        : null,
-      getWallet: () => connectedWallet,
-      connectWallet: async () => {
-        await handleWalletConnect();
-        return connectedWallet;
-      },
-      signWalletProof: async (wallet, message) =>
-        (await loadWallet()).signWalletControlProof(wallet, message),
-      notify: showToast,
-    });
-  } catch {
-    showToast(
-      "The optional Pi pilot is unavailable. The dashboard and Keplr remain available.",
-      "error",
-    );
-  }
-}
-
 document.querySelectorAll<HTMLButtonElement>(".wallet-connect").forEach((button) => {
   button.addEventListener("click", () => void handleWalletConnect());
   button.disabled = false;
@@ -1402,7 +1348,6 @@ document.addEventListener("click", (event) => {
 
 initialiseReveal();
 const initialCloserReady = openCloserForHash();
-const piPilotReady = initialisePiPilotIfEnabled();
 const initialNetworkReady = refreshNetwork(false);
 let initialHashInputsSettled = false;
 let initialHashAligned = false;
@@ -1414,12 +1359,6 @@ const alignInitialHash = (): void => {
     document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ block: "start", behavior: "instant" });
   });
 };
-const alignPiHash = (): void => {
-  if (window.location.hash !== "#contribute" || piPilotSection.hidden) return;
-  window.requestAnimationFrame(() => {
-    piPilotSection.scrollIntoView({ block: "start", behavior: "instant" });
-  });
-};
 void Promise.allSettled([
   initialCloserReady,
   initialNetworkReady,
@@ -1427,7 +1366,6 @@ void Promise.allSettled([
   initialHashInputsSettled = true;
   alignInitialHash();
 });
-void piPilotReady.then(alignPiHash);
 window.setInterval(() => {
   if (!document.hidden) void refreshNetwork(false);
 }, 20_000);

@@ -21,7 +21,7 @@ import sys
 WEBSITE_FILES = {
     "dashboard/" + name for name in (
         "README.md", "index.html", "nodes/index.html", "understand/index.html",
-        "research/index.html", "pi/callback/index.html", "package.json",
+        "research/index.html", "package.json",
         "package-lock.json", "tsconfig.json", "tsconfig.functions.json",
         "vite.config.ts", "network-profile.ts", "node-guide-build.ts",
         "node-guide-page.ts", "node-guide-profile.ts", "observer-page.ts",

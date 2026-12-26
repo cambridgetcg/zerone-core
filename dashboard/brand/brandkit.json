@@ -89,7 +89,7 @@
   "media": [],
   "notes": [
     "tests/brand-kit.sync.test.ts runs in CI through npm test (tsx --test tests/*.test.ts in dashboard/package.json), which npm run check calls inside npm run build, in the job \"TypeScript SDK and dashboard\" of /.github/workflows/ci.yml (one of the 13 checks main's ruleset requires). Neither file names the test: the glob picks it up.",
-    "site.html lists the four static HTML heads and the four TypeScript modules that write page heads; observer-page.ts serves only non-legacy profiles and /pi/callback/ keeps img-src 'none', so neither carries the icon block.",
+    "site.html lists the four static HTML heads and the four TypeScript modules that write page heads; observer-page.ts serves only non-legacy profiles, so it does not carry the icon block.",
     "Every page keeps the site's own theme-color #09090c, the kit's #09090C in lower case.",
     "kit.json records fonts by family and style: Inter SemiBold and JetBrains Mono are bundled with vectorcraft-cli 0.17.0, and Inter Light came from the copy installed on the Studio, so build.fonts names the Studio's Inter-Light.otf (an inference)."
   ]
