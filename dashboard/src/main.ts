@@ -35,9 +35,6 @@ import {
   FEEGRANT_SPONSORSHIP_ENABLED,
   HARD_CAP_ZRN,
 } from "./config";
-import { initialiseAuthorityGeometry } from "./authority-geometry";
-import { initialiseFrontierParticipation } from "./frontier-participation";
-import { initialiseKnowledgeGeometry } from "./knowledge-geometry";
 import type { FeeGrantAllowance } from "./feegrant";
 import {
   assessNetworkReadiness,
@@ -1347,24 +1344,38 @@ window.addEventListener("keplr_keystorechange", () => {
   void handleWalletConnect();
 });
 
-// The deeper views stay folded, and fetch nothing, until a visitor opens one
-// or arrives with its fragment. Each initialises once, after it is visible,
-// so its layout reads real sizes.
+// The deeper views stay folded, and fetch nothing, not even their own code and
+// styles, until a visitor opens one or arrives with its fragment. Each
+// initialises once, after it is visible, so its layout reads real sizes.
+const withStyles = <T>(view: Promise<T>, styles: Promise<unknown>): Promise<T> =>
+  Promise.all([view, styles]).then(([loaded]) => loaded);
 const closerViews: Record<string, () => Promise<void>> = {
-  authority: () => initialiseAuthorityGeometry(authorityGeometryRoot),
-  understanding: () => initialiseKnowledgeGeometry(knowledgeGeometryRoot),
-  participate: () => initialiseFrontierParticipation(frontierParticipationRoot),
+  authority: () =>
+    withStyles(import("./authority-geometry"), import("./authority-geometry.css"))
+      .then((view) => view.initialiseAuthorityGeometry(authorityGeometryRoot)),
+  understanding: () =>
+    withStyles(import("./knowledge-geometry"), import("./knowledge-geometry.css"))
+      .then((view) => view.initialiseKnowledgeGeometry(knowledgeGeometryRoot)),
+  participate: () =>
+    withStyles(import("./frontier-participation"), import("./frontier-participation.css"))
+      .then((view) => view.initialiseFrontierParticipation(frontierParticipationRoot)),
 };
-const closerReady = new Map<string, Promise<void>>();
+const closerReady = new Map<string, Promise<boolean>>();
 const loadCloserView = (view: string): Promise<void> => {
   const initialise = closerViews[view];
   if (!initialise) return Promise.resolve();
   let ready = closerReady.get(view);
   if (!ready) {
-    ready = initialise();
+    // One try per page. Vite's preload helper marks a stylesheet as loaded before
+    // its download ends and never fetches it again, so a second try after a failed
+    // download would draw the view without its styles. If its code or styles could
+    // not be downloaded, the fold keeps its placeholder and each opening says so.
+    ready = initialise().then(() => true, () => false);
     closerReady.set(view, ready);
   }
-  return ready;
+  return ready.then((loaded) => {
+    if (!loaded) showToast("This view could not load. Reload the page to try again.", "error");
+  });
 };
 const openCloserForHash = (): Promise<void> => {
   const view = window.location.hash.slice(1);

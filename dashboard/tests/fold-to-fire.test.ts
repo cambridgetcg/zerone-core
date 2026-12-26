@@ -210,7 +210,7 @@ describe("Fold-to-Fire public presentation", () => {
     assert.match(runtimeSource, /#fold-to-fire[\s\S]*scrollIntoView/);
     assert.match(mainSource, /initialiseFoldToFire\(foldToFireRoot\)/);
     assert.match(mainSource, /void initialViews\.then\(alignResearchHash\)/);
-    assert.match(htmlSource, /<noscript>[\s\S]*59\/32[\s\S]*23,504[\s\S]*Zero effects/);
+    assert.match(htmlSource, /<noscript>[\s\S]*59\/32[\s\S]*23,504[\s\S]*says nothing about any real protein/);
     assert.match(htmlSource, /rapid-equilibrium, unit-occupancy toy assumption/);
   });
 });

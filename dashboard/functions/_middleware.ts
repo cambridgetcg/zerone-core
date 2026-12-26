@@ -9,7 +9,7 @@ interface DoorContext {
   next(): Promise<Response>;
 }
 
-const DISCOVERY_SHAPE = /^\/\.well-known(?:\/|$)|\.(?:txt|json|xml)$/i;
+const DISCOVERY_SHAPE = /^\/\.well-known(?:\/|$)|\.(?:txt|json|xml|md)$/i;
 
 export function isDiscoveryShaped(pathname: string): boolean {
   return DISCOVERY_SHAPE.test(pathname);

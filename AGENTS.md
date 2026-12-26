@@ -21,11 +21,23 @@ _Notes for AI agents landing in this repository._
   force-pushes and deletion are refused. The ruleset dates from 1 August 2026, but GitHub Free gives a
   private repository no branch protection, so it did not apply while the repository was private (from
   about 25 September). It requires no approving review or resolved threads, and its bypass list is not
-  publicly visible, so the rest of this rule holds only because every agent follows it. `CLAUDE.md`
-  carries the same rule.
+  publicly visible, so the rest of this rule holds only because every agent follows it.
 - Do not quote the owner's words from a private conversation in a commit message, a pull request, an
   issue or a file. This repository is public, and a commit message cannot be taken back. Cite the date
   and say what was decided in your own words. Quote only words the owner has already published.
 - If your host has the agenttool-collab coordination board, start your session at the checkout or linked
   worktree you actually edit (not your home directory), claim the paths before editing, and release them
   when you finish.
+- Say plainly that an agent wrote a commit, pull request or document: "Written by an agent." Name no vendor,
+  product or model as the author, and add no co-author trailer for one. Facts about the outside world, such as
+  which system solved a problem, may name it.
+- Write clear, descriptive commit messages, and commit at each logical checkpoint.
+
+## Proto-Go Consistency Rule
+When adding new fields to any module's Params, state types, or query messages:
+1. Add the field to the `.proto` file FIRST
+2. Run `make proto-gen`
+3. Reference the generated type in your Go code
+4. NEVER add fields directly to `*.pb.go` — they will be overwritten
+5. NEVER create `query_ext.go` for new query RPCs — add them to `query.proto`
+6. Run `make proto-check` before committing proto-related changes

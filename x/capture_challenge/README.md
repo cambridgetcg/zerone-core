@@ -35,7 +35,7 @@ The repair does not silently alter history before its activation boundary.
 With the marker on, a rejected challenger's stake goes only to
 `development_fund`. It does not also increase `DomainBountyPool.Balance`. This
 preserves the routing specified in
-[R16-3](../../prompts/R16/R16-3-module-revenue-splits.md#8-xcapture_challenge--challenge-resolution),
+[R16-3](https://github.com/cambridgetcg/zerone-core/blob/2ac64a394df7a885d080d742897e3fccd182c2e1/prompts/R16/R16-3-module-revenue-splits.md#8-xcapture_challenge--challenge-resolution),
 including PARTIAL's forfeited half. UPHELD and PARTIAL rewards still trust and
 consume the stored domain pool; enabling the marker does not validate its backing.
 

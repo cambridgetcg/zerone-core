@@ -19,7 +19,7 @@ function request(path: string, next: () => Promise<Response>, method = "GET"): P
 
 describe("Quiet Doors: missing discovery doors answer 404", () => {
   it("knows which paths are discovery-shaped", () => {
-    for (const path of ["/robots.txt", "/llms-full.txt", "/sitemap.xml", "/.well-known", "/.well-known/mcp.json", "/nodes/zz.json"]) {
+    for (const path of ["/robots.txt", "/llms-full.txt", "/sitemap.xml", "/.well-known", "/.well-known/mcp.json", "/nodes/zz.json", "/AGENTS.md", "/skill.md"]) {
       assert.equal(isDiscoveryShaped(path), true, path);
     }
     for (const path of ["/", "/guide", "/nodes/", "/compositions/", "/assets/index-abc.js"]) {
@@ -28,7 +28,7 @@ describe("Quiet Doors: missing discovery doors answer 404", () => {
   });
 
   // /sitemap.xml is a real file now; /sitemap_index.xml is a probe this site does not publish.
-  for (const path of ["/llms-full.txt", "/humans.txt", "/sitemap_index.xml", "/.well-known/mcp.json", "/.well-known/agent-card.json", "/.well-known/ai-plugin.json"]) {
+  for (const path of ["/llms-full.txt", "/humans.txt", "/sitemap_index.xml", "/.well-known/mcp.json", "/.well-known/agent-card.json", "/.well-known/ai-plugin.json", "/AGENTS.md", "/SKILL.md", "/index.md"]) {
     it(`answers 404 instead of the app shell at ${path}`, async () => {
       const response = await request(path, async () => shell());
       assert.equal(response.status, 404);
@@ -48,6 +48,8 @@ describe("Quiet Doors: missing discovery doors answer 404", () => {
     assert.equal(await request("/llms.txt", async () => text), text);
     const json = new Response("{}", { status: 200, headers: { "Content-Type": "application/json; charset=utf-8" } });
     assert.equal(await request("/nodes/guide.json", async () => json), json);
+    const markdown = new Response("# Report\n", { status: 200, headers: { "Content-Type": "text/markdown; charset=utf-8" } });
+    assert.equal(await request("/research/adagrad/v1/report.md", async () => markdown), markdown);
   });
 
   it("leaves app routes, /api/ and write methods alone", async () => {
@@ -71,8 +73,8 @@ describe("Quiet Doors: robots.txt and the route rule", () => {
   it("runs Functions only for /api and discovery-shaped paths", () => {
     const routes = JSON.parse(readFileSync(new URL("../public/_routes.json", import.meta.url), "utf8"));
     assert.equal(routes.version, 1);
-    assert.deepEqual(routes.include, ["/api/*", "/.well-known/*", "/*.txt", "/*.json", "/*.xml"]);
-    assert.deepEqual(routes.exclude, ["/assets/*", "/llms.txt", "/robots.txt"]);
+    assert.deepEqual(routes.include, ["/api/*", "/.well-known/*", "/*.txt", "/*.json", "/*.xml", "/*.md"]);
+    assert.deepEqual(routes.exclude, ["/assets/*", "/llms.txt", "/robots.txt", "/join/agents.md", "/research/*.md"]);
     assert.ok(routes.include.length + routes.exclude.length <= 100);
   });
 });

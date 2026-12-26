@@ -72,6 +72,39 @@ class ScopeTests(unittest.TestCase):
             with self.subTest(event=event):
                 self.assertEqual(self.classified(head, event), EVERYTHING)
 
+    def test_page_builders_and_their_pages_are_website_only(self):
+        for path in (
+            "dashboard/join/index.html", "dashboard/mine/index.html", "dashboard/mine-guide.ts",
+            "dashboard/science-pilot.ts", "dashboard/understand-guide.ts", "dashboard/node-guide-page.ts",
+            "dashboard/development-page.ts", "dashboard/compositions.ts", "dashboard/research-review-page.ts",
+            "dashboard/src/contribute.css", "dashboard/src/research.css", "dashboard/tests/mine-guide.test.ts",
+        ):
+            with self.subTest(path=path):
+                self.git("reset", "--hard", self.base)
+                self.write(path, "page change")
+                self.assertEqual(self.classified(self.commit()), only())
+
+    def test_a_science_pilot_shaped_change_skips_the_rehearsals(self):
+        # The files of PR #214: only its issue template, being Markdown, keeps Build, Lint, Test
+        # and the operations tools; nothing in it reaches the rehearsals or images.
+        for path in ("dashboard/README.md", "dashboard/index.html", "dashboard/join/index.html",
+                     "dashboard/mine-guide.ts", "dashboard/science-pilot.ts", "dashboard/src/contribute.css",
+                     "dashboard/tests/science-pilot.test.ts", "dashboard/public/llms.txt"):
+            self.write(path, "pilot change")
+        head = self.commit()
+        self.assertEqual(self.classified(head), only())
+        self.write(".github/ISSUE_TEMPLATE/science-result.md", "issue template")
+        self.assertEqual(self.classified(self.commit()), only("full_checks", "operations_safety"))
+
+    def test_builder_neighbours_that_others_read_stay_full(self):
+        for path in ("dashboard/development-profile.ts", "dashboard/module-guide.ts", "dashboard/module-guide.json",
+                     "dashboard/functions/api/knowledge.ts", "dashboard/mine/guide.json", "dashboard/join/other.html"):
+            with self.subTest(path=path):
+                self.git("reset", "--hard", self.base)
+                self.write("dashboard/mine-guide.ts", "website change in a mixed diff")
+                self.write(path, "changed shared input")
+                self.assertEqual(self.classified(self.commit())["full_checks"], "true")
+
     def test_shared_authority_functions_runtime_and_unknown_paths_stay_full(self):
         for path in (
             "dashboard/public/standards/authority-geometry.v1.json",

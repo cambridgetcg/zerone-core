@@ -1,5 +1,0 @@
-services:
-  zeroned-source-review:
-    build: .
-    command: version --long
-    restart: "no"

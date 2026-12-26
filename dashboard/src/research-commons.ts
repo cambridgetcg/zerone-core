@@ -2402,7 +2402,7 @@ function renderLedgers(commons: ResearchCommons): HTMLElement {
   const heading = el("div", "research-commons-subheading");
   heading.append(
     el("span", "research-commons-kicker", "Six research ledgers · no shared unit"),
-    el("h4", undefined, "Validity is not novelty. Credit is not funding. Funding is not authority."),
+    el("h4", undefined, "Validity, novelty, credit and funding stay separate"),
     el(
       "p",
       undefined,
@@ -2551,8 +2551,8 @@ function renderGates(commons: ResearchCommons): HTMLElement {
   const closedGateCount = commons.release_gates.length - passedGateCount;
   const heading = el("div", "research-commons-subheading");
   heading.append(
-    el("span", "research-commons-kicker", "Every door tells the truth"),
-    el("h4", undefined, "Useful next actions. Intentionally unavailable."),
+    el("span", "research-commons-kicker", "Actions"),
+    el("h4", undefined, "Not available yet"),
     el(
       "p",
       undefined,

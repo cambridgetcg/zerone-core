@@ -9,6 +9,7 @@ import { observerPage } from "./observer-page";
 import { loadNodeGuideProfile } from "./node-guide-build";
 import { nodeGuidePage } from "./node-guide-page";
 import { buildUnderstandGuide, understandPage } from "./understand-guide";
+import { buildMineGuide, minePage } from "./mine-guide";
 import { developmentPage } from "./development-page";
 import { researchReviewPage } from "./research-review-page";
 import { buildCompositions, compositionsPage } from "./compositions";
@@ -27,6 +28,8 @@ function nodeGuidePlugin(): Plugin {
   const json = () => `${JSON.stringify(guide(), null, 2)}\n`;
   const understanding = () => buildUnderstandGuide(guide());
   const understandJson = () => `${JSON.stringify(understanding(), null, 2)}\n`;
+  const mining = buildMineGuide();
+  const miningJson = () => `${JSON.stringify(mining, null, 2)}\n`;
   const compositions = buildCompositions();
   const compositionsJson = () => `${JSON.stringify(compositions, null, 2)}\n`;
   return {
@@ -36,6 +39,7 @@ function nodeGuidePlugin(): Plugin {
       handler: (html, context) => {
         if (context.filename === resolve(DASHBOARD_ROOT, "nodes/index.html")) return nodeGuidePage(guide());
         if (context.filename === resolve(DASHBOARD_ROOT, "understand/index.html")) return understandPage(understanding());
+        if (context.filename === resolve(DASHBOARD_ROOT, "mine/index.html")) return minePage(mining);
         if (context.filename === resolve(DASHBOARD_ROOT, "compositions/index.html")) return compositionsPage(compositions);
         if (context.filename === resolve(DASHBOARD_ROOT, "development/index.html")) return developmentPage(guide().development);
         if (context.filename === resolve(DASHBOARD_ROOT, "research/review/index.html")) {
@@ -51,18 +55,19 @@ function nodeGuidePlugin(): Plugin {
     generateBundle() {
       this.emitFile({ type: "asset", fileName: "nodes/guide.json", source: json() });
       this.emitFile({ type: "asset", fileName: "understand/guide.json", source: understandJson() });
+      this.emitFile({ type: "asset", fileName: "mine/guide.json", source: miningJson() });
       this.emitFile({ type: "asset", fileName: "compositions/works.json", source: compositionsJson() });
       this.emitFile({ type: "asset", fileName: "development/guide.json", source: `${JSON.stringify(guide().development, null, 2)}\n` });
     },
     configureServer(server) {
       server.middlewares.use((request, response, next) => {
         const path = request.url?.split("?")[0];
-        if (path !== "/nodes/guide.json" && path !== "/understand/guide.json" && path !== "/development/guide.json" && path !== "/compositions/works.json") { next(); return; }
+        if (path !== "/nodes/guide.json" && path !== "/understand/guide.json" && path !== "/mine/guide.json" && path !== "/development/guide.json" && path !== "/compositions/works.json") { next(); return; }
         if (request.method !== "GET" && request.method !== "HEAD") {
           response.writeHead(405, { Allow: "GET, HEAD" }); response.end(); return;
         }
         try {
-          const body = path === "/compositions/works.json" ? compositionsJson() : path === "/nodes/guide.json" ? json() : path === "/development/guide.json" ? `${JSON.stringify(guide().development, null, 2)}\n` : understandJson();
+          const body = path === "/compositions/works.json" ? compositionsJson() : path === "/mine/guide.json" ? miningJson() : path === "/nodes/guide.json" ? json() : path === "/development/guide.json" ? `${JSON.stringify(guide().development, null, 2)}\n` : understandJson();
           response.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-cache" });
           response.end(request.method === "HEAD" ? undefined : body);
         } catch (error) {
@@ -107,9 +112,36 @@ function observerPlugin(): Plugin {
   };
 }
 
+// A stylesheet that several pages import becomes a CSS-only chunk, and Vite links it
+// after the page's own CSS. On /research/ that would load research.css before
+// styles.css and hand ties between their rules to the wrong one. Link the stylesheets
+// shared by several pages first, the way each page imports them.
+function sharedStylesFirstPlugin(): Plugin {
+  const stylesheet = /<link rel="stylesheet"[^>]*?href="\/([^"]+\.css)"[^>]*>/gu;
+  return {
+    name: "shared-styles-first",
+    transformIndexHtml: {
+      order: "post",
+      handler: (html, context) => {
+        if (!context.bundle) return html;
+        const pages = new Map<string, number>();
+        for (const output of Object.values(context.bundle)) {
+          if (output.type !== "chunk" || !output.isEntry) continue;
+          for (const file of output.viteMetadata?.importedCss ?? []) pages.set(file, (pages.get(file) ?? 0) + 1);
+        }
+        const links = [...html.matchAll(stylesheet)];
+        const shared = (link: RegExpExecArray) => (pages.get(link[1] ?? "") ?? 0) > 1;
+        const ordered = [...links.filter(shared), ...links.filter((link) => !shared(link))];
+        let index = 0;
+        return html.replace(stylesheet, () => ordered[index++]?.[0] ?? "");
+      },
+    },
+  };
+}
+
 export default defineConfig({
   appType: "mpa",
-  plugins: [observerPlugin(), nodeGuidePlugin()],
+  plugins: [observerPlugin(), nodeGuidePlugin(), sharedStylesFirstPlugin()],
   resolve: { preserveSymlinks: true },
   server: {
     host: "127.0.0.1", port: 4173,
@@ -124,6 +156,7 @@ export default defineConfig({
       dashboard: resolve(DASHBOARD_ROOT, "index.html"), piCallback: resolve(DASHBOARD_ROOT, "pi/callback/index.html"),
       nodes: resolve(DASHBOARD_ROOT, "nodes/index.html"),
       understand: resolve(DASHBOARD_ROOT, "understand/index.html"),
+      join: resolve(DASHBOARD_ROOT, "join/index.html"), mine: resolve(DASHBOARD_ROOT, "mine/index.html"),
       compositions: resolve(DASHBOARD_ROOT, "compositions/index.html"),
       research: resolve(DASHBOARD_ROOT, "research/index.html"),
       literature: resolve(DASHBOARD_ROOT, "research/adagrad/index.html"),
@@ -131,6 +164,7 @@ export default defineConfig({
       development: resolve(DASHBOARD_ROOT, "development/index.html"),
     } : { dashboard: resolve(DASHBOARD_ROOT, "index.html"), nodes: resolve(DASHBOARD_ROOT, "nodes/index.html"),
       understand: resolve(DASHBOARD_ROOT, "understand/index.html"),
+      join: resolve(DASHBOARD_ROOT, "join/index.html"), mine: resolve(DASHBOARD_ROOT, "mine/index.html"),
       compositions: resolve(DASHBOARD_ROOT, "compositions/index.html"),
       research: resolve(DASHBOARD_ROOT, "research/index.html"), literature: resolve(DASHBOARD_ROOT, "research/adagrad/index.html"), review: resolve(DASHBOARD_ROOT, "research/review/index.html"), development: resolve(DASHBOARD_ROOT, "development/index.html") } },
   },

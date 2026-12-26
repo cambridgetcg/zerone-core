@@ -1,6 +1,6 @@
 # Useful-Work Phase 1 — `x/contribution` Orchestrator Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> Written in 2026 as step-by-step instructions for an agent. Kept as a record.
 
 **Goal:** Ship `x/contribution` module skeleton with full Contribution proto envelope (all 11 payload sub-messages; only `KnowledgeClaim` fully fleshed) and a KNOWLEDGE_CLAIM adapter wired into existing `x/knowledge` via hooks. PoT economics unchanged. Doctrinal bindings M1-M5 (shape) at the test layer.
 
@@ -239,7 +239,7 @@ Phase 1), LifecyclePhase enum (mirrors creedtypes), ContributionStatus
 RecursionImpact, RecursionType, RecursionAxisScores. Field tags
 stable across all phases.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -314,7 +314,7 @@ KnowledgeClaim fully defined; 10 stubs (bytes opaque_payload) await
 their adapter phases. Field tags stable; future phases expand
 internal fields without renumbering the oneof.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -433,7 +433,7 @@ flows via x/knowledge hooks). 4 queries (ByID/Contributor/Class/Phase)
 with pagination. Genesis carries Contribution slice for migration
 scenarios.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -480,7 +480,7 @@ make proto-gen for the 5 contribution proto files. Standard
 protoc-gen-go (no gogoproto), so message slices generated as
 []*T pointer slices.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -548,7 +548,7 @@ Primary store key + 4 secondary indexes (by contributor/class/phase/
 status) + 1 reverse-lookup index (by back_ref → id) used by
 KnowledgeHooksAdapter to find the mirror Contribution from a claim_id.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -641,7 +641,7 @@ CLASSIFIED → VERIFIED|VERIFICATION_FAILED; etc. No transition moves
 backward. CanTransition + IsTerminal helpers. MinVerificationScoreBps
 constant (500_000 = 50%) gates VERIFIED transitions.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -763,7 +763,7 @@ Standard codec registration for MsgSubmitContribution. GenesisState
 Validate enforces id length (32 bytes), status/class/phase enum
 ranges, and id uniqueness across contributions.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -819,7 +819,7 @@ feat(contribution): typed sentinel errors with commitment cites
 (M2/M3/M6, truth-floor invariant, truth-seeking commitment 1/10).
 Codes 2-13 (code 1 reserved by Cosmos SDK).
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -911,7 +911,7 @@ feat(contribution): event type + attribute key constants
 useful_work_commitment="UW" + creed_commitment="20" present on
 admission/submission events; mechanism=Mn on per-mechanism events.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -1005,7 +1005,7 @@ Registry maps class → adapter; duplicate registration panics
 (app-init only). Phase 1 registers exactly one adapter (KNOWLEDGE_CLAIM);
 future phases add siblings.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -1210,7 +1210,7 @@ bad ID length + rejects duplicates; CanTransition forward-only +
 terminal-states-have-no-outgoing; happy-path chain SUBMITTED →
 REVOKED is fully traversable.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -1450,7 +1450,7 @@ class, phase, status, back_ref); cleans stale indexes on status update.
 GetContributionByBackRef enables hooks adapter to find mirror by claim_id.
 Mirrors x/work_creed pattern (KVStoreService, context.Context at boundary).
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -1628,7 +1628,7 @@ ValidStatusTransitions. 9 event emitters cover every stage of the
 lifecycle. useful_work_settled is shape-only at Phase 1 (W=0,
 identity scorers); recursion_weight_computed has all-zero axes.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -1807,7 +1807,7 @@ KNOWLEDGE_CLAIM uses the hooks-driven AfterClaimAccepted to
 transition to ADMITTED. computeID derives a stable 32-byte sha256
 id from class+phase+contributor+payload.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -1987,7 +1987,7 @@ id, loads the primary record. Pagination is naive at Phase 1
 (single-page response with total count); upgrade to true range-paging
 when query volume requires it.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -2084,7 +2084,7 @@ InitGenesis writes inception Contributions (empty by default at
 Phase 1; non-empty for hard-fork migration scenarios).
 ExportGenesis iterates the primary store and dumps all records.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -2252,7 +2252,7 @@ RegisterAdapter duplicate-panic; GetAdapter for unregistered class;
 genesis init/export roundtrip. Test harness mirrors x/work_creed
 (memdb + commit multistore + KVStoreService).
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -2361,7 +2361,7 @@ claims_about_self at Phase 1.
 Note: depends on knowledgetypes.ClaimSnapshot (added in Task 22 of
 the plan). Build will be clean once that lands.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -2500,7 +2500,7 @@ reads the existing PoT panel score from x/knowledge.
 
 Note: full package build pending Task 22 (knowledgetypes.ClaimSnapshot).
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -2651,7 +2651,7 @@ AfterClaimDisproven: → REVOKED.
 
 Note: full package build pending Task 22.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -2856,7 +2856,7 @@ stability across re-mirrors; class/phase/back_ref correctness.
 
 Note: tests run after Task 22 lands knowledgetypes.ClaimSnapshot.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -2973,7 +2973,7 @@ not break the underlying claim flow.
 
 Unblocks x/contribution/adapter/knowledgeclaim package build.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -3061,7 +3061,7 @@ register here at app init.
 No callout sites added yet — Task 24 wires the 4 sites in existing
 handlers.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -3152,7 +3152,7 @@ core flow). No behavior change at Phase 1 (no consumer registered
 in existing app.go); x/contribution wiring in Task 26 connects
 the KnowledgeHooksAdapter.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -3332,7 +3332,7 @@ wires MsgServer + QueryServer. InitGenesis/ExportGenesis delegate
 to keeper. doc.go declares Phase 1 scope, hybrid coupling rationale,
 doctrinal binding table.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -3474,7 +3474,7 @@ No behavior change for existing knowledge claims — they continue to
 flow via MsgSubmitClaim; the new hooks mirror them into Contribution
 records and emit canonical events.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -3659,7 +3659,7 @@ Active tests catch: drift between contribution.LifecyclePhase and
 creed.LifecyclePhase enums; class enum density (11 values); forward-
 only status invariant.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```

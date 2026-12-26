@@ -1,6 +1,6 @@
 # R28-4 Albedo: Knowledge Metabolism Refinement — Implementation Plan
 
-> **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
+> Written in 2026 as step-by-step instructions for an agent. Kept as a record.
 
 **Goal:** Refine the knowledge fact lifecycle: fix patronage energy recovery, enforce confidence caps, rescale energy to 0–1M, add multi-level thresholds, activate confidence growth, add metabolism dashboard query.
 

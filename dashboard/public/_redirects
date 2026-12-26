@@ -1,0 +1,5 @@
+# public/research/adagrad/v1/claim.json and its README publish this folder as the AdaGrad
+# evidence base. No page lives there (MANIFEST.json lists its files), so the folder itself,
+# with or without its slash, goes to the evidence page; every file inside is served as before.
+/research/adagrad/v1/ /research/adagrad/ 302
+/research/adagrad/v1 /research/adagrad/ 302
