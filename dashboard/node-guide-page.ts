@@ -104,7 +104,7 @@ export function nodeGuidePage(profile: NodeGuideProfile): string {
     <nav class="guide-nav" aria-label="Node guide sections"><a href="#local"><span>01</span> Local setup</a><a href="#beta">Closed beta</a><a href="#development">Shared development</a><a href="#live"><span>02</span> Legacy network</a><a href="#participation"><span>03</span> Participate</a><a href="#source"><span>04</span> Source &amp; files</a></nav>
 
     <section class="guide-section" id="local" aria-labelledby="local-title">
-      <div class="section-intro"><div><p class="eyebrow">01 · Build and run</p><h2 id="local-title">Run a chain on your computer</h2></div><p>This setup runs on loopback addresses. It creates fresh local state and test keys in a directory you choose. ${escape(local.funds)}</p></div>
+      <div class="section-intro"><div><p class="eyebrow">01 · Build and run</p><h2 id="local-title">A local chain</h2></div><p>This setup runs on loopback addresses. It creates fresh local state and test keys in a directory you choose. ${escape(local.funds)}</p></div>
       <div class="prerequisites"><h3>Before you start</h3><ul>${local.prerequisites.map((item) => `<li>${escape(item)}</li>`).join("")}</ul></div>
       <p class="terminal-note">Run these commands in order. The start command stays open; use a second terminal for the final check.</p>
       <ol class="setup-steps">${steps}</ol>

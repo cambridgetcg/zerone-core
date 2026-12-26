@@ -3,10 +3,11 @@ import Lean
 The checker the household uses, so you can run it first. After `lake build Solution`, run
   lake env lean --run CheckSubmission.lean RestrictedRepair RestrictedRepair.restricted_repair Solution Submission.restricted_repair
 (for a refutation, end with Submission.refutation instead).
-It loads both modules as data at run time, so nothing in the submission can change how this
-file is parsed. It checks that the solution is a theorem whose type is the statement's type, or
-its negation at universe level 0, and walks the solution's proof term itself to list every axiom
-it reaches (it does not use the axiom lists stored in the .olean). Kernel re-checking is a separate step (`leanchecker`).
+It loads both compiled modules as data. A submission runs its own code while it compiles, so check
+one you did not write in a separate, untouched copy, as the household does. It checks that the
+solution is a theorem whose type is the statement's type, or its negation at universe level 0, and
+walks the solution's proof term itself to list every axiom it reaches (it does not use the axiom
+lists stored in the .olean). Kernel re-checking is a separate step (`leanchecker`).
 -/
 open Lean
 

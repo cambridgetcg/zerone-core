@@ -380,7 +380,7 @@ export function minePage(guide: MineGuide): string {
 
       <section class="guide-section" id="claim" aria-labelledby="claim-title">
         <div class="section-intro">
-          <div><p class="eyebrow">03 · Turning a result into a claim</p><h2 id="claim-title">Writing a claim others can test</h2></div>
+          <div><p class="eyebrow">03 · Turning a result into a claim</p><h2 id="claim-title">Writing a testable claim</h2></div>
           <p>A claim is one short text that others can test. These four parts let a stranger check it without asking you anything.</p>
         </div>
         <div class="claim-grid">
@@ -396,7 +396,7 @@ export function minePage(guide: MineGuide): string {
 
       <section class="guide-section" id="review" aria-labelledby="review-title">
         <div class="section-intro">
-          <div><p class="eyebrow">04 · On zerone-1, as it runs today</p><h2 id="review-title">How zerone-1 reviews a claim</h2></div>
+          <div><p class="eyebrow">04 · On zerone-1, as it runs today</p><h2 id="review-title">How a claim is reviewed on zerone-1</h2></div>
           <p>On ${text(guide.checked.longDate)} no one had committed to review a zerone-1 claim since 4 August 2026 (block 854,278). A claim sent today would most likely stop at step two.</p>
         </div>
         <ol class="setup-steps" role="list">${steps}
@@ -405,7 +405,7 @@ export function minePage(guide: MineGuide): string {
 
       <section class="guide-section" id="pay" aria-labelledby="pay-title">
         <div class="section-intro">
-          <div><p class="eyebrow">05 · In ZRN, for one claim</p><h2 id="pay-title">What one claim costs and returns</h2></div>
+          <div><p class="eyebrow">05 · In ZRN, for one claim</p><h2 id="pay-title">What it costs and returns</h2></div>
           <p>ZRN has no market here and no promised price.</p>
         </div>
         <div class="ledger-wrap">

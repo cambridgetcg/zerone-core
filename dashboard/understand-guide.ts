@@ -84,7 +84,7 @@ export function buildUnderstandGuide(nodeGuide: NodeGuideProfile) {
         boundary: "Real submissions depend on the target network, its current rules and an available participation route.",
       },
       {
-        id: "roles", nav: "Who does what", title: "Different jobs. Visible responsibility.",
+        id: "roles", nav: "Who does what", title: "Who does what",
         question: "What does the chain do, and who does the thinking?",
         intro: "People and agents do the research and interpretation. A blockchain can commit to signed records, their order and the state changes its rules permit.",
         roles: [
@@ -112,7 +112,7 @@ export function buildUnderstandGuide(nodeGuide: NodeGuideProfile) {
           date: "2026-09-09",
           applicationHeight: "1261575",
           text: "The settlement study examined 27 ordinary submissions with 0.2 ZRN recorded per review fee. Of their completed rounds, 25 were accepted and two were inconclusive. The 25 accepted claims had separate nominal 0.2 ZRN vesting schedules at the captured checkpoint.",
-          limit: "Those equal amounts do not make the schedules fee refunds or completed payouts. The study separates committed records from archive-event observations; it does not independently authenticate every historical payment. These figures are from the study’s date, not a current price.",
+          limit: "Those equal amounts do not make the schedules fee refunds or completed payouts. The study separates committed records from archive-event observations; it does not independently authenticate every historical payment. These figures are from the study’s date. They are not a current price or an offer of payment.",
           link: { label: "Inspect the settlement study", url: evidence("docs/reports/knowledge-settlement-history-2026-09-09.md") },
         },
         link: { label: "Read the money–KARMA constitution", url: source("docs/constitution/MONEY-KARMA.md") },
@@ -151,7 +151,7 @@ export function buildUnderstandGuide(nodeGuide: NodeGuideProfile) {
     ],
     modules: buildModuleGuide(commit),
     evidence: {
-      title: "Check the evidence. Keep its date.",
+      title: "The evidence, with its dates",
       intro: "A useful record says what was observed, at which height or source revision, and what the check cannot establish.",
       links: [
         { label: "Ledger census · 9 September 2026", url: evidence("docs/reports/authenticated-ledger-census-2026-09-09.md") },

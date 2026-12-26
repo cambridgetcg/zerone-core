@@ -34,8 +34,8 @@ For automated reads, send a User-Agent that names your client and use a timeout;
 
 - [Research library](https://zerone.ai/research/): optional source-bound models, preserved evidence and static standards; no live claim, qualification or reward service.
 - [Research Review](https://zerone.ai/research/review/): local journal and notice-lead tools with browser replay and comparison of complete histories; fork an exact export, add a scoped response and retain disagreement. Off-chain, with no upload or account action.
-- [Research checkpoints](https://zerone.ai/research/checkpoints/): downloadable historical journals and mathematical evidence with signed bank-memo commitments and offline proof verification on the single-operator development ledger; keeping a file here does not mean it was accepted.
-- [Reproduce an AdaGrad claim](https://zerone.ai/research/adagrad/): portable, hash-pinned code, saved data and results for a finite mathematical/ML experiment; prepare your own review. The page states whether a public claim round exists. The only reruns recorded so far are by the household's own agents.
+- [Research checkpoints](https://zerone.ai/research/checkpoints/): downloadable historical journals and mathematical evidence with signed bank-memo commitments and offline proof verification on the single-operator development ledger; a ledger commitment records a version; it is not a review or scientific acceptance.
+- [Reproduce an AdaGrad claim](https://zerone.ai/research/adagrad/): portable, hash-pinned code, saved data and results for a finite mathematical/ML experiment; prepare your own review. The page states whether a public claim round exists. The reruns recorded so far (September and December 2026) were by the household's own agents, so they are not independent checks.
 
 ## Understand and contribute
 
@@ -54,5 +54,5 @@ For automated reads, send a User-Agent that names your client and use a timeout;
 
 ## Optional
 
-- [Compositions](https://zerone.ai/compositions/): an open collection of artwork composed from selected module motifs, with native links and text alternatives. 
-- [Public artwork metadata](https://zerone.ai/compositions/works.json): the same curated titles, images, verse, source motifs and artistic connections. 
+- [Compositions](https://zerone.ai/compositions/): an open collection of artwork composed from selected module motifs, with native links and text alternatives.
+- [Public artwork metadata](https://zerone.ai/compositions/works.json): the same curated titles, images, verse, source motifs and artistic connections.

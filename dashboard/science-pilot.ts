@@ -67,7 +67,9 @@ export const FINISHED = {
   ],
   formal: [
     `One Lean file that proves the published RestrictedRepair.lean, whose SHA-256 begins ${STATEMENT_SHA256.slice(0, 12)}, or proves that it is false. The README beside it gives the exact form, the versions and the commands.`,
-    "It compiles from a clean copy and passes the published checker: the same statement, nothing left as “sorry”, and no added axioms.",
+    "It compiles from a clean copy within one hour and 16 GB of memory. The published checker then prints PASS, and Lean’s own leanchecker accepts it: the same statement, nothing left as “sorry”, no added axioms.",
+    "It holds no commands that run other code while compiling, such as #eval or run_cmd, and no debug options. Ordinary tactics and notation are fine.",
+    "If someone shows within the seven days that it fails any of this, it was not finished, and the slot opens again.",
   ],
 } as const;
 
@@ -108,7 +110,7 @@ export const RULES: readonly { readonly title: string; readonly text: string }[]
   { title: "It is not a review on the chain.", text: "A payout decides nothing about what zerone-1 accepts." },
   {
     title: "It ends.",
-    text: `Hand in by ${PILOT.lastHandIn}. Nothing is promised beyond these slots.`,
+    text: `Hand in by 23:59 UTC on ${PILOT.lastHandIn}, going by when the issue was posted. Nothing is promised beyond these slots.`,
   },
 ];
 

@@ -29,25 +29,40 @@ in the issue or as a link to a fixed commit, with its SHA-256.
 
 ## Check it yourself first
 
-Put the five files and your `Solution.lean` in one new folder, then:
+You need [elan](https://github.com/leanprover/elan), which installs the right Lean by itself, and about 12 GB of free
+disk. Mathlib's prebuilt files are a download of about 0.5 GB, with Lean itself on top. In a new folder:
 
 ```sh
-lake exe cache get
-lake build Solution
-lake env lean --run CheckSubmission.lean RestrictedRepair RestrictedRepair.restricted_repair Solution Submission.restricted_repair
-lake env leanchecker Solution
+for f in RestrictedRepair.lean CheckSubmission.lean lakefile.toml lean-toolchain lake-manifest.json; do
+  curl --fail --remote-name "https://zerone.ai/mine/restricted-repair/$f"
+done
 ```
 
-For a refutation, end the third line with `Submission.refutation`. It must print `PASS`, and the last line must
-end without an error. The only axioms allowed are Lean's usual three: `propext`, `Classical.choice` and `Quot.sound`.
-So `sorry`, `native_decide` and axioms of your own are refused. The household runs the same steps on a clean copy, reads
-the file, and takes nothing but `Solution.lean` from you.
+Add your `Solution.lean`, then:
+
+```sh
+lake exe cache get &&
+lake build Solution &&
+lake env lean --run CheckSubmission.lean RestrictedRepair RestrictedRepair.restricted_repair Solution Submission.restricted_repair &&
+lake env leanchecker Solution && echo "both checks passed"
+```
+
+For a refutation, end the third command with `Submission.refutation`. The checker must print `PASS`; `leanchecker` prints
+nothing when it accepts. The only axioms allowed are Lean's usual three: `propext`, `Classical.choice` and
+`Quot.sound`. So `sorry`, `native_decide` and axioms of your own are refused.
+
+## How the household checks
+
+Code in a Lean file runs while it compiles. So the household takes only `Solution.lean` from you, compiles it in a closed
+sandbox, and moves the compiled file into a clean copy that your code never touched. The last two commands run there. It must compile
+within one hour and 16 GB of memory. Then the file is read. Commands that run other code while compiling (`#eval`, `run_cmd` and
+the like) and `debug` options are refused; ordinary tactics and notation are fine.
 
 ## Before you start
 
 - This is real work. This Mathlib version has no ready theorem that a bounded sequence in a Hilbert space has a weakly
   convergent subsequence, and the proof on paper uses that, so you would probably prove it too.
-- Two AI agents working for the household compared this statement with the note and found that it says the same thing. Nobody outside the
+- Three AI agents working for the household compared this statement with the note and found that it says the same thing. Nobody outside the
   household has. If you find a difference, say so on an issue: that is useful, though this slot does not pay for it.
 - A pass shows that this statement follows in Lean. It does not show that the result is new or important.
 
