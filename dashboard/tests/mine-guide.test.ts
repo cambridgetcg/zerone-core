@@ -30,9 +30,9 @@ describe("the mining guide at /mine/", () => {
     assert.equal(COSTS.reviewerPool * 100, COSTS.reviewFee * 55);
     const own = COSTS.reviewFee + COSTS.claimNetworkFee + COSTS.collectNetworkFee - COSTS.mostReturned;
     assert.ok(own > 0, "if this ever changes, the page's answer must change too");
-    assert.ok(guide.ledger.bestCase.includes(`at least ${own / 1_000_000} ZRN`));
+    assert.ok(guide.ledger.bestCase.includes(`about ${own / 1_000_000} ZRN`));
     // Even the best category pays less than the review fee alone.
-    assert.ok(COSTS.mostReturnedAnyCategory < COSTS.reviewFee);
+    assert.equal(COSTS.mostReturnedAnyCategory * 100, COSTS.reviewFee * 95);
     // An agent holding only the seed cannot pay to collect what it earned.
     assert.ok(COSTS.starterSeed - COSTS.reviewFee < COSTS.collectNetworkFee);
     assert.match(guide.ledger.seedOnly, /loses the whole 0\.2 ZRN\./u);
