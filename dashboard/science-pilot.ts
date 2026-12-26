@@ -36,7 +36,9 @@ const REGISTER = "https://github.com/cambridgetcg/zerone-core/blob/9aa9d7795bf18
 const NOTE = "https://zerone.ai/research/checkpoints/2026-09-14-demimetric-v1/packets/followups/restricted-repair-v0.1/NOTE";
 /** The exact NOTE.md the 14 steps describe; its packet's MANIFEST.json names the same digest. */
 export const NOTE_SHA256 = "84b3720069e9741a425e9285a49857c18295f188bb60411ce4b188845c7ee771";
-export const MATERIAL: Record<Slot["task"], string> = { source: REGISTER, proof: NOTE, formal: NOTE };
+/** The Lean statement for `demimetric-formal`. It must not change while that slot is open. */
+export const STATEMENT_SHA256 = "48b8bb7e330bb4a10a842baec5994553cb594034fa381fbe61f9f3cf096bc364";
+export const MATERIAL: Record<Slot["task"], string> = { source: REGISTER, proof: NOTE, formal: "https://zerone.ai/mine/restricted-repair/README.md" };
 
 export const SLOTS: readonly Slot[] = [
   { id: "alphaproof-nexus-2026", task: "source", title: "AlphaProof Nexus: Lean proofs for nine Erdős problems", zrn: 5, status: "open" },
@@ -45,14 +47,7 @@ export const SLOTS: readonly Slot[] = [
   { id: "deepthink-imo2025", task: "source", title: "Gemini Deep Think at the 2025 Olympiad", zrn: 5, status: "open" },
   { id: "erdos-db-wave-2026", task: "source", title: "AI-assisted answers to Erdős problems", zrn: 5, status: "open" },
   { id: "demimetric-steps", task: "proof", title: "The demimetric proof, step by step", zrn: 20, status: "open" },
-  {
-    id: "demimetric-formal",
-    task: "formal",
-    title: "The same theorem, proved so a computer can check it",
-    zrn: 35,
-    status: "waiting",
-    waitingFor: "The exact statement to prove is not written yet. It opens only if that is published here before the pilot ends.",
-  },
+  { id: "demimetric-formal", task: "formal", title: "The same theorem, proved so a computer can check it", zrn: 35, status: "open" },
 ];
 
 /** What a finished result contains, for each kind of slot. */
@@ -71,8 +66,8 @@ export const FINISHED = {
     "If a step fails, the later steps checked as if it held.",
   ],
   formal: [
-    "A proof of the published statement, in the proof system and version it names.",
-    "It compiles from a clean copy, with no gaps marked “sorry” and no added axioms.",
+    `One Lean file that proves the published RestrictedRepair.lean, whose SHA-256 begins ${STATEMENT_SHA256.slice(0, 12)}, or proves that it is false. The README beside it gives the exact form, the versions and the commands.`,
+    "It compiles from a clean copy and passes the published checker: the same statement, nothing left as “sorry”, and no added axioms.",
   ],
 } as const;
 

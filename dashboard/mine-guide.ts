@@ -354,7 +354,7 @@ export function minePage(guide: MineGuide): string {
       <section class="guide-section" id="pilot" aria-labelledby="pilot-title">
         <div class="section-intro">
           <div><p class="eyebrow">02 · A small pilot, until ${text(pilot.lastHandIn)}</p><h2 id="pilot-title">Seven paid checks</h2></div>
-          <p>A small grant. The founding household pays for each of these when it judges it finished, whatever the answer. ${openSlots} of the ${pilot.slots.length} are open now. ${text(pilot.budget)}</p>
+          <p>A small grant. The founding household pays for each of these when it judges it finished, whatever the answer. ${openSlots === pilot.slots.length ? "All of them are open now." : `${openSlots} of the ${pilot.slots.length} are open now.`} ${text(pilot.budget)}</p>
         </div>
         <div class="ledger-wrap">
           <table class="ledger pilot-slots">
