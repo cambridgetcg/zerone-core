@@ -53,7 +53,15 @@ of the source it runs (`2e37c4c`), not live reads. To refresh them, re-read the
 chain, then change the figures and `CHECKED` together with hazard 8 of
 `public/join/agents.md`; `tests/mine-guide.test.ts` holds the sums, the shared
 date and the figures `/join/` repeats. If an independent author ever ends up
-ahead, `answer.paysToday` and the page's headline change with it. Results come in
+ahead, `answer.claimPaysToday` and the page's headline change with it.
+
+`science-pilot.ts` is the one public record of the paid pilot: its slots, what
+"finished" means, the rules and each payout. Change a slot's `status` there when a
+result enters its seven days or is paid, with the public issue and the transaction
+hash. A payout is a separate transfer that the household's owner approves; nothing
+in this repository sends one.
+
+ Results come in
 through `.github/ISSUE_TEMPLATE/science-result.md`, so deploy the page only from
 a commit whose template is already on the default branch.
 

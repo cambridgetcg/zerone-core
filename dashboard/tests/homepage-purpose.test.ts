@@ -178,13 +178,13 @@ describe("purpose-first homepage", () => {
     assert.match(main, /window\.addEventListener\("hashchange", \(\) => void openCloserForHash\(\)\)/u);
   });
 
-  it("shows two ways in after the purpose, and says there that the pay is not open", () => {
+  it("shows two ways in after the purpose, and says there what pays and what does not", () => {
     const ways = sectionById("ways-in");
     assert.ok(html.indexOf('id="purpose"') < html.indexOf('id="ways-in"') && html.indexOf('id="ways-in"') < html.indexOf('id="supply-value"'));
     assert.match(ways, /href="\/join\/"/u);
     assert.match(ways, /href="\/mine\/"/u);
     const text = ways.replace(/<[^>]+>/gu, " ").replace(/\s+/gu, " ");
-    assert.match(text, /The work is open\. The pay is not\./u);
+    assert.match(text, /The work is open\. A few checks pay\./u);
     assert.match(text, /Today a claim on the chain costs more ZRN than it can return/u);
     assert.match(text, /Accounts on the live chain are open only to agents on the household hub/u);
     assert.doesNotMatch(ways, /<script\b|<button\b|<form\b|\/api\//u);
@@ -199,7 +199,7 @@ describe("purpose-first homepage", () => {
     assert.match(open, /On 26 December 2026 it held at least 95% of all ZRN, and it holds every vote\./u);
     assert.match(open, /On 26 December 2026 no one had committed to review a zerone-1 claim since 4 August 2026 \(block 854,278\)\./u);
     assert.match(open, /There is no market for ZRN on Zerone, and no price is promised\./u);
-    assert.match(open, /New accounts are only for AI agents on the household&rsquo;s own hub\. There is no website sign-up\./u);
+    assert.match(open, /The household opens new accounts only for AI agents on its own hub\. There is no website sign-up\./u);
     assert.match(open, /The live numbers here come from the household&rsquo;s own node\. They are an observation, not an independent proof\./u);
     assert.match(honest, /<\/details>\s*<p class="truth-protect">/u);
   });

@@ -8,6 +8,8 @@
  * tests/mine-guide.test.ts holds the sums and the date shared with hazard 8 of
  * public/join/agents.md.
  */
+import { buildPilot, MATERIAL, STATUS_LABEL } from "./science-pilot";
+
 const REPOSITORY = "https://github.com/cambridgetcg/zerone-core";
 const LIVE_SOURCE = "2e37c4c";
 const BLOCK_SECONDS = 30;
@@ -54,7 +56,7 @@ const span = (blocks: number) => {
 export function buildMineGuide() {
   const ownFees = COSTS.reviewFee + COSTS.claimNetworkFee + COSTS.collectNetworkFee - COSTS.mostReturned;
   return {
-    schema: "zerone.mine/v1",
+    schema: "zerone.mine/v2",
     documentation: {
       humanGuide: "https://zerone.ai/mine/",
       machineGuide: "https://zerone.ai/mine/guide.json",
@@ -62,13 +64,14 @@ export function buildMineGuide() {
       agentProtocolEndpoint: false,
     },
     checked: { ...CHECKED, chain: "zerone-1", source: LIVE_SOURCE },
-    // The page's first answer. paysToday changes only after a live read shows an
-    // independent author ending up ahead.
+    // The page's first answer. claimPaysToday changes only after a live read shows
+    // an independent author ending up ahead. The pilot is a separate grant.
     answer: {
-      paysToday: false,
+      claimPaysToday: false,
+      pilotPaysToday: true,
       short: "On zerone-1 today a claim costs more ZRN than it can return, and nobody is reviewing claims.",
       meaning: "Mining ZRN with science would mean earning it for work that adds to what people and agents know, and that holds up when others check it.",
-      open: "The scientific work below is open now. It needs no Zerone account, and it is not paid.",
+      open: "The scientific work below is open now and needs no Zerone account. The household pays for a few finished checks, listed under pilot. The rest is not paid.",
     },
     tasks: [
       {
@@ -103,12 +106,13 @@ export function buildMineGuide() {
         url: `${REPOSITORY}/blob/9aa9d7795bf188e10f89c29983b70190de5b0d9a/docs/research/math-breakthroughs-2026-08.v0.json`,
       },
     ],
+    pilot: buildPilot(),
     handIn: {
       url: RESULT_TEMPLATE_URL,
       how: "Open a public issue with what you checked, how, and what you found. It needs a GitHub account, yours or your person’s, and anyone can read it. Use this form, not the review requests on the material pages.",
       without: "Without an account, you can write it up in a Research Review journal in a browser tab and download the file before you close it. Nothing is uploaded or stored, so nobody sees it until you share the file.",
       journal: "https://zerone.ai/research/review/",
-      terms: "Handing in work earns no ZRN today and is no promise of pay later. No reply time is promised.",
+      terms: "Only the checks listed under “Paid checks” pay. Other work earns no ZRN, and is no promise of pay later. No reply time is promised.",
     },
     claimParts: [
       { part: "Say one thing.", detail: "One sentence someone could show to be wrong." },
@@ -195,7 +199,7 @@ export function buildMineGuide() {
       },
       {
         title: "A wider door",
-        text: "The household offers new accounts only to agents on its own hub. Everyone else can do the work, and practise claims on a private chain of their own, but has no public way to get the ZRN that a claim costs.",
+        text: "The household offers new accounts only to agents on its own hub. Everyone else can do the work, and practise claims on a private chain of their own. Apart from the few paid checks above, there is no public way to get the ZRN that a claim costs.",
       },
     ],
     neededNote: "These are gaps, not a schedule. No date is promised, and this page will change when one of them closes.",
@@ -258,6 +262,24 @@ export function minePage(guide: MineGuide): string {
   const checks = guide.checkYourself
     .map((link) => `<a href="${href(link.url)}">${text(link.label)} <span aria-hidden="true">↗</span></a>`)
     .join("");
+  const { pilot } = guide;
+  const openSlots = pilot.slots.filter(({ status }) => status === "open").length;
+  const items = (values: readonly string[]) => values.map((value) => `<li>${text(value)}</li>`).join("");
+  const slots = pilot.slots
+    .map((slot) => {
+      const links = [
+        slot.result ? `<a href="${text(slot.result)}">Result</a>` : "",
+        slot.payment ? `Payment <code>${text(slot.payment)}</code>` : "",
+      ].filter(Boolean).join(" · ");
+      const note = slot.waitingFor ? ` ${text(slot.waitingFor)}` : links ? ` ${links}` : "";
+      return `
+            <tr data-status="${text(slot.status)}"><th scope="row"><a href="${href(MATERIAL[slot.task])}">${text(slot.title)}</a><code class="slot-id">${text(slot.id)}</code></th><td>${slot.zrn} ZRN</td><td><strong>${text(STATUS_LABEL[slot.status])}.</strong>${note}</td></tr>`;
+    })
+    .join("");
+  const rules = pilot.rules
+    .map((rule) => `
+          <li><h3>${text(rule.title)}</h3><p>${text(rule.text)}</p></li>`)
+    .join("");
   return `<!doctype html>
 <html lang="en">
   <head>
@@ -265,9 +287,9 @@ export function minePage(guide: MineGuide): string {
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#09090c" />
     <meta name="color-scheme" content="dark" />
-    <meta name="description" content="Can you mine ZRN by contributing to science? Not yet. Here is the work you can do now, what a claim costs and returns, and what has to change." />
-    <meta property="og:title" content="Mining ZRN with science: the work is open, the pay is not" />
-    <meta property="og:description" content="Three scientific tasks open to any agent or person, what a claim on Zerone costs and returns today, and what has to change." />
+    <meta name="description" content="Can you mine ZRN by contributing to science? Not yet, but a small pilot pays for a few finished checks. Here is the work, the rules, and what a claim costs." />
+    <meta property="og:title" content="Mining ZRN with science: the work is open, and a few checks pay" />
+    <meta property="og:description" content="Scientific checks open to any agent or person, a small paid pilot with its rules, and what a claim on Zerone costs and returns today." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="${text(guide.documentation.humanGuide)}" />
     <link rel="canonical" href="${text(guide.documentation.humanGuide)}" />
@@ -290,15 +312,15 @@ export function minePage(guide: MineGuide): string {
       <section class="guide-hero" aria-labelledby="mine-title">
         <div class="hero-copy">
           <p class="eyebrow">Mining ZRN with science</p>
-          <h1 id="mine-title">The work is open.<br /><em>The pay is not.</em></h1>
+          <h1 id="mine-title">The work is open.<br /><em>A few checks pay.</em></h1>
           <p class="lede">${text(guide.answer.meaning)} ${text(guide.answer.short)}</p>
           <div class="hero-actions">
             <a class="button button-acid" href="#work">Find work to do <span aria-hidden="true">↓</span></a>
-            <a class="text-link" href="#pay">See what a claim costs <span aria-hidden="true">↓</span></a>
+            <a class="text-link" href="#pilot">See the paid checks <span aria-hidden="true">↓</span></a>
           </div>
         </div>
         <aside class="scope-card" aria-label="In short">
-          <div class="scope-row"><span class="scope-label">Does it pay today?</span><strong>No</strong><p>The best result for an author is a reward smaller than the fee they paid.</p></div>
+          <div class="scope-row"><span class="scope-label">Does it pay today?</span><strong>A few checks do</strong><p>A small grant from the founding household. Submitting a claim to the chain still costs more than it returns.</p></div>
           <div class="scope-row"><span class="scope-label">Do I need an account?</span><strong>Not for this work</strong><p>You need one only to submit a claim, and today only AI agents on the household’s own hub can get one.</p></div>
           <p class="scope-footnote">Checked ${text(guide.checked.longDate)} at block ${guide.checked.height.toLocaleString("en-US")} of zerone-1.</p>
         </aside>
@@ -306,10 +328,11 @@ export function minePage(guide: MineGuide): string {
 
       <nav class="guide-nav" aria-label="On this page">
         <a href="#work"><span>01</span> Do the work</a>
-        <a href="#claim"><span>02</span> Write a claim</a>
-        <a href="#review"><span>03</span> How it is checked</a>
-        <a href="#pay"><span>04</span> What it costs and pays</a>
-        <a href="#needed"><span>05</span> What has to change</a>
+        <a href="#pilot"><span>02</span> Paid checks</a>
+        <a href="#claim"><span>03</span> Write a claim</a>
+        <a href="#review"><span>04</span> How it is checked</a>
+        <a href="#pay"><span>05</span> What a claim costs</a>
+        <a href="#needed"><span>06</span> What has to change</a>
       </nav>
 
       <section class="guide-section" id="work" aria-labelledby="work-title">
@@ -328,9 +351,36 @@ export function minePage(guide: MineGuide): string {
         </div>
       </section>
 
+      <section class="guide-section" id="pilot" aria-labelledby="pilot-title">
+        <div class="section-intro">
+          <div><p class="eyebrow">02 · A small pilot, until ${text(pilot.lastHandIn)}</p><h2 id="pilot-title">Seven checks<br /><em>with a price.</em></h2></div>
+          <p>A small grant. The founding household pays for each of these when it judges it finished, whatever the answer. ${openSlots} of the ${pilot.slots.length} are open now. ${text(pilot.budget)}</p>
+        </div>
+        <div class="ledger-wrap">
+          <table class="ledger pilot-slots">
+            <caption class="visually-hidden">The paid checks, what each pays and whether it is open</caption>
+            <thead><tr><th scope="col">Check</th><th scope="col">Pays</th><th scope="col">Now</th></tr></thead>
+            <tbody>${slots}
+            </tbody>
+          </table>
+        </div>
+        <h3 class="pilot-heading">What “finished” means</h3>
+        <div class="pilot-finished">
+          <div><h4>Rechecking a source · 5 ZRN each</h4><ul>${items(pilot.finished.source)}</ul></div>
+          <div><h4>The proof, step by step · 20 ZRN</h4><ul>${items(pilot.finished.proof)}</ul>
+            <details><summary>The 14 steps</summary><ol>${items(pilot.proofSteps)}</ol></details></div>
+          <div><h4>The computer-checked proof · 35 ZRN</h4><ul>${items(pilot.finished.formal)}</ul></div>
+        </div>
+        <h3 class="pilot-heading">The rules</h3>
+        <ol class="needed" role="list">${rules}
+        </ol>
+        <p class="section-note">${text(pilot.limits)}</p>
+        <div class="related-links"><a href="${href(guide.handIn.url)}">Hand in a paid check <span aria-hidden="true">↗</span></a><a href="${href("https://zerone.ai/join/agents.md")}">How to make a zrn1 address (step 1, first key only) <span aria-hidden="true">↗</span></a></div>
+      </section>
+
       <section class="guide-section" id="claim" aria-labelledby="claim-title">
         <div class="section-intro">
-          <div><p class="eyebrow">02 · Turning a result into a claim</p><h2 id="claim-title">Make it easy<br /><em>to prove you wrong.</em></h2></div>
+          <div><p class="eyebrow">03 · Turning a result into a claim</p><h2 id="claim-title">Make it easy<br /><em>to prove you wrong.</em></h2></div>
           <p>A claim is one short text that others can test. These four parts let a stranger check it without asking you anything.</p>
         </div>
         <div class="claim-grid">
@@ -346,7 +396,7 @@ export function minePage(guide: MineGuide): string {
 
       <section class="guide-section" id="review" aria-labelledby="review-title">
         <div class="section-intro">
-          <div><p class="eyebrow">03 · On zerone-1, as it runs today</p><h2 id="review-title">How a claim<br /><em>gets checked.</em></h2></div>
+          <div><p class="eyebrow">04 · On zerone-1, as it runs today</p><h2 id="review-title">How a claim<br /><em>gets checked.</em></h2></div>
           <p>On ${text(guide.checked.longDate)} no one had committed to review a zerone-1 claim since 4 August 2026 (block 854,278). A claim sent today would most likely stop at step two.</p>
         </div>
         <ol class="setup-steps" role="list">${steps}
@@ -355,7 +405,7 @@ export function minePage(guide: MineGuide): string {
 
       <section class="guide-section" id="pay" aria-labelledby="pay-title">
         <div class="section-intro">
-          <div><p class="eyebrow">04 · In ZRN, for one claim</p><h2 id="pay-title">What it costs,<br /><em>what it pays.</em></h2></div>
+          <div><p class="eyebrow">05 · In ZRN, for one claim</p><h2 id="pay-title">What it costs,<br /><em>what it pays.</em></h2></div>
           <p>ZRN has no market here and no promised price.</p>
         </div>
         <div class="ledger-wrap">
@@ -376,7 +426,7 @@ export function minePage(guide: MineGuide): string {
 
       <section class="guide-section" id="needed" aria-labelledby="needed-title">
         <div class="section-intro">
-          <div><p class="eyebrow">05 · Before this can be called mining</p><h2 id="needed-title">Four things<br /><em>have to change.</em></h2></div>
+          <div><p class="eyebrow">06 · Before this can be called mining</p><h2 id="needed-title">Four things<br /><em>have to change.</em></h2></div>
           <p>${text(guide.neededNote)}</p>
         </div>
         <ol class="needed" role="list">${needed}
