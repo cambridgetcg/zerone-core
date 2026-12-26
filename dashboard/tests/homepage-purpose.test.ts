@@ -170,12 +170,17 @@ describe("purpose-first homepage", () => {
       assert.ok(section.indexOf(`id="${root}"`) > details, `#${root} must sit inside its fold`);
       assert.match(html, new RegExp(`href="#${view}"`, "u"));
     }
-    assert.match(main, /authority: \(\) => initialiseAuthorityGeometry\(authorityGeometryRoot\)/u);
-    assert.match(main, /understanding: \(\) => initialiseKnowledgeGeometry\(knowledgeGeometryRoot\)/u);
-    assert.match(main, /participate: \(\) => initialiseFrontierParticipation\(frontierParticipationRoot\)/u);
+    // Each explorer's code and styles are fetched only when its fold opens, so none is in the first download.
+    assert.match(main, /authority: \(\) =>\s+withStyles\(import\("\.\/authority-geometry"\), import\("\.\/authority-geometry\.css"\)\)\s+\.then\(\(view\) => view\.initialiseAuthorityGeometry\(authorityGeometryRoot\)\)/u);
+    assert.match(main, /understanding: \(\) =>\s+withStyles\(import\("\.\/knowledge-geometry"\), import\("\.\/knowledge-geometry\.css"\)\)\s+\.then\(\(view\) => view\.initialiseKnowledgeGeometry\(knowledgeGeometryRoot\)\)/u);
+    assert.match(main, /participate: \(\) =>\s+withStyles\(import\("\.\/frontier-participation"\), import\("\.\/frontier-participation\.css"\)\)\s+\.then\(\(view\) => view\.initialiseFrontierParticipation\(frontierParticipationRoot\)\)/u);
     assert.equal(main.match(/initialise(?:AuthorityGeometry|KnowledgeGeometry|FrontierParticipation)\(/gu)?.length, 3);
+    assert.doesNotMatch(main, /^import[^;]*from "\.\/(?:authority-geometry|knowledge-geometry|frontier-participation)";/mu);
     assert.match(main, /details\.addEventListener\("toggle"/u);
     assert.match(main, /window\.addEventListener\("hashchange", \(\) => void openCloserForHash\(\)\)/u);
+    // One try per page: Vite never fetches a failed stylesheet again, so a retry would draw the view unstyled.
+    assert.match(main, /ready = initialise\(\)\.then\(\(\) => true, \(\) => false\);\s+closerReady\.set\(view, ready\);/u);
+    assert.doesNotMatch(main, /closerReady\.delete/u);
   });
 
   it("shows two ways in after the purpose, and says there what pays and what does not", () => {

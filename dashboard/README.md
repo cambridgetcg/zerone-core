@@ -17,7 +17,14 @@ dates and detail folded under `details.truth-more`), `#onboarding`,
 The authority observatory, knowledge geometry, liquidity settings and the
 participation compact sit folded under `#look-closer`. The three explorers
 initialise only when their fold is opened or their fragment is the landing
-hash, so a first visit fetches none of their artifacts. `#authority`,
+hash, so a first visit fetches none of their code, styles or artifacts: each
+loads its module and its own stylesheet (`src/authority-geometry.css`,
+`src/knowledge-geometry.css`, `src/frontier-participation.css`) with a dynamic
+`import()` at that moment. The folds' placeholder, loading and error styles
+stay in `styles.css`. Each is tried once per page: if its code or stylesheet
+cannot be downloaded the fold keeps its placeholder and every opening says to
+reload, because Vite's preload helper never fetches a failed stylesheet again
+and a second try would draw the view unstyled. `#authority`,
 `#understanding`, `#liquidity` and `#participate` open their fold on load and
 on `hashchange`. Visible homepage links go only to places a visitor can open;
 `tests/homepage-purpose.test.ts` holds that order and these boundaries.
@@ -106,13 +113,25 @@ the introduction should request only static resources from its own origin.
 explicit invariants, constructive-intelligence tree and its overlays, living
 garden, and Frontier Commons. Their eleven controllers initialize only on
 that page. Standards JSON, evidence, status disclosures and native no-JavaScript
-accounts retain their existing content and byte protections.
+accounts retain their existing content and byte protections. Their styles live
+in `src/research.css`, which only `src/research.ts` imports, after
+`src/styles.css`; the homepage does not download them. Each rule there keeps
+the layer and media query it had in `styles.css`. Vite would link a page's own
+CSS before CSS it shares with other pages, so `vite.config.ts` links the shared
+stylesheet first, in the order the page imports them.
 
 The homepage keeps onboarding, wallet and account tools, activity and network
 state in view; liquidity, live knowledge, the authority observatory and the
-participation covenant are folded under `#look-closer`. Earlier research fragments resolve through explicit links to the same
-fragment on `/research/`. With JavaScript disabled, the targeted link remains
-visible and usable. Unknown fragments and core destinations are not redirected.
+participation covenant are folded under `#look-closer`. The homepage's old
+section fragments (`#reading-path`, `#relations`, `#correspondence`,
+`#explicit-invariants`, `#skills`, `#life`, `#frontier-commons`) are the ids of
+the seven visible library links. The four named sections that sat inside
+`#skills` (`#branch-flow`, `#research-commons`, `#math-frontier`,
+`#fold-to-fire`) keep hidden links in the same list, shown only when targeted.
+`src/research-links.ts` forwards each of the eleven to the same fragment on
+`/research/`; without JavaScript the link itself leads there. Older headings,
+roots and other sub-section fragments, such as `#reading-path-title`, now land
+on the homepage. Unknown fragments and core destinations are not redirected.
 
 The optional Pi compass remains behind both existing feature flags. If enabled,
 it loads the existing public tree controller into its own page; temporary
@@ -334,7 +353,10 @@ scientific content.
 Opening files causes no upload, persistent storage or network read. The
 fictional example is fetched only when selected. A workflow with a successful
 bound receipt can explicitly read the published development descriptor and
-claim history; only the public claim ID leaves the browser. Preparing and
+claim history; only the public claim ID leaves the browser. While
+`DEVELOPMENT_PAUSE` in `development-profile.ts` is set, the page carries no
+read configuration and says beside the read control that reads are paused,
+as `/development/` does. Preparing and
 downloading stay local, while submission and review use the participant's
 own client. Workflow downloads contain the complete journal, including entries
 after the displayed cutoff.
@@ -397,7 +419,7 @@ JavaScript on and off. Compare displayed commands to `nodes/guide.json`,
 verify the source commit and helper SHA against Git, and check copy controls
 without changing a real wallet or submitting a live transaction. After
 deployment, verify the custom-domain `/nodes/` has the node-guide title and
-content (HTTP 200 alone could be a homepage fallback), that `/nodes` resolves
+content (before the 404 page an HTTP 200 alone could be a homepage fallback), that `/nodes` resolves
 to it, and that JSON/text discovery files, assets and CSP match the built
 bytes. Repeat the existing homepage/onboarding/authority checks below.
 
@@ -1081,10 +1103,28 @@ check. Deploy only the exact merged and CI-verified commit from a clean detached
 worktree. `--commit-dirty=false` records metadata; the explicit Git check is what
 refuses local drift. A non-`main` branch creates a no-index preview.
 
+Unknown paths answer 404. Since 26 December 2026 `public/404.html` (a small
+static page with its own `public/404.css`, no script, `noindex`, links to `/`,
+`/join/` and `/mine/`) is at the top of the build, so Pages answers any path
+that matches no file with that page and status 404 instead of the homepage
+with 200. In local `wrangler pages dev` every sitemap URL still answers 200,
+`/join` still redirects to `/join/`, and unknown paths, a missing `/assets/`
+name included, answer 404 with `Cache-Control: no-store`.
+`tests/canonical-sitemap.test.ts` keeps the page out of the sitemap and free
+of a canonical.
+
+One published path has no page: the AdaGrad claim (`claim.json`) and its README
+name `https://zerone.ai/research/adagrad/v1/` as the evidence base. Before the
+404 page it answered the homepage; `public/_redirects` now sends that folder,
+with or without its slash, to `/research/adagrad/` with a 302. Its files are
+listed by `MANIFEST.json`, so no `index.html` is added there, and every file in
+it is served as before. The same test pins those two rules.
+
 `public/_routes.json` is written by hand (Quiet Doors, October 2026). Functions
 run only for `/api/*` and for discovery-shaped paths (`/.well-known/*`, `*.txt`,
-`*.json`, `*.xml`, `*.md`), where `functions/_middleware.ts` turns the SPA fallback
-into a 404 and passes every real file through. `/join/agents.md` and
+`*.json`, `*.xml`, `*.md`), where `functions/_middleware.ts` turns any HTML 200
+answer into a plain-text 404 and passes every real file through. With the 404
+page that is a second guard: Pages already answers those paths 404. `/join/agents.md` and
 `/research/*.md` are excluded, so Pages serves those files without a Function. A new Function outside `/api/` must be
 added to its `include` list, or it will never run.
 
@@ -1097,10 +1137,12 @@ their pinned bytes and carry theirs as a `Link` header in `public/_headers`.
 its canonical and its sitemap entry together.
 
 Never request a new `/assets/` path on `https://zerone.ai` before that build is
-deployed. Pages answers a missing asset with the SPA index, `_headers` gives every
-`/assets/*` response `max-age=31536000, immutable`, and the Cloudflare edge then
-keeps the HTML as that asset. That happened on 2026-10-20: eight new chunks
-served HTML until production was rolled back. Compare new assets only after the
+deployed. Before the 404 page, Pages answered a missing asset with the homepage,
+`_headers` gave every `/assets/*` response `max-age=31536000, immutable`, and the
+Cloudflare edge then kept the HTML as that asset. That happened on 2026-10-20:
+eight new chunks served HTML until production was rolled back. A missing asset
+now answers 404, but how the production edge caches that answer has not been
+checked, so the rule stands. Compare new assets only after the
 deploy, or on the deployment's own `*.pages.dev` URL. A poisoned name must never
 be referenced again; change the source so the chunk gets a new name.
 

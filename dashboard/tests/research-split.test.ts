@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { researchDestination } from "../src/research-links";
@@ -12,12 +11,20 @@ const runtime = read("src/research.ts");
 const oldLinks = [...home.matchAll(/<a\b[^>]*\bid="([^"]+)" data-research-destination href="([^"]+)"/gu)];
 
 describe("optional research library", () => {
-  it("preserves every moved fragment and provides exact native fallback links", () => {
+  it("keeps the library links that forward the old section fragments", () => {
     const ids = oldLinks.map((match) => match[1]!);
-    assert.equal(ids.length, 102);
-    // Complete moved ID set captured from the reviewed predecessor632f372f.
-    assert.equal(createHash("sha256").update([...ids].sort().join("\n")).digest("hex"),
-      "09684f4f456fb77b1e047ff75b0460b8c731c663a3e27c9b0e9ec398c94f9483");
+    // The named sections the homepage had before the library moved (2026-09-10): seven visible
+    // library links, then four hidden ones for the sections that sat inside #skills. The other
+    // hidden sub-section anchors were removed on 2026-12-26; those fragments now land on the homepage.
+    assert.deepEqual(ids, ["reading-path", "relations", "correspondence", "explicit-invariants", "skills", "life", "frontier-commons",
+      "branch-flow", "research-commons", "math-frontier", "fold-to-fire"]);
+    const hidden = [...home.matchAll(/<a class="research-legacy-target" id="([^"]+)"/gu)].map((match) => match[1]!);
+    assert.deepEqual(hidden, ids.slice(7));
+    assert.doesNotMatch(home, /legacy-addresses/u);
+    // Hidden until targeted, so without JavaScript the link shows itself.
+    const styles = read("src/styles.css");
+    assert.match(styles, /\.research-index \.research-legacy-target \{ display: none; \}/u);
+    assert.match(styles, /\.research-index \.research-legacy-target:target \{[^}]*display: inline-flex/u);
     // A real id attribute, not data-mode-id and the like, and not one that only exists without JavaScript.
     const realIds = (html: string) => [...html.replace(/<noscript\b[\s\S]*?<\/noscript>/gu, "")
       .matchAll(/(?:^|\s)id="([^"]+)"/gu)].map((match) => match[1]!);
@@ -31,7 +38,6 @@ describe("optional research library", () => {
       // A link leaves its own fragment only when the library no longer holds that id.
       if (fragment !== id) assert.ok(!libraryIds.includes(id), id);
     }
-    assert.match(read("src/styles.css"), /\.research-index \.research-legacy-target:target\s*\{[^}]*display: inline-flex/u);
   });
 
   it("routes only explicitly retained same-fragment research links", () => {

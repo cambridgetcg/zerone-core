@@ -33,6 +33,7 @@ const HEAD_SOURCES = [
   "research/index.html",
   "research/review/index.html",
   "research/adagrad/index.html",
+  "public/404.html",
 ];
 const ICON_LINKS = [
   '<link rel="icon" href="/favicon.ico" sizes="32x32" />',
