@@ -47,7 +47,7 @@ function isKnowledgeNamespace(pathname: string): boolean {
 // this middleware runs.
 export const apiMiddleware = (context: ApiMiddlewareContext, profile: NetworkProfile) => {
   const pathname = new URL(context.request.url).pathname;
-  // No alternate legacy knowledge relay, Pi writes, or other API bypass in beta.
+  // No alternate legacy knowledge relay or other API bypass in beta.
   if (profile.mode !== "legacy" && !/^\/api\/(?:rpc|rest)(?:\/|$)/.test(pathname)) {
     return Response.json({ error: "Only observer query routes are enabled" }, { status: 403, headers: { "Cache-Control": "no-store" } });
   }

@@ -153,7 +153,7 @@ export default defineConfig({
   build: {
     target: "es2022", sourcemap: false,
     rollupOptions: { input: legacy ? {
-      dashboard: resolve(DASHBOARD_ROOT, "index.html"), piCallback: resolve(DASHBOARD_ROOT, "pi/callback/index.html"),
+      dashboard: resolve(DASHBOARD_ROOT, "index.html"),
       nodes: resolve(DASHBOARD_ROOT, "nodes/index.html"),
       understand: resolve(DASHBOARD_ROOT, "understand/index.html"),
       join: resolve(DASHBOARD_ROOT, "join/index.html"), mine: resolve(DASHBOARD_ROOT, "mine/index.html"),

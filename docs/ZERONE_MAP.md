@@ -378,7 +378,6 @@ See the [workflow contract](specs/research-workflow-v1.md) and
 | Research journal and fetched source artifacts | Local store plus explicitly exported/published files | A content hash identifies an artifact; it does not contain or preserve the artifact. |
 | Research workflow file | Local file/browser memory, separate from the journal and private participant home | Embeds the exact journal export, selected native intent, public receipt and dated observations; does not import participant signing keys or private review tuples. |
 | Agent-home memory CID | Reference in chain state; content stored separately | The reference does not establish an operating IPFS or pinning service. |
-| Pi pilot sessions/consent/deletion bookkeeping | D1 schema and backend implementation | Feature-gated source; Pi is unavailable on the checked public session route. |
 | Supabase observatory | Source-only offline contracts and validation fixtures | No deployed Supabase ingestion/database connection is established by this repository. |
 
 Source: [development runtime](../deploy/networks/zerone-dev-1/README.md),
@@ -393,7 +392,6 @@ Source: [development runtime](../deploy/networks/zerone-dev-1/README.md),
 | **AgentTool invocation relay** | Released invocation → canonical substrate link → signed external attestation; optional witness writeback | Current tool refuses every chain except `zerone-localnet` and `zerone-rehearsal-*`, even before a dry-run fetch. It is not a live mainnet relay. |
 | **AgentTool research receipts** | Local settlement/projection files → deterministic receipt candidate | Offline structural compatibility only; no network, database, signer, admission or reward effect. |
 | **IBC / ICA** | Core transport, transfer, account controllers/hosts and rate-limit middleware | Legacy genesis enables some transport parameters; “operationally dark” is not “consensus-disabled.” No live external channel/relayer was established by this map. |
-| **Pi** | Optional OAuth, consent/session backend, optional separate wallet proof and D1 migrations | Gated pilot, not a consensus, payment, KYC or reward dependency. Public session route reports unavailable. |
 | **Crossref** | Explicit DOI scanner used by local Research Review tools | Local opt-in metadata requests, not an always-running crawler. Notices are leads, not scientific verdicts. |
 | **Supabase** | Observatory contract/fixtures | Source-only; not current authoritative chain storage. |
 | **Evaluation oracle** | HTTP client in `app/` and an `[oracle]` section in `app.toml` | Unused. The vote-extension transport is compiled off, so `zeroned` never calls it, and the sidecar source was removed on 26 December 2026. Separate from the liquidity module's price oracle. |
