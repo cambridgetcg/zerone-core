@@ -22,6 +22,11 @@ export const NETWORKS: Record<string, NetworkConfig> = {
     verifiers: ["ai-agenttool", "validator", "math-panel-1", "math-panel-2"],
     funder: "zerone-ops",
   },
+  // Retired: zerone-testnet-1 was retired on 2026-12-09 (stopped at height
+  // 4959618). Its RPC no longer answers: chain queries come back empty and
+  // broadcasts fail. The entry stays so `status` can still print a local round
+  // ledger, and because the hermetic setup tests drive it through a fake
+  // zeroned.
   "zerone-testnet-1": {
     name: "zerone-testnet-1",
     chain_id: "zerone-testnet-1",

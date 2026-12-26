@@ -318,8 +318,9 @@ Vote options: `yes`, `no`, `abstain`.
 
 ### What is the chain ID?
 
-`zerone-1` is the live custodial mainnet. `zerone-testnet-1` is the live
-legacy playground, in observe-only mode for this consolidated source head.
+`zerone-1` is the live custodial mainnet. The old test network,
+`zerone-testnet-1`, was retired on 2026-12-09; its
+[archived evidence](../networks/zerone-testnet-1/README.md) is kept.
 
 ### What is the block time?
 

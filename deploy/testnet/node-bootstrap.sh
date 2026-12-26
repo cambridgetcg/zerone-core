@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Retired 2026-07-29: the live networks predate the consolidated source head.
-# A current-main binary must not be installed onto either network without its
-# release-bound upgrade packet.
+# Retired 2026-07-29. zerone-1 predates the consolidated source head, so a
+# current-main binary must not be installed onto it without its release-bound
+# upgrade packet. zerone-testnet-1 was retired on 2026-12-09.
 
 set -euo pipefail
 
 cat >&2 <<'EOF'
 FAIL: automatic live-network bootstrap is paused.
 
-zerone-testnet-1 and zerone-1 are already-running networks. The consolidated
-main branch contains consensus-sensitive changes that require a scheduled
+zerone-testnet-1 was retired on 2026-12-09, and zerone-1 is an already-running
+network. The consolidated main branch contains consensus-sensitive changes that require a scheduled
 upgrade; building latest main and installing it directly is unsafe.
 
 Read:
