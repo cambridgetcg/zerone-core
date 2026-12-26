@@ -4,9 +4,8 @@ This document describes the disposable balances, faucet, and distribution
 fixtures used by the Zerone localnet tooling. It is not a public-network
 configuration.
 
-`zerone-testnet-1` is a live legacy playground, but its running state predates
-this consolidation and these fixture values are not a snapshot of its current
-economics. See the
+`zerone-testnet-1` was retired on 2026-12-09, and these fixture values are not a
+snapshot of its economics. See the
 [network status](../networks/zerone-testnet-1/README.md) before interpreting an
 older testnet report or guide as current release or joining authority.
 

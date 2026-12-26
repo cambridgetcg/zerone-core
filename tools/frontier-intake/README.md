@@ -17,6 +17,10 @@ bun intake.ts panel  --network zerone-testnet-1 --live-ack=zerone-testnet-1 --wa
 bun intake.ts status --network zerone-testnet-1
 ```
 
+`zerone-testnet-1` was retired on 2026-12-09, so `plan`, `setup`, `submit` and
+`panel` no longer reach a chain there; `status` still prints a local round
+ledger.
+
 On macOS, build the descriptor-bound ACL inspector once from the repository
 root before running setup or loading identity state:
 

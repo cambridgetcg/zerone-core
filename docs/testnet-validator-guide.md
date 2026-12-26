@@ -1,10 +1,10 @@
 # Zerone Testnet Validator Guide — Retired
 
-`zerone-testnet-1` is a live legacy playground, but there is no validator join
-packet authorised for this consolidated source head. The running network
-predates the ordered H1 `consolidation-safety-v1`, H2
-`founder-renunciation-v1`, and H3 `sdk-0.53-ibc-10` boundaries; current `main`
-must not be treated as a drop-in validator or genesis-replay binary for it.
+`zerone-testnet-1` was retired on 2026-12-09 (stopped at height 4959618), so
+there is no network left to join. It predated the ordered H1
+`consolidation-safety-v1`, H2 `founder-renunciation-v1`, and H3
+`sdk-0.53-ibc-10` boundaries; current `main` must not be treated as a drop-in
+validator or genesis-replay binary for it.
 H1 preserves vesting_rewards V1 and H2 alone advances it to V2.
 
 Do not use cached copies of the former guide. In particular, do not download
@@ -13,10 +13,9 @@ genesis data or binaries from the old `nickkpope/zerone` or
 submit a standard Cosmos `create-validator` transaction. None of those steps is
 an authorised Zerone deployment path.
 
-The legacy public RPC may be used for observation. Its existence is not binary
-provenance or permission to join. Current sources of truth:
+The network's public RPC no longer answers. Current sources of truth:
 
-- [legacy testnet status](../networks/zerone-testnet-1/README.md)
+- [retired testnet status and archived evidence](../networks/zerone-testnet-1/README.md)
 - [validator operations and custom registration](VALIDATOR-GUIDE.md)
 - [source-release and relaunch posture](../README.md#release-posture)
 - [local development economics](testnet-economics.md)
