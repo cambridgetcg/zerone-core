@@ -72,13 +72,9 @@ describe("optional research library", () => {
     assert.match(library, /href="https:\/\/zerone\.ai\/#understanding"/u);
   });
 
-  it("loads the optional Pi tree only behind both existing flags and keeps selection in the page", () => {
-    const initializer = main.slice(main.indexOf("async function initialisePiPilotIfEnabled"), main.indexOf('\ndocument.querySelectorAll<HTMLButtonElement>(".wallet-connect")'));
-    assert.ok(initializer.indexOf("if (!PI_PILOT_ENABLED) return;") < initializer.indexOf('import("./constructive-tree")'));
-    assert.match(initializer, /const constructiveTreeReady = PI_CONSTRUCTIVE_COMPASS_ENABLED\s*\? import\("\.\/constructive-tree"\)/u);
-    assert.match(initializer, /constructiveTree\.resolveCapability\(id\)/u);
-    assert.match(initializer, /constructiveTree\.openCapability\(id\)/u);
-    assert.doesNotMatch(initializer, /location\.|history\.|Storage|\/research\//u);
+  it("ships no Pi sign-in front end on the homepage and loads no tree there", () => {
+    assert.doesNotMatch(main, /pi-ui|pi-constructive-compass|VITE_PI_|constructive-tree|#contribute/u);
+    assert.doesNotMatch(home, /id="(?:contribute|pi-nav|pi-consent-dialog|pi-proof-dialog|pi-data-dialog)"/u);
     assert.doesNotMatch(home, /<div[^>]*id="(?:constructive-tree-root|pi-constructive-tree-root)"/u);
   });
 });

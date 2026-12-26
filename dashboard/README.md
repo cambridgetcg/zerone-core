@@ -133,10 +133,7 @@ the seven visible library links. The four named sections that sat inside
 roots and other sub-section fragments, such as `#reading-path-title`, now land
 on the homepage. Unknown fragments and core destinations are not redirected.
 
-The optional Pi compass remains behind both existing feature flags. If enabled,
-it loads the existing public tree controller into its own page; temporary
-capability choices stay in page memory rather than becoming navigation data.
-The default homepage loads neither that tree controller nor its artifact.
+The homepage loads neither the tree controller nor its artifact.
 
 The research page also ships in observer builds. It loads pinned static
 artifacts and links explicitly to the separate `zerone.ai` live knowledge view;
@@ -896,27 +893,25 @@ purge them.
 
 ## Pi account onboarding pilot
 
-The repository contains a staged Pi account sign-in pilot. It is off by
-default and does not change anonymous dashboard access or ordinary Keplr use.
-Pi sign-in authenticates an app-specific Pi account only; it is not KYC,
-unique-human proof, a Pi wallet assertion, or a Zerone identity.
+The repository contains the server half of a staged Pi account sign-in pilot.
+It is off by default. Pi sign-in
+authenticates an app-specific Pi account only; it is not KYC, unique-human
+proof, a Pi wallet assertion, or a Zerone identity.
 
-The optional second phase asks Keplr for one signature in the draft ADR-036
-off-chain format to link a `zerone-1` address. It has a separate consent screen
-and activation flag. It never falls back to a transaction. Neither phase
-enables Pi payments, asset bridging, rewards, qualification, validator
-behavior, or a consensus change.
+The homepage's hidden front end for it (the sign-in card, its three dialogs,
+the optional wallet-proof controls, the Constructive Compass, their styles and
+the `VITE_PI_*` build flags) was removed on 26 December 2026. What remains,
+until the owner decides on it: the edge routes in `functions/api/pi/`, the D1
+migrations, the `/pi/callback/` page, `src/pi.ts`, `src/pi-callback.ts`,
+`src/pi-fragment.ts` and their tests. `/api/pi/me` still answers
+`enabled: false`. Turning the pilot on again would need a new front end.
 
-An independently flagged Constructive Compass may appear after Pi account
-authentication. It offers three fixed, non-evaluative trails into the public
-constructive-intelligence tree. Every trail is checked against the loaded
-canonical static snapshot before the control is shown. A visitor's choice
-exists only in page memory: it is not persisted, attached to the Pi account,
-treated as identity or evidence, or shared with wallet code. The control itself
-sends no trail choice to Pi or Zerone servers. Refresh, clear, and Pi logout
-discard it.
+The wallet-proof phase verifies one signature in the draft ADR-036 off-chain
+format to link a `zerone-1` address, behind its own activation flag. It never
+falls back to a transaction. Neither phase enables Pi payments, asset bridging,
+rewards, qualification, validator behavior, or a consensus change.
 
-An authenticated deletion control removes all subject-linked Pi pilot
+An authenticated deletion route removes all subject-linked Pi pilot
 sessions, the active address binding, outstanding challenges, challenge-rate
 events, and rotation aliases in one D1 transition. Each OAuth-flow insert
 snapshots a D1-serialized deletion epoch; deletion atomically increments that
@@ -927,22 +922,14 @@ minutes, a guard prevents a flow with an older epoch from recreating the
 session, without comparing worker wall clocks; a later flow may sign in afresh.
 The row may remain until operator cleanup. Minimal account-unlinked anti-replay
 fingerprints remain outside account-selectable deletion and therefore remain
-part of the separate production retention gate. This control never changes the
+part of the separate production retention gate. This route never changes the
 person's Pi account, Keplr wallet, or blockchain state. Logical deletion may
 remain provider-recoverable for up to 30 days on a
 Workers Paid plan or seven days on a Workers Free plan, depending on the
-deployed plan. The control addresses only the current
+deployed plan. The route addresses only the current
 app-specific Pi subject: a replacement UID issued after permission revocation
 is never joined to older records by username, so inactive historical records
 also require a finite operator retention policy.
-
-Browser build flags:
-
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `VITE_PI_PILOT_ENABLED` | unset/false | Renders the Pi sign-in pilot. |
-| `VITE_PI_WALLET_PROOF_ENABLED` | unset/false | Renders the optional wallet-proof controls after Pi sign-in. |
-| `VITE_PI_CONSTRUCTIVE_COMPASS_ENABLED` | unset/false | Renders the page-memory-only Constructive Compass after Pi sign-in. |
 
 Pages Function configuration:
 
@@ -1015,10 +1002,9 @@ opaque session token and CSRF value, preserve the current absolute deadline,
 and revoke every other session in that subject family.
 
 `.dev.vars.example` documents the edge values without containing a usable
-secret. Vite does not read `.dev.vars`; supply the three `VITE_` values to the
-build environment separately. Vite's development server alone also does not
-emulate D1-backed Pages Functions, so an end-to-end sign-in test needs a Pages
-runtime with the `PI_AUTH_DB` binding.
+secret. Vite's development server alone does not emulate D1-backed Pages
+Functions, so an end-to-end sign-in test needs a Pages runtime with the
+`PI_AUTH_DB` binding, and a front end.
 
 Before activation, register the exact
 `<PI_PUBLIC_ORIGIN>/pi/callback/` redirect in the Pi developer portal, apply the

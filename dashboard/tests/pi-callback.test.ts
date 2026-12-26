@@ -27,78 +27,9 @@ const CALLBACK_STYLES_PATH = resolve(
 const PI_TRANSPORT_PATH = resolve(DASHBOARD_ROOT, "src/pi.ts");
 const MAIN_SOURCE_PATH = resolve(DASHBOARD_ROOT, "src/main.ts");
 const MAIN_HTML_PATH = resolve(DASHBOARD_ROOT, "index.html");
-const MAIN_STYLES_PATH = resolve(DASHBOARD_ROOT, "src/styles.css");
 const HEADERS_PATH = resolve(DASHBOARD_ROOT, "public/_headers");
 const STATE = "s".repeat(43);
 const ACCESS_TOKEN = "pi-token.with_safe-characters_1234567890";
-const ADDRESS = "zrn100mxrvv5chhhrj0yd9y4q8354z4edm42mukf5r";
-const OTHER_ADDRESS = "zrn16sp9l62q9jmetsheus8zpjm77zulnlcr26hnkf";
-
-interface TestWalletState {
-  name: string;
-  address: string;
-  accountId: string;
-  balanceUzrn: string;
-  incomingFeeGrants: null;
-}
-
-interface TestWalletSignature {
-  pub_key: {
-    type: "tendermint/PubKeySecp256k1";
-    value: string;
-  };
-  signature: string;
-}
-
-interface WalletProofModule {
-  signWalletControlProof(
-    wallet: TestWalletState,
-    message: string,
-  ): Promise<TestWalletSignature>;
-}
-
-const dynamicImport = new Function(
-  "url",
-  "return import(url)",
-) as (url: string) => Promise<WalletProofModule>;
-const walletModuleUrl = new URL("../src/wallet.ts", import.meta.url).href;
-
-function loadWalletProofModule(): Promise<WalletProofModule> {
-  return dynamicImport(walletModuleUrl);
-}
-
-function wallet(address = ADDRESS): TestWalletState {
-  return {
-    name: "Test wallet",
-    address,
-    accountId: `cosmos:zerone-1:${address}`,
-    balanceUzrn: "0",
-    incomingFeeGrants: null,
-  };
-}
-
-function signature(): TestWalletSignature {
-  return {
-    pub_key: {
-      type: "tendermint/PubKeySecp256k1",
-      value: Buffer.alloc(33, 2).toString("base64"),
-    },
-    signature: Buffer.alloc(64, 3).toString("base64"),
-  };
-}
-
-function installWindow(keplr: Record<string, unknown>): void {
-  Object.defineProperty(globalThis, "window", {
-    configurable: true,
-    value: {
-      location: { origin: "https://dashboard.invalid" },
-      keplr,
-      getOfflineSigner: () => ({}),
-    },
-    writable: true,
-  });
-}
-
 describe("Pi callback fragment parsing", () => {
   it("accepts one bounded bearer response and returns only the required fields", () => {
     assert.deepEqual(
@@ -276,160 +207,28 @@ describe("Pi callback page hardening", () => {
     );
   });
 
-  it("restores a high-contrast keyboard focus cue for Pi confirmation rows", () => {
-    const styles = readFileSync(MAIN_STYLES_PATH, "utf8");
-    const genericSuppression = styles.indexOf(".send-dialog input:focus");
-    const restoredFocus = styles.indexOf(
-      ".send-dialog .pi-check-row input:focus-visible",
-    );
-
-    assert.ok(genericSuppression >= 0);
-    assert.ok(restoredFocus > genericSuppression);
-    assert.match(
-      styles,
-      /\.send-dialog \.pi-check-row:focus-within\s*\{[^}]*border-color:\s*var\(--acid\)[^}]*box-shadow:\s*0 0 0 2px var\(--acid\)/su,
-    );
-    assert.match(
-      styles,
-      /\.send-dialog \.pi-check-row input:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--acid\)[^}]*outline-offset:\s*3px/su,
-    );
-  });
-
-  it("keeps both pilot phases independent and default-off", () => {
+  it("keeps the homepage free of the pilot's front end", () => {
     const source = readFileSync(MAIN_SOURCE_PATH, "utf8");
     const html = readFileSync(MAIN_HTML_PATH, "utf8");
-    assert.match(
-      source,
-      /VITE_PI_PILOT_ENABLED === "true"/,
-    );
-    assert.match(
-      source,
-      /VITE_PI_WALLET_PROOF_ENABLED === "true"/,
-    );
-    assert.match(source, /if \(!PI_PILOT_ENABLED\) return/);
-    assert.match(source, /const piPilotReady = initialisePiPilotIfEnabled\(\)/);
-    assert.match(source, /window\.location\.hash !== "#contribute" \|\| piPilotSection\.hidden/);
-    assert.match(source, /piPilotReady\.then\(alignPiHash\)/);
-    assert.match(
-      source,
-      /initialiseConstructiveTree\(constructiveTreeRoot\)/,
-    );
+    assert.doesNotMatch(source, /VITE_PI_|pi-ui|initialisePiPilot|#contribute/u);
+    assert.doesNotMatch(html, /id="(?:contribute|pi-nav|pi-consent-dialog|pi-proof-dialog|pi-data-dialog)"/u);
+    assert.doesNotMatch(html, /Pi Sign-in|Pi account/u);
+    for (const removed of ["src/pi-ui.ts", "src/pi-constructive-compass.ts"]) {
+      assert.throws(() => readFileSync(resolve(DASHBOARD_ROOT, removed)), /ENOENT/u);
+    }
+    assert.match(source, /initialNetworkReady = refreshNetwork\(false\)/);
     const research = readFileSync(resolve(DASHBOARD_ROOT, "src/research.ts"), "utf8");
     assert.match(research, /initialiseQuantumSeason\(quantumSeasonRoot\)/);
     assert.match(research, /initialiseMathFrontier\(mathFrontierRoot\)/);
     assert.match(research, /initialiseLifeGarden\(lifeGardenRoot\)/);
-    assert.doesNotMatch(source, /import \{ initialiseConstructiveTree \} from/u);
-    assert.match(source, /initialNetworkReady = refreshNetwork\(false\)/);
     assert.ok(html.indexOf('id="skills"') < html.indexOf('id="life"'));
     assert.ok(html.indexOf('id="life"') < html.indexOf('id="frontier-commons"'));
-    assert.ok(
-      html.indexOf('id="frontier-commons"') < html.indexOf('id="participate"'),
-    );
-    assert.ok(
-      html.indexOf('id="participate"') < html.indexOf('id="contribute"'),
-    );
-    assert.match(html, /href="\/research\/#skills"[^>]*>Browse without signing in/);
-    assert.match(html, /<span>09<\/span> Optional account pilot/);
+    assert.ok(html.indexOf('id="frontier-commons"') < html.indexOf('id="participate"'));
   });
 
-  it("requires informed confirmation before subject-linked pilot deletion", () => {
+  it("sends subject-linked pilot deletion only with its explicit confirmation", () => {
     const source = readFileSync(PI_TRANSPORT_PATH, "utf8");
-    const ui = readFileSync(resolve(DASHBOARD_ROOT, "src/pi-ui.ts"), "utf8");
-    const html = readFileSync(MAIN_HTML_PATH, "utf8");
     assert.match(source, /piRequest\("\/api\/pi\/data"/u);
     assert.match(source, /confirmation: "delete-pi-pilot-data-v1"/u);
-    assert.match(ui, /deletePiPilotData\(session\.csrfToken\)/u);
-    assert.match(html, /id="pi-data-dialog"/u);
-    assert.match(html, /id="pi-data-check" type="checkbox" required/u);
-    assert.match(html, /subject guard blocks older in-flight authorization[\s\S]*?row may remain until operator cleanup/u);
-    assert.match(html, /Promoted markers[\s\S]*?may be retained indefinitely/u);
-    assert.match(html, /30 days on a[\s\S]*?Workers Paid plan[\s\S]*?seven days on a Workers Free plan/u);
-    assert.match(html, /currently authenticated app-specific/u);
-    assert.match(html, /not my Pi account/u);
-    assert.match(html, /does not revoke or alter Pi, Keplr/u);
-    assert.match(html, /id="pi-data-title" tabindex="-1"/u);
-    assert.match(html, /id="pi-data-status" role="status" aria-live="polite"/u);
-    assert.match(ui, /dataForm\.setAttribute\("aria-busy", "true"\)/u);
-    assert.match(ui, /dataTitle\.focus\(\)/u);
-    assert.match(ui, /dataDialog\.close\(\);\s*consentOpenButton\.focus\(\)/u);
-    assert.doesNotMatch(ui, /cancel[\s\S]{0,100}preventDefault/u);
-  });
-});
-
-describe("Keplr text-only Zerone wallet proof", () => {
-  it("rechecks the exact address before and after signArbitrary", async () => {
-    const calls: string[] = [];
-    installWindow({
-      async enable() {
-        calls.push("enable");
-      },
-      async getKey() {
-        calls.push("getKey");
-        return { name: "Test wallet", bech32Address: ADDRESS };
-      },
-      async signArbitrary(
-        chainId: string,
-        signer: string,
-        message: string,
-      ) {
-        calls.push(`sign:${chainId}:${signer}:${message}`);
-        return signature();
-      },
-    });
-    const { signWalletControlProof } = await loadWalletProofModule();
-
-    assert.deepEqual(
-      await signWalletControlProof(wallet(), "bounded challenge"),
-      signature(),
-    );
-    assert.deepEqual(calls, [
-      "enable",
-      "getKey",
-      `sign:zerone-1:${ADDRESS}:bounded challenge`,
-      "getKey",
-    ]);
-  });
-
-  it("rejects a Keplr account change after signing", async () => {
-    let keyReads = 0;
-    installWindow({
-      async enable() {},
-      async getKey() {
-        keyReads += 1;
-        return {
-          name: "Test wallet",
-          bech32Address: keyReads === 1 ? ADDRESS : OTHER_ADDRESS,
-        };
-      },
-      async signArbitrary() {
-        return signature();
-      },
-    });
-    const { signWalletControlProof } = await loadWalletProofModule();
-
-    await assert.rejects(
-      () => signWalletControlProof(wallet(), "bounded challenge"),
-      /Keplr changed accounts/,
-    );
-  });
-
-  it("has no transaction fallback when arbitrary signing is unavailable", async () => {
-    let transactionFallbackCalled = false;
-    installWindow({
-      async enable() {},
-      async getKey() {
-        return { name: "Test wallet", bech32Address: ADDRESS };
-      },
-      async signAndBroadcast() {
-        transactionFallbackCalled = true;
-      },
-    });
-    const { signWalletControlProof } = await loadWalletProofModule();
-
-    await assert.rejects(
-      () => signWalletControlProof(wallet(), "bounded challenge"),
-      /No transaction fallback/,
-    );
-    assert.equal(transactionFallbackCalled, false);
   });
 });

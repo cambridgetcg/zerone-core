@@ -6,11 +6,9 @@ const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const main = readFileSync(new URL("../src/main.ts", import.meta.url), "utf8");
 
 const mainStart = html.indexOf('<main id="main-content">');
-const piStart = html.indexOf('id="contribute"');
 const mainEnd = html.indexOf("</main>");
-// The hidden Pi pilot keeps its own reviewed copy and links; everything a
-// visitor can see sits between <main> and that section.
-const visible = html.slice(mainStart, html.lastIndexOf("<section", piStart));
+// Everything a visitor can see sits inside <main>.
+const visible = html.slice(mainStart, mainEnd);
 const footer = html.slice(html.indexOf('<footer class="footer">'), html.indexOf("</footer>"));
 
 function sectionById(id: string): string {
@@ -73,7 +71,7 @@ describe("purpose-first homepage", () => {
     for (const region of [visible, footer]) {
       assert.doesNotMatch(region, /github\.com|zerone\.money/u);
     }
-    assert.ok(piStart > mainStart && piStart < mainEnd);
+    assert.ok(mainStart >= 0 && mainEnd > mainStart);
     // The folded views render their own links once opened; each must stay on
     // this site (an in-page fragment or a same-origin endpoint constant).
     for (const file of ["authority-geometry.ts", "knowledge-geometry.ts", "frontier-participation.ts"]) {
