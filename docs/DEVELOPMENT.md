@@ -3,7 +3,7 @@
 **Source review: 27 September 2026, `main` at `9caaf36bca0b7d76a6b8206c2ffe595edb6593e8`.**
 This is the development entry point, not a release authorization or a live status page.
 The canonical repository is `cambridgetcg/zerone-core`, public again since 28 October
-2026; it was private when this review was written. Follow [project instructions](../CLAUDE.md).
+2026; it was private when this review was written. Follow [project instructions](../AGENTS.md).
 
 Zerone's product target is **global compute contributing to fact-checking and the
 Tree of Knowledge, with useful work compensated in tokens**. The current

@@ -247,7 +247,9 @@ loss of unrelated public access, negative KARMA, or an adverse record.
 ## Historical record
 
 The original round-by-round implementation record remains available in
-[`docs/archive/REWRITE-PLAN.md`](archive/REWRITE-PLAN.md), [`prompts/`](../prompts),
-and [`docs/plans/`](plans). Current doctrine is defined by
+[`docs/archive/REWRITE-PLAN.md`](archive/REWRITE-PLAN.md) and
+[`docs/plans/`](plans). The round prompts and coding plans removed on 26 December
+2026 stay in history: [`prompts/`](https://github.com/cambridgetcg/zerone-core/tree/2ac64a394df7a885d080d742897e3fccd182c2e1/prompts),
+[`docs/plans/`](https://github.com/cambridgetcg/zerone-core/tree/2ac64a394df7a885d080d742897e3fccd182c2e1/docs/plans). Current doctrine is defined by
 [`docs/TRUTH_SEEKING.md`](TRUTH_SEEKING.md) and
 [`docs/TOK_SUBSTRATE.md`](TOK_SUBSTRATE.md).

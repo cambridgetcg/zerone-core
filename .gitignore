@@ -10,7 +10,9 @@ vendor/
 /faucet
 /knowledge-context
 /tools/knowledge-context/knowledge-context
-/oracle
+
+/cosmovisor/genesis/bin/zeroned
+/cosmovisor/upgrades/*/bin/zeroned
 
 # Test runs / logs
 /dress-rehearsal.log
@@ -34,8 +36,6 @@ coverage.out
 # Proto generated (tracked, but ignored in editor search)
 # *.pb.go — we DO track these
 
-# Vault binary
-vault/vault-*
 .worktrees/
 .claude/worktrees/
 

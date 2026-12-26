@@ -3,7 +3,7 @@
 **Date:** 2026-02-26
 **Network:** zerone-localnet (4 validators, block ~150)
 **Binary:** build/zeroned
-**Tester:** Claude (automated e2e)
+**Tester:** an agent (automated e2e)
 
 ## Executive Summary
 

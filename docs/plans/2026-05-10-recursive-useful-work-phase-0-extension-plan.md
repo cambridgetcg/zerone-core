@@ -1,6 +1,6 @@
 # Recursive Useful-Work Phase 0 Extension — Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> Written in 2026 as step-by-step instructions for an agent. Kept as a record.
 
 > **Depends on:** `docs/plans/2026-05-10-useful-work-phase-0-plan.md` must complete first. This extension assumes `docs/USEFUL_WORK.md`, `.useful-work-hash`, `scripts/check_useful_work_hash.sh`, `x/creed/types/useful_work_creed.go`, and `tests/cross_stack/useful_work_invariants_test.go` already exist.
 
@@ -142,7 +142,7 @@ Genesis seed commitments for the Foundation lifecycle phase: axiom
 non-contradiction, versioned ontology, demonstrable methodology
 primitives. Sub-creed grows by amendment LIP (M3 gate).
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -212,7 +212,7 @@ docs(sub-creed): curation phase seed — C1, C2, C3
 Selectors are deterministic + auditable; no curation claim without
 published filter; corpus snapshots are content-addressed.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -279,7 +279,7 @@ docs(sub-creed): augmentation phase seed — A1, A2, A3
 Reproducible generation method; truth-floor as gate not slider;
 contrastive pairs grounded in verified facts.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -346,7 +346,7 @@ docs(sub-creed): training phase seed — T1, T2, T3
 Compute attestations are verifier-spot-checkable; manifests
 graph-pinned (TC2 binding); model cards declare evaluation lineage.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -413,7 +413,7 @@ docs(sub-creed): evaluation phase seed — E1, E2, E3
 Eval sets declare leakage-check method; runs replicable; gameability
 deprecates forward-only.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -481,7 +481,7 @@ Red-team artifacts disclose attack surface; capture-defense not
 self-attested by captured target; dispute traces preserve all
 positions (commitment 17 cross-binding).
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -555,7 +555,7 @@ Chain-modifying contributions name depends_on_marker + revert path;
 contributors recuse on own votes; reward-formula changes require
 simulation against history.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -622,7 +622,7 @@ docs(sub-creed): tools phase seed — TL1, TL2, TL3
 Tools declare deprecation policy; fee changes require notice window;
 no tool may bypass the truth-floor on verified-claim outputs.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -675,7 +675,7 @@ One per lifecycle phase that has its own sub-creed (Knowledge
 delegates to truth-seeking creed). Verification script in next task
 catches drift; cross-stack meta-test enforces in CI.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -788,7 +788,7 @@ scripts(sub-creeds): hash verification for 8 phase sub-creeds
 Mirror of check_creed_hash.sh + check_useful_work_hash.sh applied to
 each per-phase sub-creed. Catches drift in PRs and via make creed-check.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -845,7 +845,7 @@ The 8 per-phase sub-creed docs are now part of the same gate as the
 truth-seeking creed and useful-work creed. make creed-check (and
 therefore make pr-check) catches drift in any of them.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -935,7 +935,7 @@ Substrate, Tools. Knowledge delegates its sub-creed to the existing
 truth-seeking doctrine; the others have their own per-phase sub-creed
 docs in docs/sub_creeds/.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -1085,7 +1085,7 @@ amendment LIP (M3 governance gate); the on-chain x/work_creed
 PinnedSubCreed history (Phase 1+) takes over from this build-time
 baseline once amendments land.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -1240,7 +1240,7 @@ doc); 8 non-Knowledge phases each carry exactly 3 commitments at
 inception; codes globally unique; SubCreedFor lookup correct on
 known + unknown phases.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -1460,7 +1460,7 @@ tests that verify each sub-creed doc against CanonicalSubCreeds: count,
 codes, names, normalized hash. Failure attribution is per-phase, so
 amendment drift in any phase fails fast and points at the right doc.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -1567,7 +1567,7 @@ Phase 1+ when sub-creed amendments via gov LIP need on-chain
 handling. Mirror of x/creed PinnedCreed pattern at the per-phase
 granularity.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -1601,7 +1601,7 @@ tx.proto / query.proto yet, so no tx.pb.go / query.pb.go in this
 commit. Phase 1+ adds them when AnchorSubCreedPin / QueryPinAtVersion
 land.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -1783,7 +1783,7 @@ Phase 0 skeleton: ModuleName + StoreKey, empty codec registrations
 GenesisState.Validate() catching out-of-range phases, accidental
 Knowledge pin (delegates), version gaps, hash-length errors.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -2074,7 +2074,7 @@ unit tests cover the roundtrip + the three rejection paths + iteration
 order + absent-phase behavior. Phase 1+ adds msg/query servers atop
 this skeleton.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -2261,7 +2261,7 @@ purpose, the Knowledge-delegation rule, and the Phase 1+ extension
 roadmap (MsgAnchorSubCreedPin, QueryPinAtVersion, SubCreedAmended
 event).
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -2441,7 +2441,7 @@ module manager, sets genesis order after creed. Inception pins for
 at chain init via loadInceptionSubCreedPins helper, mirroring the
 existing creed-pin populator pattern.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
