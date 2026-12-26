@@ -1,6 +1,6 @@
 # Zerone seed list — intentionally empty
 #
-# The live networks predate the consolidated source head. No seed identity is
+# The live network, zerone-1, predates the consolidated source head. No seed identity is
 # published here because current main is not an authorised join/replay binary.
 #
 # Do not populate config.toml from a historical seed or run
@@ -10,5 +10,6 @@
 #
 # Read:
 #   docs/VALIDATOR-GUIDE.md
-#   networks/zerone-testnet-1/README.md
-#   deploy/testnet/JOIN.md
+#
+# zerone-testnet-1 was retired on 2026-12-09 (stopped at height 4959618);
+# its status and archived evidence are in networks/zerone-testnet-1/README.md.

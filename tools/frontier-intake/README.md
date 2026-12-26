@@ -1,8 +1,8 @@
 # frontier-intake
 
 Client-side intake pipeline for the math breakthrough register: validated
-register entries become `x/knowledge` claims, panel-verified into facts on the
-live zerone networks. Shells the `zeroned` CLI; contains no consensus code and
+register entries become `x/knowledge` claims, panel-verified into facts on a
+live zerone network. Shells the `zeroned` CLI; contains no consensus code and
 persists a distinct Ed25519 identity key for each registered operator key.
 Normative context: `docs/specs/math-frontier-absorption-v0.md`. Every CLI and
 artifact-build invocation requires the audited Bun 1.3.5 runtime exactly; the
@@ -16,6 +16,11 @@ bun intake.ts submit --network zerone-testnet-1 --live-ack=zerone-testnet-1 --ba
 bun intake.ts panel  --network zerone-testnet-1 --live-ack=zerone-testnet-1 --watch
 bun intake.ts status --network zerone-testnet-1
 ```
+
+`zerone-testnet-1` was retired on 2026-12-09, so read these commands for their
+form only. Don't run `setup`, `submit` or `panel` for it: `setup` would still make
+keys, and no chain answers. `status` still prints a local round ledger, but its
+chain reads fail.
 
 On macOS, build the descriptor-bound ACL inspector once from the repository
 root before running setup or loading identity state:

@@ -49,7 +49,7 @@ Zerone has five main pieces:
    and other state; validators agree on blocks.
 3. **Separate networks running different versions.** `zerone-1` is the legacy
    custodial ledger. `zerone-dev-1` is the shared development network for claim
-   work. `zerone-testnet-1` is an older test network. `zerone-2` is an unactivated
+   work. `zerone-testnet-1` was a test network, retired on 2026-12-09. `zerone-2` is an unactivated
    successor release kit. They are not aliases for one chain.
 4. **Local tools and clients.** The CLI, TypeScript SDK and Python helpers prepare
    signed actions, run nodes, inspect records, or preserve research files.
@@ -108,7 +108,7 @@ Source: [website build](../dashboard/vite.config.ts),
 | **Fly.io / `zerone-1`** | Historical custodial ledger and its RPC/REST services | Public status responds as `zerone-1`; this is an older application lineage, not a deployment of current `main`. |
 | **Fly.io / `zerone-rpc`** | Stateless, restricted HTTPS access to legacy queries | Public `/rpc/status` responds; the knowledge view uses this edge. It is not an independent validator. |
 | **Fly.io / `zerone-dev-1`** | Persistent shared development node, gateway and prefunded faucet | Public runtime reports knowledge **11**, source `5542b221`; separate genesis, state and development funds. |
-| **Fly.io / `zerone-testnet-1`** | Legacy testing/history | Responding as the separate old test ledger; current-source join scripts are not a compatibility promise. |
+| **`zerone-testnet-1`** | Retired test network | Stopped at height 4959618 on 2026-12-09. No endpoint answers; the [archived evidence](../networks/zerone-testnet-1/README.md) is a release download. |
 | **`zerone-local-*`** | Disposable local development and workflow exercises | Runs on a participant's own machine; test actors and funds. |
 | **Legacy observer package** | Let another operator keep a non-signing copy of `zerone-1` | Separately pinned legacy build and signed bootstrap material; it does not add consensus voting power. |
 | **`zerone-2` release kit** | Prepare a future successor, private validator and public query edge | Source/rehearsal machinery; launch remains unactivated. |
