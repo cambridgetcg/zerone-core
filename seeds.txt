@@ -1,6 +1,6 @@
 # Zerone seed list — intentionally empty
 #
-# The live networks predate the consolidated source head. No seed identity is
+# The live network, zerone-1, predates the consolidated source head. No seed identity is
 # published here because current main is not an authorised join/replay binary.
 #
 # Do not populate config.toml from a historical seed or run

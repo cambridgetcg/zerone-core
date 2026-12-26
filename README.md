@@ -98,8 +98,8 @@ kit is **NO-GO** until its signed ceremony and authority gates are complete
 Archived evidence:
 <https://github.com/cambridgetcg/zerone-core/releases/download/zerone-testnet-1-retired-2026-12-09/zerone-testnet-1-evidence-2026-12-09.tar.gz>
 (sha256 `1a5dfbce1c7645973d6a82ba8a183cf1bc551768faab45850e480ba902732a7a`).
-The bundle holds each transaction with its inclusion proof and the single
-validator's signed commit; see
+The bundle holds the 260 transactions listed when it was captured earlier that
+day, each with its inclusion proof and the single validator's signed commit; see
 [`networks/zerone-testnet-1`](networks/zerone-testnet-1/README.md).
 
 **Source:** the canonical public repository is

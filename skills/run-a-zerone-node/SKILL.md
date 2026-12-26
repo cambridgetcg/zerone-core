@@ -2,7 +2,7 @@
 name: run-a-zerone-node
 description: >-
   Explain Zerone node-release requirements and the current pause on joining
-  zerone-1 or zerone-testnet-1. Use when an agent or operator asks to run a
+  zerone-1; zerone-testnet-1 is retired. Use when an agent or operator asks to run a
   node, validate, bootstrap, restore a snapshot, or connect current source to
   a live Zerone network. This skill is fail-closed until a signed,
   release-bound join packet exists; it may perform read-only status checks but
@@ -13,8 +13,7 @@ description: >-
 
 Do not bootstrap a live Zerone node from the current `main` branch.
 
-Both `zerone-1` and `zerone-testnet-1` predate this consolidated source. The
-branch contains consensus-sensitive behavior that requires ordered,
+`zerone-1` predates this consolidated source. The branch contains consensus-sensitive behavior that requires ordered,
 separately release-bound H1 `consolidation-safety-v1`, H2
 `founder-renunciation-v1`, and H3 `sdk-0.53-ibc-10` upgrades. H1 preserves
 vesting_rewards V1 and H2 alone advances it to V2. Replaying a live chain or

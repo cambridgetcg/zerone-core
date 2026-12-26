@@ -5,8 +5,11 @@ Archived evidence:
 <https://github.com/cambridgetcg/zerone-core/releases/download/zerone-testnet-1-retired-2026-12-09/zerone-testnet-1-evidence-2026-12-09.tar.gz>
 (sha256 `1a5dfbce1c7645973d6a82ba8a183cf1bc551768faab45850e480ba902732a7a`).
 
-The bundle holds each transaction with its inclusion proof and the single
-validator's signed commit. The former public RPC
+The bundle holds the 260 transactions the chain had listed when it was captured
+(about 02:20 UTC that day, height 4944102), each with its inclusion proof and the
+single validator's signed commit. The chain ran on to height 4959618, a figure
+taken from the node's own log when it was stopped; a transaction made in between
+would not be in the bundle. The former public RPC
 (`http://37.16.28.121:26657`) and LCD (`:1317`) no longer answer. Testnet
 state had play value only.
 
