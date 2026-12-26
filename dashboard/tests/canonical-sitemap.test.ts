@@ -58,11 +58,13 @@ describe("canonical links point every page at its zerone.ai URL", () => {
     assert.ok(!sitemap.some((loc) => loc.includes("404")));
   });
 
-  it("redirects only the published AdaGrad evidence base, to its evidence page", () => {
+  it("redirects only the published AdaGrad evidence base and the old guide address", () => {
     // claim.json names this folder as its evidence base, and no page lives there.
     const rules = read("public/_redirects").split("\n").filter((line) => line.trim() !== "" && !line.startsWith("#"))
       .map((line) => line.trim().split(/\s+/u));
-    assert.deepEqual(rules, [["/research/adagrad/v1/", "/research/adagrad/", "302"], ["/research/adagrad/v1", "/research/adagrad/", "302"]]);
+    assert.deepEqual(rules, [["/research/adagrad/v1/", "/research/adagrad/", "302"], ["/research/adagrad/v1", "/research/adagrad/", "302"],
+      ["/guide", "/understand/", "302"], ["/guide/", "/understand/", "302"]]);
+    assert.ok(sitemap.includes("https://zerone.ai/understand/"));
     const claim = JSON.parse(read("public/research/adagrad/v1/claim.json")) as { evidence_base_url?: string };
     assert.equal(claim.evidence_base_url, "https://zerone.ai/research/adagrad/v1/");
     assert.ok(sitemap.includes("https://zerone.ai/research/adagrad/"));
