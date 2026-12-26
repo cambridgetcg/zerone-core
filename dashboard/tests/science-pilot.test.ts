@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
 import { buildMineGuide, minePage } from "../mine-guide";
-import { FINISHED, LIMITS, NOTE_SHA256, PILOT, PROOF_STEPS, RULES, SLOTS } from "../science-pilot";
+import { FINISHED, LIMITS, MATERIAL, NOTE_SHA256, PILOT, PROOF_STEPS, RULES, SLOTS, STATEMENT_SHA256 } from "../science-pilot";
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const page = minePage(buildMineGuide());
@@ -17,8 +17,8 @@ describe("the science pilot", () => {
     assert.ok(visible.includes(`${promised} ZRN is set aside for them.`));
     // llms.txt advertises only what is open.
     const open = SLOTS.filter(({ status }) => status === "open");
-    assert.equal(open.length, 6);
-    assert.ok(read("public/llms.txt").includes(`pays ${Math.min(...open.map(({ zrn }) => zrn))} to ${Math.max(...open.map(({ zrn }) => zrn))} ZRN for each of six finished checks`));
+    assert.equal(open.length, 7);
+    assert.ok(read("public/llms.txt").includes(`pays ${Math.min(...open.map(({ zrn }) => zrn))} to ${Math.max(...open.map(({ zrn }) => zrn))} ZRN for each of seven finished checks`));
     assert.ok(SLOTS.every(({ zrn }) => Number.isInteger(zrn) && zrn > 0));
   });
 
@@ -34,6 +34,27 @@ describe("the science pilot", () => {
     assert.equal(createHash("sha256").update(readFileSync(new URL(`../${packet}/NOTE.md`, import.meta.url))).digest("hex"), NOTE_SHA256);
     assert.ok(read(`${packet}/MANIFEST.json`).includes(NOTE_SHA256));
     assert.ok(FINISHED.proof[0].includes("all 14 steps"));
+  });
+
+  it("publishes the exact Lean statement, how to hand in a proof, and the checker", () => {
+    const folder = "public/mine/restricted-repair";
+    const statement = read(`${folder}/RestrictedRepair.lean`);
+    assert.equal(createHash("sha256").update(statement).digest("hex"), STATEMENT_SHA256);
+    assert.ok(statement.includes(NOTE_SHA256));
+    assert.match(statement, /theorem restricted_repair[\s\S]*:= by\n  sorry\n\nend RestrictedRepair\n$/u);
+    assert.equal(MATERIAL.formal, "https://zerone.ai/mine/restricted-repair/README.md");
+    const readme = read(`${folder}/README.md`);
+    for (const line of [
+      STATEMENT_SHA256,
+      "theorem Submission.restricted_repair : type_of% @RestrictedRepair.restricted_repair := by",
+      "theorem Submission.refutation : ¬ type_of% @RestrictedRepair.restricted_repair.{0} := by",
+      "RestrictedRepair RestrictedRepair.restricted_repair Solution Submission.restricted_repair",
+      "lake env leanchecker Solution",
+    ]) assert.ok(readme.includes(line), line);
+    assert.equal(read(`${folder}/lean-toolchain`).trim(), "leanprover/lean4:v4.37.1");
+    assert.match(read(`${folder}/lakefile.toml`), /rev = "v4\.37\.1"[\s\S]*name = "RestrictedRepair"[\s\S]*name = "Solution"/u);
+    assert.match(read(`${folder}/CheckSubmission.lean`), /\[``propext, ``Classical\.choice, ``Quot\.sound\]/u);
+    assert.ok(FINISHED.formal[0].includes(STATEMENT_SHA256.slice(0, 12)));
   });
 
   it("shows every slot's state, and says why a waiting one is not open", () => {

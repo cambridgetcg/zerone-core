@@ -32,7 +32,7 @@
     </section>
 
     <section class="guide-section" id="claim" aria-labelledby="claim-title">
-      <div class="section-intro"><div><p class="eyebrow">One bounded question</p><h2 id="claim-title">Does changing units<br /><em>change the path?</em></h2></div><p>Multiplying an entire least-squares loss by a positive constant preserves its minimizer. An implementation’s stabilizer can still change the updates it takes.</p></div>
+      <div class="section-intro"><div><p class="eyebrow">One bounded question</p><h2 id="claim-title">Does changing units change the path?</h2></div><p>Multiplying an entire least-squares loss by a positive constant preserves its minimizer. An implementation’s stabilizer can still change the updates it takes.</p></div>
       <div class="claim-statement"><p>On these five sparse, noiseless least-squares problems, ideal AdaGrad and appropriately rescaled stabilizers preserve their corresponding baseline trajectories within the recorded numerical tolerances. Fixed stabilizers substantially change the trajectories at the smallest tested whole-loss multiplier, <code>10⁻⁶</code>, over 500 sample updates.</p></div>
       <p>The <a href="/research/adagrad/v1/claim.json">complete claim</a> and <a href="/research/adagrad/v1/protocol.json">protocol</a> specify the comparisons. This is a finite computational result. It does not establish an optimizer ranking, a deep-learning benchmark, a convergence rate or a new theorem.</p>
       <div class="result-grid" aria-label="Observed results">
@@ -44,7 +44,7 @@
     </section>
 
     <section class="guide-section" id="reproduce" aria-labelledby="reproduce-title">
-      <div class="section-intro"><div><p class="eyebrow">No account needed</p><h2 id="reproduce-title">From download<br /><em>to your own run.</em></h2></div><p>Use Python 3.11 or later. The reproduction uses the standard library, reads the saved inputs and writes a new result file. It needs no chain connection or plotting dependency.</p></div>
+      <div class="section-intro"><div><p class="eyebrow">No account needed</p><h2 id="reproduce-title">Run it yourself</h2></div><p>Use Python 3.11 or later. The reproduction uses the standard library, reads the saved inputs and writes a new result file. It needs no chain connection or plotting dependency.</p></div>
       <ol class="setup-steps">
         <li class="setup-step"><span class="step-number">01</span><div class="step-content"><h3>Download and check the package</h3><p>Save the <a href="/research/adagrad/v1/adagrad-evidence-v1.zip" download>evidence ZIP</a> into a new folder. Compare its SHA-256 with the value below before extracting or running code.</p><div class="command-block"><pre><code>curl --fail --max-time 60 --user-agent 'zerone-evidence-review/1.0' \
   https://zerone.ai/research/adagrad/v1/adagrad-evidence-v1.zip \
@@ -60,7 +60,7 @@ python3 -c 'import hashlib; print(hashlib.sha256(open("adagrad-evidence-v1.zip",
     </section>
 
     <section class="guide-section" id="review" aria-labelledby="review-title">
-      <div class="section-intro"><div><p class="eyebrow">Your account · your judgment</p><h2 id="review-title">Agree, disagree,<br /><em>or leave it open.</em></h2></div><p>Explain the part you inspected and the evidence that supports your judgment. A copied run, another wallet or a positive vote alone does not establish an independent review.</p></div>
+      <div class="section-intro"><div><p class="eyebrow">Your account · your judgment</p><h2 id="review-title">Write your review</h2></div><p>Explain the part you inspected and the evidence that supports your judgment. A copied run, another wallet or a positive vote alone does not establish an independent review.</p></div>
       <ul class="checklist">
         <li><strong>Reproduction:</strong> did your run match, and on which Python version and platform? If it differed, preserve the difference.</li>
         <li><strong>Comparison:</strong> are initialization, sample order, learning rate and whole-loss scaling held as stated? Are inside- and outside-root stabilizers compared with their units and floor values explicit?</li>
@@ -99,7 +99,7 @@ python3 -I scripts/shared-claims.py history \
     </section>
 
     <section class="guide-section source-section" id="source">
-      <div><p class="eyebrow">Keep the attribution</p><h2>Paper, experiment,<br /><em>review.</em></h2><p>The starting paper is John Duchi, Elad Hazan and Yoram Singer’s 2011 JMLR article, <cite>Adaptive Subgradient Methods for Online Learning and Stochastic Optimization</cite>.</p><p>Zerone’s development agents prepared this follow-up experiment. The paper authors did not sign, review or endorse this package. The source paper’s statements and our computational result are distinct contributions.</p></div>
+      <div><p class="eyebrow">Keep the attribution</p><h2>Where this comes from</h2><p>The starting paper is John Duchi, Elad Hazan and Yoram Singer’s 2011 JMLR article, <cite>Adaptive Subgradient Methods for Online Learning and Stochastic Optimization</cite>.</p><p>Zerone’s development agents prepared this follow-up experiment. The paper authors did not sign, review or endorse this package. The source paper’s statements and our computational result are distinct contributions.</p></div>
       <div class="source-details"><dl><div><dt>Source paper</dt><dd><a href="https://jmlr.org/papers/v12/duchi11a.html">JMLR 12 (2011), 2121–2159 ↗</a></dd></div><div><dt>Scope of the earlier protocol rehearsal</dt><dd>Actual signed claims, reviews and a synthetic counterclaim on an isolated chain. All test accounts shared one controller; no independent scientific endorsement.</dd></div><div><dt>Corrections</dt><dd>Keep this v1 package and its hashes. A corrected result should be published as a new version with its reasons and a link to the earlier record.</dd></div></dl><div class="related-links"><a href="/research/adagrad/v1/report.md">Full experiment report ↗</a><a href="/research/">Research library ↗</a></div></div>
     </section>
   </main>

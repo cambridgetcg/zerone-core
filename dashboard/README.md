@@ -395,7 +395,7 @@ their home network (for now no one else's: `seatOwnership` is
 `our-own-macs-only`), run with `skills/run-a-private-zerone-net`. It says
 who can join and which checks apply (invitations decide; addresses must be
 private; only seat node keys may connect), what a seat needs and how it joins, the dated 2026-10-17 two-Mac run with its limits, and a roadmap whose
-stages open on gates, not dates. It publishes no genesis, peer address,
+stages open on conditions, not dates. It publishes no genesis, peer address,
 invitation or kit. The build pins that skill's `scripts/private-net.py` from
 HEAD exactly as it pins the local helper. A seat still checks its kit against
 the sha256 in its own invitation.

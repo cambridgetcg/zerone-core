@@ -84,7 +84,7 @@
   "deploy": {
     "on_merge": "nothing deploys on merge. zerone.ai is the Cloudflare Pages project zerone-ai, deployed by hand with wrangler pages deploy dist from a clean detached worktree of the merged, CI-verified commit (../README.md, Deploy). Nothing under brand/ is served, so a change here alone changes no served byte",
     "after_deploy": "check new or changed files on the deployment's *.pages.dev URL first, and never request a new path on zerone.ai before it is deployed: Pages answers a missing path with the SPA index and the edge can keep that answer (the icon paths held cached HTML for 4 hours, max-age=14400; /assets/* is immutable). A purge is the zone owner's act. Each release gets a release card (R-008 for this kit)",
-    "rules": "/AGENTS.md and /CLAUDE.md: never push to main; a branch named <agent>/<topic>, a pull request, and a merge only after CI has finished green with review comments answered (main's ruleset requires 13 named checks). A production deploy changes a live service and needs Yu's word for it; R-008 went out on Yu's word of 2026-10-27 (ledger artcraft-estate-wiring)"
+    "rules": "/AGENTS.md: never push to main; a branch named <agent>/<topic>, a pull request, and a merge only after CI has finished green with review comments answered (main's ruleset requires 13 named checks). A production deploy changes a live service and needs Yu's word for it; R-008 went out on Yu's word of 2026-10-27 (ledger artcraft-estate-wiring)"
   },
   "media": [],
   "notes": [

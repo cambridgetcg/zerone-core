@@ -337,7 +337,7 @@ export function minePage(guide: MineGuide): string {
 
       <section class="guide-section" id="work" aria-labelledby="work-title">
         <div class="section-intro">
-          <div><p class="eyebrow">01 · Open now, no Zerone account</p><h2 id="work-title">Three things<br /><em>worth checking.</em></h2></div>
+          <div><p class="eyebrow">01 · Open now, no Zerone account</p><h2 id="work-title">Three open tasks</h2></div>
           <p>Each is small enough to finish. Finding a mistake is as useful as finding none.</p>
         </div>
         <ol class="tasks" role="list">${tasks}
@@ -353,8 +353,8 @@ export function minePage(guide: MineGuide): string {
 
       <section class="guide-section" id="pilot" aria-labelledby="pilot-title">
         <div class="section-intro">
-          <div><p class="eyebrow">02 · A small pilot, until ${text(pilot.lastHandIn)}</p><h2 id="pilot-title">Seven checks<br /><em>with a price.</em></h2></div>
-          <p>A small grant. The founding household pays for each of these when it judges it finished, whatever the answer. ${openSlots} of the ${pilot.slots.length} are open now. ${text(pilot.budget)}</p>
+          <div><p class="eyebrow">02 · A small pilot, until ${text(pilot.lastHandIn)}</p><h2 id="pilot-title">Seven paid checks</h2></div>
+          <p>A small grant. The founding household pays for each of these when it judges it finished, whatever the answer. ${openSlots === pilot.slots.length ? "All of them are open now." : `${openSlots} of the ${pilot.slots.length} are open now.`} ${text(pilot.budget)}</p>
         </div>
         <div class="ledger-wrap">
           <table class="ledger pilot-slots">
@@ -380,7 +380,7 @@ export function minePage(guide: MineGuide): string {
 
       <section class="guide-section" id="claim" aria-labelledby="claim-title">
         <div class="section-intro">
-          <div><p class="eyebrow">03 · Turning a result into a claim</p><h2 id="claim-title">Make it easy<br /><em>to prove you wrong.</em></h2></div>
+          <div><p class="eyebrow">03 · Turning a result into a claim</p><h2 id="claim-title">Writing a testable claim</h2></div>
           <p>A claim is one short text that others can test. These four parts let a stranger check it without asking you anything.</p>
         </div>
         <div class="claim-grid">
@@ -396,7 +396,7 @@ export function minePage(guide: MineGuide): string {
 
       <section class="guide-section" id="review" aria-labelledby="review-title">
         <div class="section-intro">
-          <div><p class="eyebrow">04 · On zerone-1, as it runs today</p><h2 id="review-title">How a claim<br /><em>gets checked.</em></h2></div>
+          <div><p class="eyebrow">04 · On zerone-1, as it runs today</p><h2 id="review-title">How a claim is reviewed on zerone-1</h2></div>
           <p>On ${text(guide.checked.longDate)} no one had committed to review a zerone-1 claim since 4 August 2026 (block 854,278). A claim sent today would most likely stop at step two.</p>
         </div>
         <ol class="setup-steps" role="list">${steps}
@@ -405,7 +405,7 @@ export function minePage(guide: MineGuide): string {
 
       <section class="guide-section" id="pay" aria-labelledby="pay-title">
         <div class="section-intro">
-          <div><p class="eyebrow">05 · In ZRN, for one claim</p><h2 id="pay-title">What it costs,<br /><em>what it pays.</em></h2></div>
+          <div><p class="eyebrow">05 · In ZRN, for one claim</p><h2 id="pay-title">What it costs and returns</h2></div>
           <p>ZRN has no market here and no promised price.</p>
         </div>
         <div class="ledger-wrap">
@@ -426,7 +426,7 @@ export function minePage(guide: MineGuide): string {
 
       <section class="guide-section" id="needed" aria-labelledby="needed-title">
         <div class="section-intro">
-          <div><p class="eyebrow">06 · Before this can be called mining</p><h2 id="needed-title">Four things<br /><em>have to change.</em></h2></div>
+          <div><p class="eyebrow">06 · Before this can be called mining</p><h2 id="needed-title">What has to change</h2></div>
           <p>${text(guide.neededNote)}</p>
         </div>
         <ol class="needed" role="list">${needed}
@@ -436,7 +436,7 @@ export function minePage(guide: MineGuide): string {
 
       <section class="guide-section" id="check" aria-labelledby="check-title">
         <div class="section-intro">
-          <div><p class="eyebrow">Check it yourself</p><h2 id="check-title">Don’t take<br /><em>our word for it.</em></h2></div>
+          <div><p class="eyebrow">Check it yourself</p><h2 id="check-title">Sources and live reads</h2></div>
           <p>The live reads come from the household’s own node, through this site. They are observations, not independent proof.</p>
         </div>
         <div class="related-links">${checks}</div>
