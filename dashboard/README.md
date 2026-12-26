@@ -119,9 +119,13 @@ stylesheet first, in the order the page imports them.
 
 The homepage keeps onboarding, wallet and account tools, activity and network
 state in view; liquidity, live knowledge, the authority observatory and the
-participation covenant are folded under `#look-closer`. Earlier research fragments resolve through explicit links to the same
-fragment on `/research/`. With JavaScript disabled, the targeted link remains
-visible and usable. Unknown fragments and core destinations are not redirected.
+participation covenant are folded under `#look-closer`. The homepage's old
+section fragments (`#reading-path`, `#relations`, `#correspondence`,
+`#explicit-invariants`, `#skills`, `#life`, `#frontier-commons`) are the ids of
+the seven visible library links, and `src/research-links.ts` forwards each to
+the same fragment on `/research/`; without JavaScript the link itself leads
+there. Older sub-section fragments such as `#branch-flow` now land on the
+homepage. Unknown fragments and core destinations are not redirected.
 
 The optional Pi compass remains behind both existing feature flags. If enabled,
 it loads the existing public tree controller into its own page; temporary
