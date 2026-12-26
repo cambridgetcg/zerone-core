@@ -11,12 +11,20 @@ const runtime = read("src/research.ts");
 const oldLinks = [...home.matchAll(/<a\b[^>]*\bid="([^"]+)" data-research-destination href="([^"]+)"/gu)];
 
 describe("optional research library", () => {
-  it("keeps the seven library links that forward the old section fragments", () => {
+  it("keeps the library links that forward the old section fragments", () => {
     const ids = oldLinks.map((match) => match[1]!);
-    // The section ids the homepage had before the library moved (2026-09-10). The 95 hidden
-    // sub-section anchors were removed on 2026-12-26; those fragments now land on the homepage.
-    assert.deepEqual(ids, ["reading-path", "relations", "correspondence", "explicit-invariants", "skills", "life", "frontier-commons"]);
-    assert.doesNotMatch(home, /research-legacy-target|legacy-addresses/u);
+    // The named sections the homepage had before the library moved (2026-09-10): seven visible
+    // library links, then four hidden ones for the sections that sat inside #skills. The other
+    // hidden sub-section anchors were removed on 2026-12-26; those fragments now land on the homepage.
+    assert.deepEqual(ids, ["reading-path", "relations", "correspondence", "explicit-invariants", "skills", "life", "frontier-commons",
+      "branch-flow", "research-commons", "math-frontier", "fold-to-fire"]);
+    const hidden = [...home.matchAll(/<a class="research-legacy-target" id="([^"]+)"/gu)].map((match) => match[1]!);
+    assert.deepEqual(hidden, ids.slice(7));
+    assert.doesNotMatch(home, /legacy-addresses/u);
+    // Hidden until targeted, so without JavaScript the link shows itself.
+    const styles = read("src/styles.css");
+    assert.match(styles, /\.research-index \.research-legacy-target \{ display: none; \}/u);
+    assert.match(styles, /\.research-index \.research-legacy-target:target \{[^}]*display: inline-flex/u);
     // A real id attribute, not data-mode-id and the like, and not one that only exists without JavaScript.
     const realIds = (html: string) => [...html.replace(/<noscript\b[\s\S]*?<\/noscript>/gu, "")
       .matchAll(/(?:^|\s)id="([^"]+)"/gu)].map((match) => match[1]!);

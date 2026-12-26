@@ -125,10 +125,13 @@ state in view; liquidity, live knowledge, the authority observatory and the
 participation covenant are folded under `#look-closer`. The homepage's old
 section fragments (`#reading-path`, `#relations`, `#correspondence`,
 `#explicit-invariants`, `#skills`, `#life`, `#frontier-commons`) are the ids of
-the seven visible library links, and `src/research-links.ts` forwards each to
-the same fragment on `/research/`; without JavaScript the link itself leads
-there. Older sub-section fragments such as `#branch-flow` now land on the
-homepage. Unknown fragments and core destinations are not redirected.
+the seven visible library links. The four named sections that sat inside
+`#skills` (`#branch-flow`, `#research-commons`, `#math-frontier`,
+`#fold-to-fire`) keep hidden links in the same list, shown only when targeted.
+`src/research-links.ts` forwards each of the eleven to the same fragment on
+`/research/`; without JavaScript the link itself leads there. Older headings,
+roots and other sub-section fragments, such as `#reading-path-title`, now land
+on the homepage. Unknown fragments and core destinations are not redirected.
 
 The optional Pi compass remains behind both existing feature flags. If enabled,
 it loads the existing public tree controller into its own page; temporary
