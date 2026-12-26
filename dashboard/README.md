@@ -17,7 +17,11 @@ dates and detail folded under `details.truth-more`), `#onboarding`,
 The authority observatory, knowledge geometry, liquidity settings and the
 participation compact sit folded under `#look-closer`. The three explorers
 initialise only when their fold is opened or their fragment is the landing
-hash, so a first visit fetches none of their artifacts. `#authority`,
+hash, so a first visit fetches none of their code, styles or artifacts: each
+loads its module and its own stylesheet (`src/authority-geometry.css`,
+`src/knowledge-geometry.css`, `src/frontier-participation.css`) with a dynamic
+`import()` at that moment. The folds' placeholder, loading and error styles
+stay in `styles.css`. `#authority`,
 `#understanding`, `#liquidity` and `#participate` open their fold on load and
 on `hashchange`. Visible homepage links go only to places a visitor can open;
 `tests/homepage-purpose.test.ts` holds that order and these boundaries.
