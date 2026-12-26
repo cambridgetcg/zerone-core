@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { buildDevelopmentProfile, DEVELOPMENT_GATEWAY, type DevelopmentPublication } from "../development-profile";
+import { buildDevelopmentProfile, DEVELOPMENT_GATEWAY, DEVELOPMENT_PAUSE, type DevelopmentPublication } from "../development-profile";
 import { researchReviewPage } from "../research-review-page";
 import { readClaimHistory } from "../src/development-reader";
 
@@ -50,7 +50,28 @@ describe("research workflow publication injection", () => {
     assert.ok(html.includes(`data-predecessor-descriptor-sha256="${predecessor}"`));
     assert.ok(html.includes(`data-genesis-sha256="${publication.genesis_sha256}"`));
     assert.ok(html.includes(`tree/${source}/tools/research-review`));
-    assert.doesNotMatch(html, /RESEARCH_DEVELOPMENT_PINS|tree\/main\/tools\/research-review/u);
+    assert.doesNotMatch(html, /RESEARCH_DEVELOPMENT_PINS|RESEARCH_DEVELOPMENT_PAUSE|tree\/main\/tools\/research-review/u);
+    assert.doesNotMatch(html, /id="research-development-paused"/u);
+  });
+  it("offers no history read while the development network is paused, and says so beside the read control", () => {
+    const pause = { last_block: "123", last_block_at: "2099-01-01T00:00:00Z", stopped_on: "2099-01-02" };
+    const html = researchReviewPage(page, buildDevelopmentProfile(source, publication, undefined, pause));
+    assert.doesNotMatch(html, /id="research-development-reader"|data-descriptor-sha256|data-predecessor-descriptor-sha256/u);
+    assert.match(html, /id="workflow-read"[^>]*disabled/u);
+    const actions = html.indexOf('<div class="workflow-actions">');
+    const notice = html.indexOf('<p id="research-development-paused" class="notice">');
+    assert.ok(actions >= 0 && notice > actions && notice < html.indexOf("</div>", html.indexOf('id="workflow-read"')) + 30, "the notice follows the read control");
+    assert.match(html, /Native history reads are paused\. The development network, zerone-dev-1, made its last block, 123, at 2099-01-01T00:00:00Z\. Since 2099-01-02 it is started only when it is needed/u);
+    assert.match(html, /<a href="\/development\/">The development page<\/a> says when reads return\.<\/p>/u);
+    assert.doesNotMatch(html, /RESEARCH_DEVELOPMENT_P(?:INS|AUSE)/u);
+    // The pause this build carries (when there is one) takes the same path.
+    if (DEVELOPMENT_PAUSE) {
+      const current = researchReviewPage(page, buildDevelopmentProfile(source, publication, undefined, DEVELOPMENT_PAUSE), predecessor);
+      assert.doesNotMatch(current, /id="research-development-reader"/u);
+      assert.ok(current.includes(`made its last block, ${DEVELOPMENT_PAUSE.last_block}, at ${DEVELOPMENT_PAUSE.last_block_at}.`));
+    }
+    const runtime = readFileSync(new URL("../src/research-review.ts", import.meta.url), "utf8");
+    assert.match(runtime, /document\.getElementById\("research-development-paused"\)/u);
   });
   it("provides no read configuration without a verified publication", () => {
     const html = researchReviewPage(page, buildDevelopmentProfile(source));

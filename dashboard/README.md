@@ -347,7 +347,10 @@ scientific content.
 Opening files causes no upload, persistent storage or network read. The
 fictional example is fetched only when selected. A workflow with a successful
 bound receipt can explicitly read the published development descriptor and
-claim history; only the public claim ID leaves the browser. Preparing and
+claim history; only the public claim ID leaves the browser. While
+`DEVELOPMENT_PAUSE` in `development-profile.ts` is set, the page carries no
+read configuration and says beside the read control that reads are paused,
+as `/development/` does. Preparing and
 downloading stay local, while submission and review use the participant's
 own client. Workflow downloads contain the complete journal, including entries
 after the displayed cutoff.
