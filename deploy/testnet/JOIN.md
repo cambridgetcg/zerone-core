@@ -1,5 +1,13 @@
 # `zerone-testnet-1` — Legacy Network Notice
 
+> **Retired.** `zerone-testnet-1` was retired on 2026-12-09 (stopped at
+> height 4959618). Archived evidence:
+> <https://github.com/cambridgetcg/zerone-core/releases/download/zerone-testnet-1-retired-2026-12-09/zerone-testnet-1-evidence-2026-12-09.tar.gz>
+> (sha256 `1a5dfbce1c7645973d6a82ba8a183cf1bc551768faab45850e480ba902732a7a`).
+> The endpoints below no longer answer; the rest of this page is kept as
+> history. Current status:
+> [`networks/zerone-testnet-1`](../../networks/zerone-testnet-1/README.md).
+
 `zerone-testnet-1` is live as a resettable, play-value legacy network. Its
 public RPC was observed serving blocks at `http://37.16.28.121:26657` on
 2026-07-29.

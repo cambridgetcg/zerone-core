@@ -32,14 +32,15 @@ curl -fsS http://169.155.55.44:26657/status |
   jq '{chain_id: .result.node_info.network,
        height: .result.sync_info.latest_block_height,
        catching_up: .result.sync_info.catching_up}'
-
-curl -fsS http://37.16.28.121:26657/status |
-  jq '{chain_id: .result.node_info.network,
-       height: .result.sync_info.latest_block_height,
-       catching_up: .result.sync_info.catching_up}'
 ```
 
-Treat those unsigned IP endpoints as observations, not as provenance.
+Treat that unsigned IP endpoint as an observation, not as provenance.
+
+`zerone-testnet-1` was retired on 2026-12-09 (stopped at height 4959618).
+Archived evidence:
+<https://github.com/cambridgetcg/zerone-core/releases/download/zerone-testnet-1-retired-2026-12-09/zerone-testnet-1-evidence-2026-12-09.tar.gz>
+(sha256 `1a5dfbce1c7645973d6a82ba8a183cf1bc551768faab45850e480ba902732a7a`).
+It has no endpoint left to check.
 
 ## Required before this skill can run a node
 

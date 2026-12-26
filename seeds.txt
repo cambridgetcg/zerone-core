@@ -10,5 +10,6 @@
 #
 # Read:
 #   docs/VALIDATOR-GUIDE.md
-#   networks/zerone-testnet-1/README.md
-#   deploy/testnet/JOIN.md
+#
+# zerone-testnet-1 was retired on 2026-12-09 (stopped at height 4959618);
+# its status and archived evidence are in networks/zerone-testnet-1/README.md.

@@ -1,5 +1,13 @@
 # Run a `zerone-testnet-1` Node — Paused
 
+> **Retired.** `zerone-testnet-1` was retired on 2026-12-09 (stopped at
+> height 4959618). Archived evidence:
+> <https://github.com/cambridgetcg/zerone-core/releases/download/zerone-testnet-1-retired-2026-12-09/zerone-testnet-1-evidence-2026-12-09.tar.gz>
+> (sha256 `1a5dfbce1c7645973d6a82ba8a183cf1bc551768faab45850e480ba902732a7a`).
+> There is no network left to run a node for; the rest of this page is kept
+> as history. Current status:
+> [`networks/zerone-testnet-1`](../../networks/zerone-testnet-1/README.md).
+
 The former bootstrap and validator instructions are retired.
 
 `zerone-testnet-1` remains live as a legacy, play-value network, but its running
