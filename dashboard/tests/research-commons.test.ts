@@ -53,7 +53,7 @@ const validatorSource = readFileSync(
   "utf8",
 );
 const stylesSource = readFileSync(
-  new URL("../src/styles.css", import.meta.url),
+  new URL("../src/research.css", import.meta.url),
   "utf8",
 );
 const headersSource = readFileSync(new URL("../public/_headers", import.meta.url), "utf8");

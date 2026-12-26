@@ -8,7 +8,9 @@ import { CORRESPONDENCE_GEOMETRY_SHA256 } from "../src/correspondence-geometry";
 import { EXPLICIT_INVARIANT_DISCIPLINE_SHA256 } from "../src/explicit-invariant-discipline";
 
 const html = readFileSync(new URL("../research/index.html", import.meta.url), "utf8");
-const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+// The reading path's own rules load only on /research/; the shared focus and motion rules stay in styles.css.
+const css = readFileSync(new URL("../src/research.css", import.meta.url), "utf8");
+const sharedCss = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
 const main = readFileSync(new URL("../src/research.ts", import.meta.url), "utf8");
 
 const REVIEWED_ARTIFACTS = [
@@ -345,7 +347,7 @@ describe("static dashboard reading path", () => {
       ".reading-path-link",
     );
     const reducedMotion = enclosedBlock(
-      css,
+      sharedCss,
       "@media (prefers-reduced-motion: reduce)",
     );
 
@@ -359,14 +361,13 @@ describe("static dashboard reading path", () => {
     assert.match(link, /min-width:\s*0/u);
     assert.match(link, /overflow-wrap:\s*anywhere/u);
     assert.match(focus, /z-index:\s*1/u);
-    assert.match(css, /:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--acid\)/su);
+    assert.match(sharedCss, /:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--acid\)/su);
     assert.match(mobile, /\.reading-path-link\s*\{[^}]*min-height:\s*0/su);
     assert.match(reducedMotion, /animation-duration:\s*0\.01ms\s*!important/u);
     assert.match(reducedMotion, /transition-duration:\s*0\.01ms\s*!important/u);
 
-    const featureCssStart = css.indexOf(".reading-path {");
-    const featureCssEnd = css.indexOf("\n  .section-heading {", featureCssStart);
-    assert.ok(featureCssStart >= 0 && featureCssEnd > featureCssStart);
-    assert.doesNotMatch(css.slice(featureCssStart, featureCssEnd), /@import|url\s*\(/iu);
+    // The whole research stylesheet, the reading path included, fetches nothing.
+    assert.ok(css.indexOf(".reading-path {") >= 0);
+    assert.doesNotMatch(css, /@import|url\s*\(/iu);
   });
 });

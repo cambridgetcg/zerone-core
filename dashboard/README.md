@@ -106,7 +106,12 @@ the introduction should request only static resources from its own origin.
 explicit invariants, constructive-intelligence tree and its overlays, living
 garden, and Frontier Commons. Their eleven controllers initialize only on
 that page. Standards JSON, evidence, status disclosures and native no-JavaScript
-accounts retain their existing content and byte protections.
+accounts retain their existing content and byte protections. Their styles live
+in `src/research.css`, which only `src/research.ts` imports, after
+`src/styles.css`; the homepage does not download them. Each rule there keeps
+the layer and media query it had in `styles.css`. Vite would link a page's own
+CSS before CSS it shares with other pages, so `vite.config.ts` links the shared
+stylesheet first, in the order the page imports them.
 
 The homepage keeps onboarding, wallet and account tools, activity and network
 state in view; liquidity, live knowledge, the authority observatory and the

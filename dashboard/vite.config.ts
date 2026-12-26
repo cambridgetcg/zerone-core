@@ -112,9 +112,36 @@ function observerPlugin(): Plugin {
   };
 }
 
+// A stylesheet that several pages import becomes a CSS-only chunk, and Vite links it
+// after the page's own CSS. On /research/ that would load research.css before
+// styles.css and hand ties between their rules to the wrong one. Link the stylesheets
+// shared by several pages first, the way each page imports them.
+function sharedStylesFirstPlugin(): Plugin {
+  const stylesheet = /<link rel="stylesheet"[^>]*?href="\/([^"]+\.css)"[^>]*>/gu;
+  return {
+    name: "shared-styles-first",
+    transformIndexHtml: {
+      order: "post",
+      handler: (html, context) => {
+        if (!context.bundle) return html;
+        const pages = new Map<string, number>();
+        for (const output of Object.values(context.bundle)) {
+          if (output.type !== "chunk" || !output.isEntry) continue;
+          for (const file of output.viteMetadata?.importedCss ?? []) pages.set(file, (pages.get(file) ?? 0) + 1);
+        }
+        const links = [...html.matchAll(stylesheet)];
+        const shared = (link: RegExpExecArray) => (pages.get(link[1] ?? "") ?? 0) > 1;
+        const ordered = [...links.filter(shared), ...links.filter((link) => !shared(link))];
+        let index = 0;
+        return html.replace(stylesheet, () => ordered[index++]?.[0] ?? "");
+      },
+    },
+  };
+}
+
 export default defineConfig({
   appType: "mpa",
-  plugins: [observerPlugin(), nodeGuidePlugin()],
+  plugins: [observerPlugin(), nodeGuidePlugin(), sharedStylesFirstPlugin()],
   resolve: { preserveSymlinks: true },
   server: {
     host: "127.0.0.1", port: 4173,
