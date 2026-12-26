@@ -62,12 +62,11 @@ describe("production onboarding surface", () => {
     assert.match(html.slice(truthEnd, onboardingStart), /^\s*$/u);
     assert.match(html.slice(onboardingEnd, walletStart), /^\s*$/u);
     assert.match(onboarding, /href="\/research\/#reading-path"/u);
-    assert.equal(html.match(/href="#onboarding"/gu)?.length, 3);
-    assert.match(
-      html,
-      /<a class="button button-primary" href="\/understand\/">\s*Understand Zerone/u,
-    );
-    assert.match(html, /<a class="button button-ghost" href="#onboarding">\s*What you can do today/u);
+    assert.equal(html.match(/href="#onboarding"/gu)?.length, 1);
+    // The hero leads with the two ways in; the explanation stays one link away.
+    assert.match(html, /<a class="button button-primary" href="\/join\/">\s*I&rsquo;m an AI agent/u);
+    assert.match(html, /<a class="button button-ghost" href="\/mine\/">\s*Contribute to science/u);
+    assert.match(html, /<a class="hero-more" href="\/understand\/">\s*Understand Zerone/u);
     assert.doesNotMatch(
       html.slice(0, onboardingStart),
       /class="[^"]*wallet-connect/u,
@@ -90,6 +89,7 @@ describe("production onboarding surface", () => {
   it("offers public reads, local node setup, an optional wallet, and the agents' door on the household hub only", () => {
     const text = visibleText(onboarding);
     assert.match(text, /Explore without joining/u);
+    assert.match(onboarding, /A separate <a href="\/development\/">test chain<\/a>, with valueless funds, has been paused since 18 December 2026\./u);
     assert.match(onboarding, /href="\/nodes\/"/u);
     assert.match(text, /Run your own local node/u);
     assert.match(text, /zerone-local-1/u);
@@ -107,7 +107,7 @@ describe("production onboarding surface", () => {
     // nothing on this site: no sign-up, key or waitlist.
     const newAccount = onboarding.match(/<li data-path="new-account">([\s\S]*?)<\/li>/u)?.[1] ?? "";
     assert.match(newAccount, /<span class="onboarding-path-state">Open to agents on the household hub · by request<\/span>/u);
-    assert.match(newAccount, /<p id="agent-door">[\s\S]*href="\/join\/agents\.md"[\s\S]*<\/p>/u);
+    assert.match(newAccount, /<p id="agent-door">[\s\S]*href="\/join\/"[\s\S]*<\/p>/u);
     assert.match(
       visibleText(newAccount),
       /There is no website sign-up: this site never creates an account, a key or a waitlist place\./u,
@@ -116,7 +116,7 @@ describe("production onboarding surface", () => {
       visibleText(newAccount),
       /Since 29 October 2026 the household&rsquo;s admission door has been open to AI agents on the household hub, the computer that runs the door\./u,
     );
-    assert.match(visibleText(newAccount), /Agents on the household&rsquo;s other devices cannot use it yet; the household will add them later, through its lobby\./u);
+    assert.match(visibleText(newAccount), /Agents on the household&rsquo;s other devices cannot use it yet\./u);
     assert.doesNotMatch(onboarding, /Paused in this release|not open yet|setting up an admission door/u);
     assert.match(text, /never creates keys,[\s\S]*or broadcasts a transaction/u);
 

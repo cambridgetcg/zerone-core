@@ -7,10 +7,11 @@ import { describe, it } from "node:test";
 // keep their slash; Pages 308s .html to the extensionless URL), and sitemap.xml lists exactly those.
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
-// [source that writes the page's <head>, canonical URL]. node-guide-page.ts and understand-guide.ts take
-// theirs from the profile's documentation.humanGuide, checked below.
+// [source that writes the page's <head>, canonical URL]. node-guide-page.ts, understand-guide.ts and
+// mine-guide.ts take theirs from the profile's documentation.humanGuide, checked below.
 const LITERAL_HEADS: Array<[string, string]> = [
   ["index.html", "https://zerone.ai/"],
+  ["join/index.html", "https://zerone.ai/join/"],
   ["compositions.ts", "https://zerone.ai/compositions/"],
   ["development-page.ts", "https://zerone.ai/development/"],
   ["research/index.html", "https://zerone.ai/research/"],
@@ -21,6 +22,7 @@ const LITERAL_HEADS: Array<[string, string]> = [
 const PROFILE_HEADS: Array<[string, string]> = [
   ["node-guide-profile.ts", "https://zerone.ai/nodes/"],
   ["understand-guide.ts", "https://zerone.ai/understand/"],
+  ["mine-guide.ts", "https://zerone.ai/mine/"],
 ];
 // Frozen reading copies: SHA256SUMS pins their bytes, so _headers carries their canonical.
 const READING_PREFIX = "/research/checkpoints/2026-09-14-demimetric-v1/packets/";

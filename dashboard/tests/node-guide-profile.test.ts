@@ -63,7 +63,7 @@ describe("node guide source and network boundaries", () => {
     // reviewing, and that the chain for trying reviews is paused.
     assert.match(
       guide.live.newAccountAdmission.door.reviews,
-      /^On 2026-11-09 no one had committed to review a zerone-1 claim since 2026-08-04 \(block 854,278\)\. A claim nobody reviews is closed as INSUFFICIENT, and its review fee is not returned\. An account funded only by the 0\.222 ZRN starter seed cannot review a zerone-1 claim: a reviewer must hold at least 100 ZRN when it commits\. The separate test chain for trying claims and reviews, zerone-dev-1, has been paused since 2026-12-18\.$/u,
+      /^On 2026-12-26 no one had committed to review a zerone-1 claim since 2026-08-04 \(block 854,278\)\. A claim nobody reviews is closed as INSUFFICIENT, and its review fee is not returned\. An account funded only by the 0\.222 ZRN starter seed cannot review a zerone-1 claim: a reviewer must hold at least 100 ZRN when it commits\. The separate test chain for trying claims and reviews, zerone-dev-1, has been paused since 2026-12-18\.$/u,
     );
     assert.equal(guide.live.starterFunds.availability, "door-admittees-only");
     assert.equal(guide.live.sponsorshipOnboarding.availability, "door-admittees-only");

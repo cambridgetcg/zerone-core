@@ -1,0 +1,79 @@
+/* /join/ and /mine/. The shared guide look, plus the pieces only these two need. */
+@import "./node-guide.css";
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#main-content { scroll-margin-top: 100px; }
+.section-intro > p { font-size: 1rem; }
+.section-note { max-width: 54rem; margin-top: 1.5rem; color: var(--muted); font-size: 0.9rem; }
+.section-note a, .before a, .ways p a { color: var(--violet); }
+.tasks > li { scroll-margin-top: 100px; }
+.tasks .task-entries { margin-top: 0.75rem; overflow-wrap: anywhere; line-height: 1.8; }
+.tasks .task-entries code { display: inline-block; margin-right: 0.6rem; }
+.pay-notes p + p { margin-top: 0.8rem; }
+.task-link { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; margin-top: auto; padding-top: 1rem; color: var(--violet); font-size: 0.9rem; }
+
+.tasks, .ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); background: var(--line); }
+.tasks > li, .ways > li { display: flex; min-width: 0; flex-direction: column; padding: 1.75rem; background: var(--surface); }
+.tasks h3, .ways h3 { margin-block: 1rem 0.85rem; font-family: var(--serif); font-size: 1.55rem; font-weight: 400; line-height: 1.2; }
+.tasks p:not(.card-label), .ways p:not(.card-label) { color: var(--muted); font-size: 0.94rem; }
+.tasks dl { margin-top: 1rem; }
+.tasks dt { color: var(--violet); font-size: 0.8rem; }
+.tasks dd { color: var(--ink); font-size: 0.9rem; }
+.ways > li[data-open="no"] .card-label { color: var(--muted); }
+
+.hand-in { margin-top: 1.5rem; padding: 1.75rem; border: 1px solid var(--line); border-left: 2px solid var(--violet); }
+.hand-in p { max-width: 50rem; margin-top: 0.75rem; color: var(--muted); font-size: 0.94rem; }
+.hand-in .hand-in-terms { color: var(--ink); }
+.related-links a { font-size: 0.9rem; }
+
+.claim-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem 3rem; align-items: start; }
+.claim-parts { margin: 0; padding: 0; list-style: none; }
+.claim-parts li { padding-block: 1.1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.96rem; }
+.claim-parts strong { display: block; margin-bottom: 0.2rem; color: var(--ink); font-size: 1.05rem; }
+.claim-example { margin: 0; padding: 1.75rem; border: 1px solid var(--line); background: var(--surface); }
+.claim-example blockquote { margin: 1.1rem 0 0; font-family: var(--serif); font-size: 1.1rem; line-height: 1.6; overflow-wrap: anywhere; }
+
+.step-when { margin-top: 0.35rem; color: var(--violet); font-family: var(--mono); font-size: 0.78rem; }
+.step-content > p:last-child { max-width: 46rem; margin-top: 0.6rem; color: var(--muted); font-size: 0.96rem; }
+
+.ledger-wrap { overflow-x: auto; border: 1px solid var(--line); background: var(--surface); }
+.ledger { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.94rem; }
+.ledger th, .ledger td { padding: 1rem 1.25rem; border-top: 1px solid var(--line); vertical-align: top; }
+.ledger thead th { border-top: 0; color: var(--muted); font-size: 0.8rem; font-weight: 500; }
+.ledger tbody th { width: 26%; font-weight: 600; }
+.ledger tbody td:nth-child(2) { width: 27%; color: var(--acid); font-variant-numeric: tabular-nums; }
+.ledger tbody td:nth-child(3) { color: var(--muted); }
+.ledger-total { max-width: 46rem; margin-top: 1.75rem; font-family: var(--serif); font-size: 1.45rem; line-height: 1.4; }
+.pay-notes, .needed, .before { display: grid; gap: 2rem 3rem; margin: 2.5rem 0 0; padding: 0; list-style: none; }
+.pay-notes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.needed, .before { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 0; }
+.pay-notes > div, .needed > li, .before > li { padding-top: 1.25rem; border-top: 1px solid var(--line); }
+.pay-notes p, .needed p, .before p { margin-top: 0.6rem; color: var(--muted); font-size: 0.94rem; }
+
+.files > div { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: 1.5rem; padding-block: 1rem; }
+.files dt { font-size: 0.9rem; }
+.files dt a { font-family: var(--mono); color: var(--violet); }
+.files dd { margin: 0; color: var(--muted); font-size: 0.94rem; }
+
+@media print {
+  :root { --bg: #fff; --surface: #fff; --ink: #000; --muted: #333; --violet: #4b2ca8; --acid: #000; --line: #bbb; }
+  body { background: #fff; color: #000; }
+  .skip-link, .guide-header, .guide-nav, .hero-actions { display: none; }
+}
+
+@media (max-width: 860px) {
+  .tasks, .ways, .claim-grid, .pay-notes { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 600px) {
+  .needed, .before { grid-template-columns: minmax(0, 1fr); }
+  .tasks > li, .ways > li, .hand-in, .claim-example { padding: 1.25rem; }
+  .files > div { grid-template-columns: minmax(0, 1fr); gap: 0.35rem; }
+  .files dt a { display: inline-flex; align-items: center; min-height: 44px; }
+  .ledger, .ledger tbody, .ledger tr, .ledger th, .ledger td { display: block; }
+  .ledger thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ledger tr { padding: 1rem 1.25rem; border-top: 1px solid var(--line); }
+  .ledger tbody tr:first-child { border-top: 0; }
+  .ledger th, .ledger td, .ledger tbody th, .ledger tbody td:nth-child(2) { width: auto; padding: 0; border: 0; }
+  .ledger td { margin-top: 0.35rem; }
+}

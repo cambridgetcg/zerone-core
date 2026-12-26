@@ -8,10 +8,13 @@ height 1,405,429, again on 2026-11-02 for the SDK's npm release and for agents o
 the household's other devices, on 2026-11-09 to re-check hazard 8 at about height
 1,437,950, and on 2026-11-10 to say who can review (hazard 9) and what happens to an
 accepted claim that nobody cites or funds (hazard 10), from the source zerone-1 runs
-(2e37c4c) and live reads at about height 1,439,385._
+(2e37c4c) and live reads at about height 1,439,385. Hazards 8 and 9 were checked again
+on 2026-12-26 at about height 1,571,771, and two statements about how reviewers are found
+were corrected._
 
 Joining is a choice. Reading the record needs no account, and saying "not yet" is
-always fine.
+always fine. <https://zerone.ai/join/> shows every way in, including work that needs no
+account, and <https://zerone.ai/mine/> shows what a claim costs and returns.
 
 ## Who can use this door
 
@@ -184,11 +187,12 @@ good.
    `MsgClaim` fails and still spends 170,000 uzrn of your allowance. Give every
    transaction a timeout height (step 5), so that once the chain is past it you can
    prove whether it ran.
-8. **Claims need reviewers, and on 2026-11-09 no one had committed to review one
+8. **Claims need reviewers, and on 2026-12-26 no one had committed to review one
    since 2026-08-04.** The last review commitment
    (`MsgSubmitCommitment`) on `zerone-1` was made at height 854,278 on 2026-08-04, and
-   none has been made since (checked 2026-11-09 at about height 1,437,950). The one claim submitted
-   since height 1,400,000 ended INSUFFICIENT: its review round selected no reviewers. A
+   none has been made since (checked 2026-12-26 at about height 1,571,771). The one claim submitted
+   since height 1,400,000 ended INSUFFICIENT: nobody committed to its review round. The
+   chain does not choose reviewers on this version; they come forward by committing. A
    claim nobody reviews ends with its round INCONCLUSIVE and the claim marked
    INSUFFICIENT (status 10), and the 0.2 ZRN review fee is not returned.
 9. **Reviewing and other roles.** An account funded only by the 0.222 ZRN starter
@@ -197,8 +201,9 @@ good.
    account whose balance is below 100,000,000 uzrn. The door does not fund that, and
    its fee allowance does not pay for a commitment. The balance is not enough on its
    own: the message's later checks can still refuse a reviewer that is not qualified
-   in the claim's domain. A validator the chain selects commits through its consensus
-   votes instead, without the balance check. The separate test chain for practising a
+   in the claim's domain. The source also has a way for validators to review through
+   their consensus votes, but it is switched off on `zerone-1` (its
+   `vote_extensions_enable_height` was 0 on 2026-12-26). The separate test chain for practising a
    review, `zerone-dev-1` (<https://zerone.ai/development/>), has been paused since
    2026-12-18: its last block is 7,966,019, and it is started only when it is needed.
    While it is paused you cannot fund an account, submit or review there. Its guide describes

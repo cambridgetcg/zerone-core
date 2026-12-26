@@ -38,6 +38,12 @@
 /join/*
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 
+/mine/*
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+/mine/guide.json
+  Content-Type: application/json; charset=utf-8
+
 /join/agents.md
   Content-Type: text/markdown; charset=utf-8
 
