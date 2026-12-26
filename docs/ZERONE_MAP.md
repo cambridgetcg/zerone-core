@@ -396,7 +396,7 @@ Source: [development runtime](../deploy/networks/zerone-dev-1/README.md),
 | **Pi** | Optional OAuth, consent/session backend, optional separate wallet proof and D1 migrations | Gated pilot, not a consensus, payment, KYC or reward dependency. Public session route reports unavailable. |
 | **Crossref** | Explicit DOI scanner used by local Research Review tools | Local opt-in metadata requests, not an always-running crawler. Notices are leads, not scientific verdicts. |
 | **Supabase** | Observatory contract/fixtures | Source-only; not current authoritative chain storage. |
-| **Evaluation oracle / Anthropic** | Optional HTTP sidecar receives claim/domain and requests an LLM evaluation | Source-wired through node configuration; no running sidecar was established by this map. Separate from the liquidity module's price oracle. |
+| **Evaluation oracle** | HTTP client in `app/` and an `[oracle]` section in `app.toml` | Unused. The vote-extension transport is compiled off, so `zeroned` never calls it, and the sidecar source was removed on 26 December 2026. Separate from the liquidity module's price oracle. |
 | **Sigstore** | Offline release-signature verifier and experimental substrate-link compiler | Release verification does not activate the separate, unregistered substrate adapter or create rewards. |
 | **KARMA / constructive-intelligence / Branch Flow** | Static research manifests, diagrams and offline calculators | These views do not establish live rewards, qualification or governing power. |
 
@@ -404,7 +404,6 @@ Source: [SDK](../sdk/typescript/README.md),
 [AgentTool relay](../tools/agenttool-relay/README.md),
 [research receipt compiler](../tools/agenttool-research-receipt/README.md),
 [legacy trust map](../deploy/mainnet/TRUST.md),
-[oracle sidecar](../cmd/oracle/main.go),
 [Sigstore tools](../tools/sigstore-substrate-compiler/README.md),
 [research journal](../tools/research-review/README.md).
 

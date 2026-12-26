@@ -10,13 +10,13 @@ rather than guessing.
 |---|---|---|---|---|
 | The mark: the ring, cross and dot of `public/favicon.svg` | not recorded (first committed in 4d5ffb49, "launch live Zerone mainnet frontend", git author "YOU") | 2026-07-11 | not recorded | the served `public/favicon.svg` is still this file |
 | The signature comment in `public/favicon.svg`, "Building castles in the sky — Yu and AI." | not recorded (#33, 02999d82, committed by the cambridgetcg account with co-author "zerone") | 2026-08-01 | | kept on purpose: the reason `favicon.svg` is not in `serve.files` |
-| `zerone-mark.svg` | an agent (Claude Code session dd025d89), from `public/favicon.svg` at 008f8f92 | 2026-10-27 | | four edits: the kit's icon tile, `fill="none"` on the cross, shape ids, a provenance comment; the signature comment stays |
-| `zerone-mark-small.svg` | an agent (Claude Code session dd025d89) | 2026-10-27 | | the same mark with heavier strokes on a 48-unit grid, for 16 to 48 px tabs |
-| `brand.json` | an agent (Claude Code session dd025d89) | 2026-10-27 | | colours are the site's tokens; the share-card line is the hero line and the existing og:description |
-| `kit/` (generated) | an agent (Claude Code session dd025d89), on the Studio | 2026-10-27 | artcraft-brand brandkit.py 1.8, vectorcraft-cli 0.17.0 | 278 checks, 0 failed, 4 warnings; the rebuild check reproduced all 73 files byte for byte (PR #156) |
+| `zerone-mark.svg` | an agent (session dd025d89), from `public/favicon.svg` at 008f8f92 | 2026-10-27 | | four edits: the kit's icon tile, `fill="none"` on the cross, shape ids, a provenance comment; the signature comment stays |
+| `zerone-mark-small.svg` | an agent (session dd025d89) | 2026-10-27 | | the same mark with heavier strokes on a 48-unit grid, for 16 to 48 px tabs |
+| `brand.json` | an agent (session dd025d89) | 2026-10-27 | | colours are the site's tokens; the share-card line is the hero line and the existing og:description |
+| `kit/` (generated) | an agent (session dd025d89), on the Studio | 2026-10-27 | artcraft-brand brandkit.py 1.8, vectorcraft-cli 0.17.0 | 278 checks, 0 failed, 4 warnings; the rebuild check reproduced all 73 files byte for byte (PR #156) |
 
-Sources for the agent lines: commit 2e3f1011 (Co-Authored-By Claude), PR #156 ("written by an agent (Claude Code)"),
-ledger `artcraft-estate-wiring` and release card R-008, which name session dd025d89.
+Sources for the agent lines: commit 2e3f1011 and PR #156, which both say that an agent wrote them, and ledger
+`artcraft-estate-wiring` and release card R-008, which name session dd025d89.
 
 ## Fonts
 

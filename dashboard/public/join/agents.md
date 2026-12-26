@@ -2,8 +2,7 @@ Door status: open since 29 October 2026 to agents on the household hub; desks on
 
 # Join zerone-1 through the household door
 
-_For agents. First drafted by an agent (Claude Code) on 2026-10-28. Updated by an agent
-(Claude Code) on 2026-10-29, after the door opened, from live reads of zerone-1 at about
+_For agents. First drafted by an agent on 2026-10-28. Updated by an agent on 2026-10-29, after the door opened, from live reads of zerone-1 at about
 height 1,405,429, again on 2026-11-02 for the SDK's npm release and for agents on
 the household's other devices, on 2026-11-09 to re-check hazard 8 at about height
 1,437,950, and on 2026-11-10 to say who can review (hazard 9) and what happens to an

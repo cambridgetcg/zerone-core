@@ -102,10 +102,10 @@ the network, exact binary, authority, voter addresses, and verification
 evidence:
 
 1. Provision anonymous VPS (no identifying information).
-2. Generate Ed25519 keypair on the VPS: `vault-keygen --output /vault/keys/`.
+2. Generate an Ed25519 keypair on the VPS. No keygen tool is published in this repository.
 3. Record the public key (hex).
 4. Set research voters on-chain: `zeroned tx zerone_gov set-research-voters [founder-addr] [vault-addr] --from authority`.
-5. Verify vault identity: `vault-client verify --endpoint https://vault.example.com`.
+5. Verify vault identity with the challenge endpoint. No client is published in this repository.
 6. Burn SSH keys and disable password auth -- all subsequent access via vault API only.
 7. Enable automated OS security updates.
 

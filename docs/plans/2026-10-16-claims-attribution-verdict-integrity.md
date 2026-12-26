@@ -9,7 +9,7 @@ implemented and committed on the branch, which is not yet merged. Task 16's end-
 (authority geometry, spec hashes, the SDK's generated codecs) were applied with Yu's approval
 (`faef4388`, `d8e4b8d9`); the edge restoration and its review fixes then changed the
 claim-integrity spec, whose pin is the only failing check until it is re-pinned (§6, "Deferred checks"). Decisions (a) and (b)
-were taken by Claude and are reversible (§9, D1–D3).
+were taken by an agent and are reversible (§9, D1–D3).
 Base: upstream `main` at `a4272bfa`. Branch: `claims/attribution-verdict-integrity`
 (worktree `/Users/yu/.claude/worktrees/zerone-core-claims-integrity`). The branch is meant to
 fast-forward into `main` when done, as Yu approved. Commit after each task, following the repo
@@ -2190,7 +2190,7 @@ Each has a default the plan implements. Changing one alters only the named tasks
     especially on reviewer-less chains. It would need the live-claim scan, bounded through
     `ActiveRoundIndex`.
   - Either way, `SubmitClaim`+CONTRADICTS no longer flips at admission.
-  - Decision (a), taken by Claude on 2026-10-17 and reversible (review G2, SEC-2 and F5): with
+  - Decision (a), taken by an agent on 2026-10-17 and reversible (review G2, SEC-2 and F5): with
     the marker on, `MsgSubmitClaim` may not carry a CONTRADICTS relation at all. It is refused
     at admission, before any target is read, with an error that points to
     `MsgSubmitContradiction`. Otherwise one REVIEW_FEE claim whose true but unrelated text a
@@ -2208,7 +2208,7 @@ Each has a default the plan implements. Changing one alters only the named tasks
   - Default: **asymmetric**. The target becomes CONTESTED; the counter-fact stays VERIFIED.
   - Default: a target that survives a direct challenge **stays CONTESTED** while the counter-fact
     stands. The counter-fact must itself be refuted.
-  - Decision (b), taken by Claude on 2026-10-16 and reversible: an EXPIRED counter-fact still
+  - Decision (b), taken by an agent on 2026-10-16 and reversible: an EXPIRED counter-fact still
     stands for R1, because patronage or metabolism can revive it. Only SUPERSEDED, DISPROVEN,
     REVOKED and PRUNED counter-facts have fallen (review fix SEC-5). The same decision makes an
     EXPIRED fact block dedup (D3 below), implemented in review G2 (SEC-3).
