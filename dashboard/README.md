@@ -978,12 +978,15 @@ secret, payment, signature, or transaction.
 
 ## What this site stores
 
-Nothing on our side. The site has no database, account, session, cookie or
-secret, and its edge code only relays public chain reads. The block checkpoint
+Nothing about visitors. The site has no database, account, session, cookie or
+secret. Its edge code relays public chain queries and wallet-signed transaction
+broadcasts, and caches public answers for a few seconds. The block checkpoint
 keeps its entries in the visitor's own browser, where they can clear them.
-`tests/no-stored-accounts.test.ts` fails if that changes unnoticed. A Pi sign-in
-pilot that would have needed a database was removed on 26 December 2026; it was
-never switched on and no database was ever attached to the live project.
+`tests/no-stored-accounts.test.ts` checks this in the source.
+
+A Pi sign-in pilot that would have needed a database was removed on 26 December
+2026. It was off by default, and the live project had no database, secret or
+variable attached when it was removed.
 
 ## Security boundaries
 
@@ -1027,11 +1030,6 @@ never switched on and no database was ever attached to the live project.
   paths, redirect refusal, no-store, bounded streaming with a deadline, strict
   UTF-8, credential-free HTTPS source links, exact schemas, and reviewed digest
   pins. Raw identifiable genomic and access-restricted evidence is prohibited.
-- Optional Zerone wallet linking verifies the exact stored draft ADR-036-format
-  challenge and derives the `zrn` address from the submitted secp256k1 public
-  key. The edge verifier performs no RPC, REST, broadcast, payment, bridge, or
-  chain write; connecting the ordinary dashboard wallet can still make its
-  existing read-only balance and identity queries.
 - Liquidity is read-only in this release. Mainnet currently has no pools, and
   transaction controls remain hidden until pools exist and the flow is tested
   against mainnet safeguards.
