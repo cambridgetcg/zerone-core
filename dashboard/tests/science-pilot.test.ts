@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
 import { buildMineGuide, minePage } from "../mine-guide";
-import { FINISHED, LIMITS, PILOT, PROOF_STEPS, RULES, SLOTS } from "../science-pilot";
+import { FINISHED, LIMITS, NOTE_SHA256, PILOT, PROOF_STEPS, RULES, SLOTS } from "../science-pilot";
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const page = minePage(buildMineGuide());
@@ -13,7 +14,11 @@ describe("the science pilot", () => {
   it("cannot promise more than its budget", () => {
     const promised = SLOTS.reduce((sum, { zrn }) => sum + zrn, 0);
     assert.equal(promised + PILOT.keptBackZrn, PILOT.budgetZrn);
-    assert.ok(visible.includes(`At most ${promised} ZRN in payouts.`));
+    assert.ok(visible.includes(`${promised} ZRN is set aside for them.`));
+    // llms.txt advertises only what is open.
+    const open = SLOTS.filter(({ status }) => status === "open");
+    assert.equal(open.length, 6);
+    assert.ok(read("public/llms.txt").includes(`pays ${Math.min(...open.map(({ zrn }) => zrn))} to ${Math.max(...open.map(({ zrn }) => zrn))} ZRN for each of six finished checks`));
     assert.ok(SLOTS.every(({ zrn }) => Number.isInteger(zrn) && zrn > 0));
   });
 
@@ -25,6 +30,9 @@ describe("the science pilot", () => {
     // "Finished" asks for a status in the register's own words, so it lists them all.
     for (const status of register.statusLadder) assert.ok(FINISHED.source[1].includes(status), status);
     assert.equal(PROOF_STEPS.length, 14);
+    const packet = "public/research/checkpoints/2026-09-14-demimetric-v1/packets/followups/restricted-repair-v0.1";
+    assert.equal(createHash("sha256").update(readFileSync(new URL(`../${packet}/NOTE.md`, import.meta.url))).digest("hex"), NOTE_SHA256);
+    assert.ok(read(`${packet}/MANIFEST.json`).includes(NOTE_SHA256));
     assert.ok(FINISHED.proof[0].includes("all 14 steps"));
   });
 
@@ -41,7 +49,10 @@ describe("the science pilot", () => {
 
   it("pays any honest answer alike, in public, and promises nothing past its slots", () => {
     const rules = RULES.map(({ title, text }) => `${title} ${text}`).join(" ");
-    assert.match(rules, /Yes, no, “no change” and “cannot tell” all count, if the work is finished\./u);
+    assert.match(rules, /Yes, no, “no change” and “cannot tell” all count, within what “finished” allows above\./u);
+    assert.match(rules, /first result that was finished when posted\. An edit counts as posting again\./u);
+    assert.match(rules, /A correction then waits its own seven days/u);
+    assert.match(rules, /Two must agree it is finished\. The household’s owner, and an AI agent that did not do the work\./u);
     assert.match(rules, /The household and its own agents are not paid\./u);
     assert.match(rules, /A payout decides nothing about what zerone-1 accepts\./u);
     assert.match(rules, /Nothing is promised beyond these slots\./u);

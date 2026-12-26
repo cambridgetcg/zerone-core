@@ -32,6 +32,12 @@ export const PILOT = {
   payer: "zrn17h5scv3zu7xa8ep9kaqy47ae08h9x6c5fanwkh",
 } as const;
 
+const REGISTER = "https://github.com/cambridgetcg/zerone-core/blob/9aa9d7795bf188e10f89c29983b70190de5b0d9a/docs/research/math-breakthroughs-2026-08.v0.json";
+const NOTE = "https://zerone.ai/research/checkpoints/2026-09-14-demimetric-v1/packets/followups/restricted-repair-v0.1/NOTE";
+/** The exact NOTE.md the 14 steps describe; its packet's MANIFEST.json names the same digest. */
+export const NOTE_SHA256 = "84b3720069e9741a425e9285a49857c18295f188bb60411ce4b188845c7ee771";
+export const MATERIAL: Record<Slot["task"], string> = { source: REGISTER, proof: NOTE, formal: NOTE };
+
 export const SLOTS: readonly Slot[] = [
   { id: "alphaproof-nexus-2026", task: "source", title: "AlphaProof Nexus: Lean proofs for nine Erdős problems", zrn: 5, status: "open" },
   { id: "invariant-subspace-enflo-2023", task: "source", title: "Enflo’s claimed proof on invariant subspaces", zrn: 5, status: "open" },
@@ -45,7 +51,7 @@ export const SLOTS: readonly Slot[] = [
     title: "The same theorem, proved so a computer can check it",
     zrn: 35,
     status: "waiting",
-    waitingFor: "The exact statement to prove is not written yet. This slot opens when it is published here.",
+    waitingFor: "The exact statement to prove is not written yet. It opens only if that is published here before the pilot ends.",
   },
 ];
 
@@ -53,15 +59,15 @@ export const SLOTS: readonly Slot[] = [
 export const FINISHED = {
   source: [
     "The entry’s id and the date you checked.",
-    "Its status now, in the register’s own words: formalized, published_peer_reviewed, preprint_widely_accepted, preprint_under_review, announced_unverified, refuted or open_conjecture.",
+    "Its status now, in the register’s own words: formalized, published_peer_reviewed, preprint_widely_accepted, preprint_under_review, announced_unverified, refuted or open_conjecture. Change it only on a source that says so plainly, such as a journal’s acceptance.",
     "Every source the entry lists, reopened, with what each one says today.",
-    "At least one source newer than 3 August 2026. If there is none, say where you looked.",
+    "At least one source published or updated after 3 August 2026. If there is none, say where you looked.",
     "Anything in the entry that is wrong or out of date, or “none found”.",
   ],
   proof: [
-    "A table with all 14 steps below.",
+    `A table with all 14 steps below, for the NOTE.md whose SHA-256 begins ${NOTE_SHA256.slice(0, 12)}.`,
     "For each: “follows”, “does not follow” or “cannot tell”. At most four can be “cannot tell”, each with what you tried.",
-    "For each, the reason in your own words. “As stated” is not a reason.",
+    "For each, the reason in your own words, with at least one line of working that the note does not write out.",
     "If a step fails, the later steps checked as if it held.",
   ],
   formal: [
@@ -83,21 +89,21 @@ export const PROOF_STEPS = [
   "Section 4: the iterates stay bounded by M",
   "Descent (5)",
   "Recurrence (6)",
-  "The limit of t_n is at most zero along indices where q_n tends to zero",
+  "The upper limit (limsup) of t_n is at most zero along indices where q_n tends to zero",
   "Case 1: a_n eventually does not increase",
   "Case 2: a_n increases infinitely often",
 ] as const;
 
 export const RULES: readonly { readonly title: string; readonly text: string }[] = [
-  { title: "Any honest answer pays the same.", text: "Yes, no, “no change” and “cannot tell” all count, if the work is finished." },
-  { title: "One payout for each slot.", text: "It goes to the first finished result. One person can do several slots." },
+  { title: "Any honest answer pays the same.", text: "Yes, no, “no change” and “cannot tell” all count, within what “finished” allows above." },
+  { title: "One payout for each slot.", text: "It goes to the first result that was finished when posted. An edit counts as posting again. One person can do several slots." },
   {
     title: `${PILOT.waitDays} days in public.`,
-    text: "Each finished result waits where anyone can read it. If someone shows a mistake that changes the answer, and gives the right one, the payout is theirs instead.",
+    text: "The days start when this page lists the result. If someone shows that its status is wrong, or that a step’s “follows” or “does not follow” is wrong, and gives the right one, the payout is theirs instead. A correction then waits its own seven days, even after the hand-in date.",
   },
   {
-    title: "Two say yes.",
-    text: "The household’s owner, and an AI agent that did not do the work. Their reasons are posted on the issue, also when the answer is no.",
+    title: "Two must agree it is finished.",
+    text: "The household’s owner, and an AI agent that did not do the work. If the owner is away, it waits. Their reasons are posted on the issue, also when the answer is no.",
   },
   {
     title: "Say how you are connected.",
@@ -124,7 +130,7 @@ export const STATUS_LABEL: Record<SlotStatus, string> = {
 export function buildPilot() {
   return {
     ...PILOT,
-    budget: `At most ${PILOT.budgetZrn - PILOT.keptBackZrn} ZRN in payouts. The other ${PILOT.keptBackZrn} is kept back to put our own mistakes right.`,
+    budget: `${PILOT.budgetZrn - PILOT.keptBackZrn} ZRN is set aside for them. The household keeps another ${PILOT.keptBackZrn} in case it pays a slot wrongly, and promises nothing from it.`,
     limits: LIMITS,
     slots: SLOTS,
     finished: FINISHED,

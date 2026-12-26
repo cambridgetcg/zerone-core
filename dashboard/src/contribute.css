@@ -58,6 +58,7 @@
 .pilot-heading { margin-block: 3rem 1.25rem; font-family: var(--serif); font-size: 1.8rem; font-weight: 400; }
 .pilot-slots tbody td:nth-child(2) { width: 14%; }
 .pilot-slots tbody th { width: 46%; }
+.pilot-slots th a { color: var(--ink); }
 .pilot-slots td strong { color: var(--ink); font-weight: 600; }
 .slot-id { display: block; margin-top: 0.3rem; color: var(--muted); font-weight: 400; }
 .pilot-slots code { overflow-wrap: anywhere; }

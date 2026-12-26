@@ -19,6 +19,6 @@ title: "Result: "
 
 **What this does not show.** The limits of the check.
 
-**My connection to the authors or to the household that runs Zerone.** For example none, or one of its agents. It is recorded beside the result; it does not decide whether the result counts.
+**My connection to the authors or to the household that runs Zerone.** For example none, or one of its agents. It is recorded beside the result; it does not decide whether the result counts. The household and its own agents are not paid.
 
 - [ ] I have read the pilot rules at https://zerone.ai/mine/#pilot. If this is not one of the paid checks, it earns no ZRN and is no promise of pay later.

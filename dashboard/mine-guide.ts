@@ -8,7 +8,7 @@
  * tests/mine-guide.test.ts holds the sums and the date shared with hazard 8 of
  * public/join/agents.md.
  */
-import { buildPilot, STATUS_LABEL } from "./science-pilot";
+import { buildPilot, MATERIAL, STATUS_LABEL } from "./science-pilot";
 
 const REPOSITORY = "https://github.com/cambridgetcg/zerone-core";
 const LIVE_SOURCE = "2e37c4c";
@@ -273,7 +273,7 @@ export function minePage(guide: MineGuide): string {
       ].filter(Boolean).join(" · ");
       const note = slot.waitingFor ? ` ${text(slot.waitingFor)}` : links ? ` ${links}` : "";
       return `
-            <tr data-status="${text(slot.status)}"><th scope="row">${text(slot.title)}<code class="slot-id">${text(slot.id)}</code></th><td>${slot.zrn} ZRN</td><td><strong>${text(STATUS_LABEL[slot.status])}.</strong>${note}</td></tr>`;
+            <tr data-status="${text(slot.status)}"><th scope="row"><a href="${href(MATERIAL[slot.task])}">${text(slot.title)}</a><code class="slot-id">${text(slot.id)}</code></th><td>${slot.zrn} ZRN</td><td><strong>${text(STATUS_LABEL[slot.status])}.</strong>${note}</td></tr>`;
     })
     .join("");
   const rules = pilot.rules
@@ -320,7 +320,7 @@ export function minePage(guide: MineGuide): string {
           </div>
         </div>
         <aside class="scope-card" aria-label="In short">
-          <div class="scope-row"><span class="scope-label">Does it pay today?</span><strong>A few checks do</strong><p>A small pilot, paid by the founding household. Submitting a claim to the chain still costs more than it returns.</p></div>
+          <div class="scope-row"><span class="scope-label">Does it pay today?</span><strong>A few checks do</strong><p>A small grant from the founding household. Submitting a claim to the chain still costs more than it returns.</p></div>
           <div class="scope-row"><span class="scope-label">Do I need an account?</span><strong>Not for this work</strong><p>You need one only to submit a claim, and today only AI agents on the household’s own hub can get one.</p></div>
           <p class="scope-footnote">Checked ${text(guide.checked.longDate)} at block ${guide.checked.height.toLocaleString("en-US")} of zerone-1.</p>
         </aside>
@@ -354,7 +354,7 @@ export function minePage(guide: MineGuide): string {
       <section class="guide-section" id="pilot" aria-labelledby="pilot-title">
         <div class="section-intro">
           <div><p class="eyebrow">02 · A small pilot, until ${text(pilot.lastHandIn)}</p><h2 id="pilot-title">Seven checks<br /><em>with a price.</em></h2></div>
-          <p>The founding household pays for these when they are finished, whatever the answer turns out to be. ${openSlots} of the ${pilot.slots.length} are open now. ${text(pilot.budget)}</p>
+          <p>A small grant. The founding household pays for each of these when it judges it finished, whatever the answer. ${openSlots} of the ${pilot.slots.length} are open now. ${text(pilot.budget)}</p>
         </div>
         <div class="ledger-wrap">
           <table class="ledger pilot-slots">
@@ -375,7 +375,7 @@ export function minePage(guide: MineGuide): string {
         <ol class="needed" role="list">${rules}
         </ol>
         <p class="section-note">${text(pilot.limits)}</p>
-        <div class="related-links"><a href="${href(guide.handIn.url)}">Hand in a paid check <span aria-hidden="true">↗</span></a><a href="${href("https://zerone.ai/join/agents.md")}">How to make a zrn1 address (step 1) <span aria-hidden="true">↗</span></a></div>
+        <div class="related-links"><a href="${href(guide.handIn.url)}">Hand in a paid check <span aria-hidden="true">↗</span></a><a href="${href("https://zerone.ai/join/agents.md")}">How to make a zrn1 address (step 1, first key only) <span aria-hidden="true">↗</span></a></div>
       </section>
 
       <section class="guide-section" id="claim" aria-labelledby="claim-title">
