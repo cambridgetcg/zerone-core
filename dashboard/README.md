@@ -1113,6 +1113,13 @@ name included, answer 404 with `Cache-Control: no-store`.
 `tests/canonical-sitemap.test.ts` keeps the page out of the sitemap and free
 of a canonical.
 
+One published path has no page: the AdaGrad claim (`claim.json`) and its README
+name `https://zerone.ai/research/adagrad/v1/` as the evidence base. Before the
+404 page it answered the homepage; `public/_redirects` now sends that folder,
+with or without its slash, to `/research/adagrad/` with a 302. Its files are
+listed by `MANIFEST.json`, so no `index.html` is added there, and every file in
+it is served as before. The same test pins those two rules.
+
 `public/_routes.json` is written by hand (Quiet Doors, October 2026). Functions
 run only for `/api/*` and for discovery-shaped paths (`/.well-known/*`, `*.txt`,
 `*.json`, `*.xml`, `*.md`), where `functions/_middleware.ts` turns any HTML 200
