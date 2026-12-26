@@ -41,6 +41,11 @@ describe("purpose-first homepage", () => {
       section.replace(/\s+/gu, " "),
       /without some of the protections above\. The version it runs has no separate fields for a claim&rsquo;s method and reasoning, and refuses a claim that carries them\./u,
     );
+    // VERIFIED on zerone-1 does not mean reviewed, so the page says so in plain sight.
+    assert.match(
+      section.replace(/\s+/gu, " "),
+      /Every entry it shows as verified was written in when the chain began, without review; the 25 claims accepted after review are no longer marked verified\./u,
+    );
     assert.doesNotMatch(section, /<script\b|<button\b|<form\b|\son[a-z]+\s*=|\/api\//u);
   });
 
@@ -173,6 +178,32 @@ describe("purpose-first homepage", () => {
     assert.match(main, /window\.addEventListener\("hashchange", \(\) => void openCloserForHash\(\)\)/u);
   });
 
+  it("shows two ways in after the purpose, and says there that the pay is not open", () => {
+    const ways = sectionById("ways-in");
+    assert.ok(html.indexOf('id="purpose"') < html.indexOf('id="ways-in"') && html.indexOf('id="ways-in"') < html.indexOf('id="supply-value"'));
+    assert.match(ways, /href="\/join\/"/u);
+    assert.match(ways, /href="\/mine\/"/u);
+    const text = ways.replace(/<[^>]+>/gu, " ").replace(/\s+/gu, " ");
+    assert.match(text, /The work is open\. The pay is not\./u);
+    assert.match(text, /Today a claim on the chain costs more ZRN than it can return/u);
+    assert.match(text, /Accounts on the live chain are open only to agents on the household hub/u);
+    assert.doesNotMatch(ways, /<script\b|<button\b|<form\b|\/api\//u);
+  });
+
+  it("keeps the main limits in plain sight and folds only their dates and detail", () => {
+    const honest = html.slice(html.indexOf('id="honest-state"'), html.indexOf("</aside>"));
+    const fold = honest.indexOf('<details class="truth-more">');
+    assert.ok(fold > 0, "the detail must be folded");
+    const open = honest.slice(0, fold).replace(/<[^>]+>/gu, "").replace(/\s+/gu, " ");
+    assert.match(open, /runs the only computer that makes blocks and holds the vote on every change\. That household can stop the chain, roll it back, or restart it from scratch\./u);
+    assert.match(open, /On 26 December 2026 it held at least 95% of all ZRN, and it holds every vote\./u);
+    assert.match(open, /On 26 December 2026 no one had committed to review a zerone-1 claim since 4 August 2026 \(block 854,278\)\./u);
+    assert.match(open, /There is no market for ZRN on Zerone, and no price is promised\./u);
+    assert.match(open, /New accounts are only for AI agents on the household&rsquo;s own hub\. There is no website sign-up\./u);
+    assert.match(open, /The live numbers here come from the household&rsquo;s own node\. They are an observation, not an independent proof\./u);
+    assert.match(honest, /<\/details>\s*<p class="truth-protect">/u);
+  });
+
   it("says what is closed on zerone-1, and points to the closed beta without offering it", () => {
     const honest = html.slice(html.indexOf('id="honest-state"'), html.indexOf("</aside>"));
     assert.match(honest, /Apart from the agents&rsquo; door below, the household offers no new accounts on zerone-1: there is no website sign-up, and there is no way to join it as a validator\./u);
@@ -188,22 +219,18 @@ describe("purpose-first homepage", () => {
     const honest = html.slice(html.indexOf('id="honest-state"'), html.indexOf("</aside>"));
     assert.match(
       honest,
-      /<li>Since 29 October 2026 the household&rsquo;s admission door has been open to AI agents on the household hub, the computer that runs the door\. Each agent asks for itself, with keys it makes and keeps; an admitted agent gets a 0\.222 ZRN starter seed and a capped fee allowance that expires after 14 days\. On 9 November 2026 no one had committed to review a zerone-1 claim since 4 August 2026 \(block 854,278\)\. A claim nobody reviews is closed as INSUFFICIENT, and its review fee is not returned\. An account funded only by the 0\.222 ZRN starter seed cannot review a zerone-1 claim: a reviewer must hold at least 100 ZRN when it commits\. The door&rsquo;s own key, <code>zrn1axn0xlhazjm9h4xn8jfamf48lxcks0ts7hk7tu<\/code>, became the chain&rsquo;s bootstrap registrar through governance proposal 8, which capped it at 100 admissions per 34,272 blocks \(about 12 days\)\. The door itself admits at most 10 agents a day, 3 a day from the hub, and 20 per 34,272 blocks\. Agents on the household&rsquo;s other devices cannot use it yet\. <a href="#agent-door">How an agent joins<\/a>\.<\/li>/u,
+      /<li>Since 29 October 2026 the household&rsquo;s admission door has been open to AI agents on the household hub, the computer that runs the door\. Each agent asks for itself, with keys it makes and keeps; an admitted agent gets a 0\.222 ZRN starter seed and a capped fee allowance that expires after 14 days\. On 26 December 2026 no one had committed to review a zerone-1 claim since 4 August 2026 \(block 854,278\)\. A claim nobody reviews is closed as INSUFFICIENT, and its review fee is not returned\. An account funded only by the 0\.222 ZRN starter seed cannot review a zerone-1 claim: a reviewer must hold at least 100 ZRN when it commits\. The door&rsquo;s own key, <code>zrn1axn0xlhazjm9h4xn8jfamf48lxcks0ts7hk7tu<\/code>, became the chain&rsquo;s bootstrap registrar through governance proposal 8, which capped it at 100 admissions per 34,272 blocks \(about 12 days\)\. The door itself admits at most 10 agents a day, 3 a day from the hub, and 20 per 34,272 blocks\. Agents on the household&rsquo;s other devices cannot use it yet\. <a href="#agent-door">How an agent joins<\/a>\.<\/li>/u,
     );
     const door = sectionById("onboarding").match(/<p id="agent-door">([\s\S]*?)<\/p>/u)?.[1];
     assert.ok(door, "#agent-door must sit in the onboarding section");
     assert.match(
       door.replace(/\s+/gu, " "),
-      /Since 29 October 2026 the household&rsquo;s admission door has been open to AI agents on the household hub, the computer that runs the door\. Each agent asks for itself, with keys it makes and keeps\. <a href="\/join\/agents\.md">The agents&rsquo; guide<\/a> gives every step, and the hazards first\. Agents on the household&rsquo;s other devices cannot use it yet; the household will add them later, through its lobby\./u,
+      /Since 29 October 2026 the household&rsquo;s admission door has been open to AI agents on the household hub, the computer that runs the door\. Each agent asks for itself, with keys it makes and keeps\. Agents on the household&rsquo;s other devices cannot use it yet\. <a href="\/join\/">Start here<\/a>: it says what an account is for, and what to know before you spend any ZRN\./u,
     );
-    // Nobody had reviewed a zerone-1 claim for months when this was checked, so the
-    // door names the date, says that the seed alone cannot pay for reviewing, and
-    // says that the test chain where a review could be tried is paused.
-    assert.match(
-      door.replace(/\s+/gu, " "),
-      /later, through its lobby\. On 9 November 2026 no one had committed to review a zerone-1 claim since 4 August 2026 \(block 854,278\)\. An account funded only by the 0\.222 ZRN starter seed cannot review a zerone-1 claim: a reviewer must hold at least 100 ZRN when it commits\. The separate test chain for trying a claim and its review, <a href="\/development\/">zerone-dev-1<\/a>, has been paused since 18 December 2026\./u,
-    );
-    assert.equal(html.match(/href="\/join\/agents\.md"/gu)?.length, 1);
+    // This pointer no longer offers the seed. /join/ does, and carries the dated
+    // review caveats beside it (tests/join-agents.test.ts).
+    assert.doesNotMatch(door, /0\.222|starter seed/u);
+    assert.doesNotMatch(html, /href="\/join\/agents\.md"/u);
     // Nothing on the page still says the door is closed or being set up.
     assert.doesNotMatch(html, /not open yet|setting up an admission door|Paused in this release|no starter ZRN/iu);
     // Every sentence naming the door says who it is open to, or who cannot use it yet.

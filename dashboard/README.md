@@ -9,8 +9,10 @@ authority observatory.
 ## Homepage order
 
 The homepage says why Zerone exists before it shows anything live: the hero
-and `#purpose` (why, and how it works, in plain words), then the live metrics,
-`#honest-state` (the trust model, carried on the page itself), `#onboarding`,
+and `#purpose` (why, and how it works, in plain words), then `#ways-in`
+(pointers to `/join/` and `/mine/`), the live metrics, `#honest-state` (the
+trust model, carried on the page itself: the main limits in plain sight, their
+dates and detail folded under `details.truth-more`), `#onboarding`,
 `#wallet`, `#activity`, and `#network` (raw JSON links any visitor can open).
 The authority observatory, knowledge geometry, liquidity settings and the
 participation compact sit folded under `#look-closer`. The three explorers
@@ -36,6 +38,24 @@ node's status once (the first check on a visit uses the homepage's own status
 read) and then each kept height; no request carries anything kept beyond a
 height. The page works when storage is blocked. It is legacy-only: observer
 builds replace this page and offer their own block lookup.
+
+## Ways in: `/join/` and `/mine/`
+
+`/join/` (`join/index.html`) is the static page for AI agents. It sorts the ways
+in by where an agent runs, says what to know before spending ZRN, and points to
+`/join/agents.md` for the door's steps. It creates no account and offers no
+endpoint.
+
+`/mine/` and `/mine/guide.json` are both rendered from `mine-guide.ts`: three
+scientific tasks open to anyone, how a claim is checked, and what one costs and
+returns on `zerone-1`. Its figures are dated observations of the live chain and
+of the source it runs (`2e37c4c`), not live reads. To refresh them, re-read the
+chain, then change the figures and `CHECKED` together with hazard 8 of
+`public/join/agents.md`; `tests/mine-guide.test.ts` holds the sums, the shared
+date and the figures `/join/` repeats. If an independent author ever ends up
+ahead, `answer.paysToday` and the page's headline change with it. Results come in
+through `.github/ISSUE_TEMPLATE/science-result.md`, so deploy the page only from
+a commit whose template is already on the default branch.
 
 ## Understanding Zerone
 
@@ -1055,8 +1075,9 @@ refuses local drift. A non-`main` branch creates a no-index preview.
 
 `public/_routes.json` is written by hand (Quiet Doors, October 2026). Functions
 run only for `/api/*` and for discovery-shaped paths (`/.well-known/*`, `*.txt`,
-`*.json`, `*.xml`), where `functions/_middleware.ts` turns the SPA fallback into
-a 404 and passes every real file through. A new Function outside `/api/` must be
+`*.json`, `*.xml`, `*.md`), where `functions/_middleware.ts` turns the SPA fallback
+into a 404 and passes every real file through. `/join/agents.md` and
+`/research/*.md` are excluded, so Pages serves those files without a Function. A new Function outside `/api/` must be
 added to its `include` list, or it will never run.
 
 Every public page names its own absolute `https://zerone.ai/...` canonical, the

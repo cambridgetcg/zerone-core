@@ -26,6 +26,8 @@ const HEAD_SOURCES = [
   "index.html",
   "node-guide-page.ts",
   "understand-guide.ts",
+  "join/index.html",
+  "mine-guide.ts",
   "development-page.ts",
   "compositions.ts",
   "research/index.html",
