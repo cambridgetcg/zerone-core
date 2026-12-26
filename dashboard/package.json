@@ -19,11 +19,11 @@
     "check:life-sciences": "node scripts/validate-constructive-intelligence-life-sciences.mjs public/standards/constructive-intelligence-life-sciences.v0.json && node --test scripts/constructive-intelligence-life-sciences.test.mjs",
     "check:quantum": "node scripts/validate-constructive-intelligence-quantum-qec.mjs public/standards/constructive-intelligence-quantum-qec.v0.json public/standards/constructive-intelligence-tree.v1.json && node --test scripts/constructive-intelligence-quantum-qec.test.mjs",
     "check:math-frontier": "node scripts/validate-constructive-intelligence-math-frontier.mjs public/standards/constructive-intelligence-math-frontier.v0.json public/standards/constructive-intelligence-tree.v1.json ../docs/examples/math-frontier/formal-construction-v0.problem.json && node --test scripts/constructive-intelligence-math-frontier.test.mjs",
-    "check:fold-to-fire": "node scripts/validate-constructive-intelligence-fold-to-fire.mjs public/standards/constructive-intelligence-fold-to-fire.v0.json && node --test scripts/constructive-intelligence-fold-to-fire.test.mjs ../tools/fold-to-fire/enumerate.test.mjs",
+    "check:fold-to-fire": "node scripts/validate-constructive-intelligence-fold-to-fire.mjs public/standards/constructive-intelligence-fold-to-fire.v0.json && node --test scripts/constructive-intelligence-fold-to-fire.test.mjs ../tools/fold-to-fire/enumerate.test.mjs ../tools/fold-to-fire/learning-loop.test.mjs",
     "check:life": "tsx scripts/validate-life-garden.ts public/standards/epigenetics-capability-garden.v1.json public/standards/karma-foundation.v1.json",
     "check:frontier-commons": "node scripts/validate-frontier-commons.mjs public/standards/frontier-commons-participation.v0.json && node --test scripts/frontier-commons.test.mjs",
     "check:participation": "tsx scripts/validate-frontier-participation.ts public/standards/frontier-labs-participation.v0.json",
-    "check:authority-geometry": "tsx scripts/validate-authority-geometry.ts public/standards/authority-geometry.v1.json && NODE_OPTIONS=--preserve-symlinks tsx --test tests/authority-geometry.test.ts",
+    "check:authority-geometry": "tsx scripts/validate-authority-geometry.ts public/standards/authority-geometry.v1.json",
     "test": "NODE_OPTIONS=--preserve-symlinks tsx --test tests/*.test.ts",
     "preview": "vite preview",
     "check:literature": "python3 -I -B public/research/adagrad/v1/reproduce.py --manifest-sha256 2314721c1aa7b93bd6e34b47fbe8ca66db76cc7035b01e2de5100336107304d3 --verify-only"
