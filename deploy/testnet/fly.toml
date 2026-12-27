@@ -1,6 +1,6 @@
 # RETIRED: do not deploy this configuration. The intentionally invalid app
-# name makes cached `fly deploy` commands fail before targeting the live legacy
-# validator. See networks/zerone-testnet-1/README.md.
+# name makes cached `fly deploy` commands fail. The network was retired on
+# 2026-12-09. See networks/zerone-testnet-1/README.md.
 app = "__retired_zerone_testnet_1__"
 primary_region = "lhr"
 

@@ -1,6 +1,6 @@
 # Useful Work Phase 0 — Doctrine Adoption Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> Written in 2026 as step-by-step instructions for an agent. Kept as a record.
 
 **Goal:** Adopt the Useful Work doctrine (`docs/superpowers/specs/2026-05-10-useful-work-doctrine-design.md`) as a chain-pinned document — `docs/USEFUL_WORK.md` exists, its hash is anchored, the `x/creed` module names UW + M1–M7 in Go-side canonical data, the cross-stack invariant skeleton is in place, and the meta-test enforces no drift between doc hash and registry. Phase 0 ships **zero behavioral bindings**: the doctrine pins UW so Phase 1+ have a contract.
 
@@ -170,7 +170,7 @@ location. Drops Status header + Appendices A/B; promotes sections
 1-8 to top-level. Hash will be pinned in .useful-work-hash in the
 next task; cross-stack meta-test enforces no drift.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -216,7 +216,7 @@ Anchors docs/USEFUL_WORK.md content. Verification script
 scripts/check_useful_work_hash.sh (next task) and the cross-stack
 meta-test will fail if doc and hash drift apart.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -328,7 +328,7 @@ scripts(useful-work): add hash verification script
 Mirror of check_creed_hash.sh for the third doctrine. Catches
 USEFUL_WORK.md drift in PRs and via make creed-check.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -382,7 +382,7 @@ The third doctrine's hash is now part of the same gate as the
 truth-seeking creed hash. make creed-check (and therefore make
 pr-check) catches drift in either doctrine.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -492,7 +492,7 @@ co-equal commitments. UW is indivisible — UsefulWorkCommitment and
 UsefulWorkStatement constants never change. Mechanisms extend via
 M1-M7+ as bound deliverables ship.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -575,7 +575,7 @@ at inception; numbering is dense and monotonic; names non-empty;
 axes are the canonical six in fixed order. Cross-stack meta-test
 covers doc/hash consistency separately.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -634,7 +634,7 @@ Position-layer pointer to the new doctrine + canonical registration
 file + invariant harness. No behavioral changes; Phase 0 is doctrine-
 adoption only.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -885,7 +885,7 @@ StayInSync. Meta-test enforces hash + mechanism count + name +
 test-name + UW-statement agreement. Phase 0 ships zero behavioral
 bindings; Phase 1+ replaces t.Skip bodies with real bindings.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -946,7 +946,7 @@ Documentation table gains a USEFUL_WORK.md row. Top-of-README
 "Read first" callout extends to point readers to the trio: truth-
 seeking (substrate), ToK (what's sold), useful work (how it grows).
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```
@@ -1036,7 +1036,7 @@ ContractStayInSync lands. Future Plan 5 author will see this marker
 and pick up the unified registry / cross-echo verification work
 without grepping across plans.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by an agent.
 EOF
 )"
 ```

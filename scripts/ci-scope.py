@@ -15,14 +15,19 @@ import subprocess
 import sys
 
 
+# Page builders and pages that only the dashboard build reads. Before adding a
+# name, check with git grep that no Go test, Makefile target or hash pin reads
+# it; Functions, module-guide.* and shared standards stay out.
 WEBSITE_FILES = {
     "dashboard/" + name for name in (
         "README.md", "index.html", "nodes/index.html", "understand/index.html",
-        "research/index.html", "pi/callback/index.html", "package.json",
+        "research/index.html", "package.json",
         "package-lock.json", "tsconfig.json", "tsconfig.functions.json",
         "vite.config.ts", "network-profile.ts", "node-guide-build.ts",
         "node-guide-page.ts", "node-guide-profile.ts", "observer-page.ts",
         "observer-release-profile.ts", "understand-guide.ts",
+        "join/index.html", "mine/index.html", "mine-guide.ts", "science-pilot.ts",
+        "development-page.ts", "compositions.ts", "research-review-page.ts",
         "public/_headers", "public/_redirects", "public/llms.txt",
         "public/favicon.svg",
     )

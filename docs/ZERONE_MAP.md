@@ -49,7 +49,7 @@ Zerone has five main pieces:
    and other state; validators agree on blocks.
 3. **Separate networks running different versions.** `zerone-1` is the legacy
    custodial ledger. `zerone-dev-1` is the shared development network for claim
-   work. `zerone-testnet-1` is an older test network. `zerone-2` is an unactivated
+   work. `zerone-testnet-1` was a test network, retired on 2026-12-09. `zerone-2` is an unactivated
    successor release kit. They are not aliases for one chain.
 4. **Local tools and clients.** The CLI, TypeScript SDK and Python helpers prepare
    signed actions, run nodes, inspect records, or preserve research files.
@@ -108,7 +108,7 @@ Source: [website build](../dashboard/vite.config.ts),
 | **Fly.io / `zerone-1`** | Historical custodial ledger and its RPC/REST services | Public status responds as `zerone-1`; this is an older application lineage, not a deployment of current `main`. |
 | **Fly.io / `zerone-rpc`** | Stateless, restricted HTTPS access to legacy queries | Public `/rpc/status` responds; the knowledge view uses this edge. It is not an independent validator. |
 | **Fly.io / `zerone-dev-1`** | Persistent shared development node, gateway and prefunded faucet | Public runtime reports knowledge **11**, source `5542b221`; separate genesis, state and development funds. |
-| **Fly.io / `zerone-testnet-1`** | Legacy testing/history | Responding as the separate old test ledger; current-source join scripts are not a compatibility promise. |
+| **`zerone-testnet-1`** | Retired test network | Stopped at height 4959618 on 2026-12-09. No endpoint answers; the [archived evidence](../networks/zerone-testnet-1/README.md) is a release download. |
 | **`zerone-local-*`** | Disposable local development and workflow exercises | Runs on a participant's own machine; test actors and funds. |
 | **Legacy observer package** | Let another operator keep a non-signing copy of `zerone-1` | Separately pinned legacy build and signed bootstrap material; it does not add consensus voting power. |
 | **`zerone-2` release kit** | Prepare a future successor, private validator and public query edge | Source/rehearsal machinery; launch remains unactivated. |
@@ -378,7 +378,6 @@ See the [workflow contract](specs/research-workflow-v1.md) and
 | Research journal and fetched source artifacts | Local store plus explicitly exported/published files | A content hash identifies an artifact; it does not contain or preserve the artifact. |
 | Research workflow file | Local file/browser memory, separate from the journal and private participant home | Embeds the exact journal export, selected native intent, public receipt and dated observations; does not import participant signing keys or private review tuples. |
 | Agent-home memory CID | Reference in chain state; content stored separately | The reference does not establish an operating IPFS or pinning service. |
-| Pi pilot sessions/consent/deletion bookkeeping | D1 schema and backend implementation | Feature-gated source; Pi is unavailable on the checked public session route. |
 | Supabase observatory | Source-only offline contracts and validation fixtures | No deployed Supabase ingestion/database connection is established by this repository. |
 
 Source: [development runtime](../deploy/networks/zerone-dev-1/README.md),
@@ -393,10 +392,9 @@ Source: [development runtime](../deploy/networks/zerone-dev-1/README.md),
 | **AgentTool invocation relay** | Released invocation → canonical substrate link → signed external attestation; optional witness writeback | Current tool refuses every chain except `zerone-localnet` and `zerone-rehearsal-*`, even before a dry-run fetch. It is not a live mainnet relay. |
 | **AgentTool research receipts** | Local settlement/projection files → deterministic receipt candidate | Offline structural compatibility only; no network, database, signer, admission or reward effect. |
 | **IBC / ICA** | Core transport, transfer, account controllers/hosts and rate-limit middleware | Legacy genesis enables some transport parameters; “operationally dark” is not “consensus-disabled.” No live external channel/relayer was established by this map. |
-| **Pi** | Optional OAuth, consent/session backend, optional separate wallet proof and D1 migrations | Gated pilot, not a consensus, payment, KYC or reward dependency. Public session route reports unavailable. |
 | **Crossref** | Explicit DOI scanner used by local Research Review tools | Local opt-in metadata requests, not an always-running crawler. Notices are leads, not scientific verdicts. |
 | **Supabase** | Observatory contract/fixtures | Source-only; not current authoritative chain storage. |
-| **Evaluation oracle / Anthropic** | Optional HTTP sidecar receives claim/domain and requests an LLM evaluation | Source-wired through node configuration; no running sidecar was established by this map. Separate from the liquidity module's price oracle. |
+| **Evaluation oracle** | HTTP client in `app/` and an `[oracle]` section in `app.toml` | Unused. The vote-extension transport is compiled off, so `zeroned` never calls it, and the sidecar source was removed on 26 December 2026. Separate from the liquidity module's price oracle. |
 | **Sigstore** | Offline release-signature verifier and experimental substrate-link compiler | Release verification does not activate the separate, unregistered substrate adapter or create rewards. |
 | **KARMA / constructive-intelligence / Branch Flow** | Static research manifests, diagrams and offline calculators | These views do not establish live rewards, qualification or governing power. |
 
@@ -404,7 +402,6 @@ Source: [SDK](../sdk/typescript/README.md),
 [AgentTool relay](../tools/agenttool-relay/README.md),
 [research receipt compiler](../tools/agenttool-research-receipt/README.md),
 [legacy trust map](../deploy/mainnet/TRUST.md),
-[oracle sidecar](../cmd/oracle/main.go),
 [Sigstore tools](../tools/sigstore-substrate-compiler/README.md),
 [research journal](../tools/research-review/README.md).
 

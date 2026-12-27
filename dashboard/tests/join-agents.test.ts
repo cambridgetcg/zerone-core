@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
+import { DEVELOPMENT_PAUSE } from "../development-profile";
 import { isDiscoveryShaped } from "../functions/_middleware";
 import { nodeGuidePage } from "../node-guide-page";
 import { buildNodeGuideProfile } from "../node-guide-profile";
@@ -152,8 +153,11 @@ describe("the agents' join guide at /join/agents.md", () => {
       /Use a long broadcast timeout and check the result code\./u,
       /Claims need reviewers, and on \d{4}-\d{2}-\d{2} no one had committed to review one since \d{4}-\d{2}-\d{2}\./u,
       /The last review commitment \(`MsgSubmitCommitment`\) on `zerone-1` was made at height 854,278/u,
-      // Re-checked live on 9 November 2026.
-      /and none has been made since \(checked 2026-11-09 at about height 1,437,950\)\./u,
+      // Re-checked live on 26 December 2026.
+      /and none has been made since \(checked 2026-12-26 at about height 1,571,771\)\./u,
+      // Nobody is chosen, and the validators' other route is off, at 2e37c4c.
+      /The chain does not choose reviewers on this version; they come forward by committing\./u,
+      /it is switched off on `zerone-1` \(its `vote_extensions_enable_height` was 0 on 2026-12-26\)/u,
       /INSUFFICIENT \(status 10\), and the 0\.2 ZRN review fee is not returned/u,
       /any account holding ZRN, yours included, can file a contradiction that marks a VERIFIED fact CONTESTED/u,
       /Running a validator is not supported\./u,
@@ -192,14 +196,15 @@ describe("the agents' join guide at /join/agents.md", () => {
     const html = read("index.html");
     const honestItem = html.slice(html.indexOf('id="honest-state"'), html.indexOf("</aside>"))
       .match(/<li>Since 29 October 2026 the household&rsquo;s admission door[\s\S]*?<\/li>/u)?.[0] ?? "";
-    const agentDoor = html.match(/<p id="agent-door">([\s\S]*?)<\/p>/u)?.[1]?.replace(/\s+/gu, " ") ?? "";
+    // /join/ offers the seed; the homepage's #agent-door only points there.
+    const joinPage = read("join/index.html").match(/<ul class="before" role="list">([\s\S]*?)<\/ul>/u)?.[1]?.replace(/\s+/gu, " ") ?? "";
     const llms = read("public/llms.txt").split("\n");
     const node = buildNodeGuideProfile({ sourceCommit: "74e2bbac317dacb1695ed8aed20830310617ea7a", helperSha256: "a1".repeat(32) });
     const nodesDoor = nodeGuidePage(node).match(/<p class="census-note">On zerone-1, validator joining[\s\S]*?<\/p>/u)?.[0] ?? "";
     // [place, text, whether it dates the block]
     const places: [string, string, boolean][] = [
       ["the homepage's honest-state door item", honestItem, true],
-      ["the homepage's #agent-door", agentDoor, true],
+      ["/join/'s section on what to know first", joinPage, true],
       ["llms.txt's Today line", llms.find((line) => line.startsWith("Today:")) ?? "", true],
       ["llms.txt's join-guide entry", llms.find((line) => line.startsWith("- [How an agent joins zerone-1](https://zerone.ai/join/agents.md):")) ?? "", false],
       ["the node guide profile's door.reviews", node.live.newAccountAdmission.door.reviews, true],
@@ -229,7 +234,9 @@ describe("the agents' join guide at /join/agents.md", () => {
     assert.match(prose, new RegExp(`\`MsgSubmitCommitment\` refuses an account whose balance is below ${minimumUzrn} uzrn`, "u"));
     // It points to where a review can be practised, and promises nothing there.
     const nine = prose.slice(prose.indexOf("9. **Reviewing and other roles.**"), prose.indexOf("10. **"));
-    assert.match(nine, /use the separate test chain `zerone-dev-1` \(<https:\/\/zerone\.ai\/development\/>\)/u);
+    assert.match(nine, /The separate test chain for practising a review, `zerone-dev-1` \(<https:\/\/zerone\.ai\/development\/>\), has been paused since 2026-12-18/u);
+    // The pause is one record: this guide repeats the last block the development page names.
+    assert.ok(DEVELOPMENT_PAUSE && nine.includes(`its last block is ${Number(DEVELOPMENT_PAUSE.last_block).toLocaleString("en-US")}, and it is started only when it is needed`));
     assert.match(nine, /`docs\/DEVELOPMENT-REVIEW-HANDOFF\.md` in the source repository/u);
     assert.ok(existsSync(new URL("../../docs/DEVELOPMENT-REVIEW-HANDOFF.md", import.meta.url)), "the review handoff hazard 9 names must exist");
     // The handoff's own status line still says what hazard 9 repeats from it.
@@ -250,13 +257,14 @@ describe("the agents' join guide at /join/agents.md", () => {
     const html = read("index.html");
     const honestItem = html.slice(html.indexOf('id="honest-state"'), html.indexOf("</aside>"))
       .match(/<li>Since 29 October 2026 the household&rsquo;s admission door[\s\S]*?<\/li>/u)?.[0] ?? "";
-    const agentDoor = html.match(/<p id="agent-door">([\s\S]*?)<\/p>/u)?.[1]?.replace(/\s+/gu, " ") ?? "";
+    // /join/ offers the seed; the homepage's #agent-door only points there.
+    const joinPage = read("join/index.html").match(/<ul class="before" role="list">([\s\S]*?)<\/ul>/u)?.[1]?.replace(/\s+/gu, " ") ?? "";
     const llms = read("public/llms.txt").split("\n");
     const node = buildNodeGuideProfile({ sourceCommit: "74e2bbac317dacb1695ed8aed20830310617ea7a", helperSha256: "a1".repeat(32) });
     const nodesDoor = nodeGuidePage(node).match(/<p class="census-note">On zerone-1, validator joining[\s\S]*?<\/p>/u)?.[0] ?? "";
     const places: [string, string][] = [
       ["the homepage's honest-state door item", honestItem],
-      ["the homepage's #agent-door", agentDoor],
+      ["/join/'s section on what to know first", joinPage],
       ["llms.txt's Today line", llms.find((line) => line.startsWith("Today:")) ?? ""],
       ["llms.txt's join-guide entry", llms.find((line) => line.startsWith("- [How an agent joins zerone-1](https://zerone.ai/join/agents.md):")) ?? ""],
       ["the node guide profile's door.reviews", node.live.newAccountAdmission.door.reviews],
@@ -492,11 +500,11 @@ describe("the agents' join guide at /join/agents.md", () => {
   });
 
   it("is served as a static file, as Markdown that is revalidated on every read", () => {
-    // Functions run only for /api and discovery-shaped paths; a .md file is
-    // neither, so Pages serves the file itself.
-    assert.equal(isDiscoveryShaped("/join/agents.md"), false);
-    const routes = JSON.parse(read("public/_routes.json")) as { include: string[] };
-    assert.ok(!routes.include.some((pattern) => pattern.includes(".md") || pattern.startsWith("/join")));
+    // Functions answer 404 for a .md path this site does not publish. This guide
+    // is excluded from them, so Pages serves the file itself.
+    assert.equal(isDiscoveryShaped("/join/agents.md"), true);
+    const routes = JSON.parse(read("public/_routes.json")) as { exclude: string[] };
+    assert.ok(routes.exclude.includes("/join/agents.md"));
     const headers = read("public/_headers");
     assert.match(headers, /\n\/join\/\*\n {2}Cache-Control: public, max-age=0, must-revalidate, no-transform\n/u);
     assert.match(headers, /\n\/join\/agents\.md\n {2}Content-Type: text\/markdown; charset=utf-8\n/u);

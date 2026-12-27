@@ -10,11 +10,10 @@ if [[ "${ZERONE_OPERATION_CONTEXT:-genesis}" == "recovery" ]]; then
 fi
 
 cat >&2 <<'EOF'
-FAIL: generating a replacement zerone-testnet-1 genesis is paused.
+FAIL: zerone-testnet-1 was retired on 2026-12-09.
 
-The chain ID is already live as a legacy network. Reusing it with a new
-genesis requires an explicit reset decision and a signed ceremony packet; this
-source publication grants neither.
+Its chain ID belongs to that chain, whose signed history is archived. Do not
+reuse it with a new genesis; a new test network needs a new chain ID.
 EOF
 
 exit 1

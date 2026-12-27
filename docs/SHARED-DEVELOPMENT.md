@@ -1,5 +1,11 @@
 # Shared development: zerone-dev-1
 
+> **Paused.** The hosted network made its last block, 7,966,019, at 2026-12-18T17:53:15Z, with its
+> disk full. Since 23 December 2026 it is started only when it is needed, and its history is kept.
+> While it is paused, the gateway, faucet, registration, claims, reviews and history reads below do
+> not answer. The [development page](https://zerone.ai/development/) says when it runs again.
+> You can still verify the packages and run a [local sandbox](https://zerone.ai/nodes/#local).
+
 Use this separate development network to submit a claim, have someone else inspect it, and leave a reasoned review or counterexample. Each participant keeps their own keys and decides what to sign. The initial consensus has one operator-controlled validator seat; different account addresses do not establish independent controllers or scientific endorsement.
 
 **Check [the development page](https://zerone.ai/development/) first.** The development chain applied `knowledge-fund-settlement-v1` at **height 300,000**, advancing knowledge 10→11 with runtime source `5542b221864ca0080e143fa82abbef4cd2064f71`. The page's [machine-readable profile](https://zerone.ai/development/guide.json) identifies the published descriptor, participant packages and dated verification. Use that publication to verify the files below; this source guide alone does not authenticate a downloaded package. An operator verification date is not a current health guarantee.

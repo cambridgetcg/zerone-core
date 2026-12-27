@@ -8,7 +8,9 @@ import { CORRESPONDENCE_GEOMETRY_SHA256 } from "../src/correspondence-geometry";
 import { EXPLICIT_INVARIANT_DISCIPLINE_SHA256 } from "../src/explicit-invariant-discipline";
 
 const html = readFileSync(new URL("../research/index.html", import.meta.url), "utf8");
-const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+// The reading path's own rules load only on /research/; the shared focus and motion rules stay in styles.css.
+const css = readFileSync(new URL("../src/research.css", import.meta.url), "utf8");
+const sharedCss = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
 const main = readFileSync(new URL("../src/research.ts", import.meta.url), "utf8");
 
 const REVIEWED_ARTIFACTS = [
@@ -242,7 +244,7 @@ describe("static dashboard reading path", () => {
   it("keeps the complete editorial and zero-effect account in static HTML", () => {
     assert.equal(
       visibleText(readingPath),
-      "··· Reading path · editorial navigation only Carry the question. Keep every boundary. This optional route links four existing views. These anchors move only the reader: they do not pass a Fact or result between panels, create a shared workflow, import authority across sources, or write to zerone-1. 01 · Observe Live · read-only Knowledge KG-0 Inspect the bounded response from zerone-1 and only the typed relations it returns. Completeness is not claimed. Establishes neither truth nor anyone’s understanding. 02 · Map Sealed · static Correspondence CG-0 Read a proposed analogy, translation, or projection with its preserved structure, losses, counterexamples, and non-transfers. CG-0 claims zero dualities or equivalences. 03 · Bound Sealed · static Explicit invariants EID-1 Read a named candidate class and regime with explicit assumptions, witnesses, falsifiers, boundary terms, and a scoped result. A proposed local Zerone test—even if it passes—verifies only its named local invariant; it does not prove the cited physics. 04 · Trace Versioned · static Constructive Tree v1 Follow the digest-pinned curriculum and its prerequisite graph. A visible path records no attainment. Grants no capability, qualification, authority, or reward. Zero-effect boundary. Following this route changes no Fact, confidence, consensus, identity, person score, KARMA, qualification, reward, governance, money, consent, or chain state. It proves no physics or string theory and adjudicates no theology. Energy registers remain distinct: physical energy, compute, protocol accounting, economic value, lived experience, and spiritual language do not convert here. This route establishes no mind, understanding, consciousness, or personhood.",
+      "··· Reading path · editorial navigation only Four views, in order This optional route links four existing views. These anchors move only the reader: they do not pass a Fact or result between panels, create a shared workflow, import authority across sources, or write to zerone-1. 01 · Observe Live · read-only Knowledge KG-0 Inspect the bounded response from zerone-1 and only the typed relations it returns. Completeness is not claimed. Establishes neither truth nor anyone’s understanding. 02 · Map Sealed · static Correspondence CG-0 Read a proposed analogy, translation, or projection with its preserved structure, losses, counterexamples, and non-transfers. CG-0 claims zero dualities or equivalences. 03 · Bound Sealed · static Explicit invariants EID-1 Read a named candidate class and regime with explicit assumptions, witnesses, falsifiers, boundary terms, and a scoped result. A proposed local Zerone test—even if it passes—verifies only its named local invariant; it does not prove the cited physics. 04 · Trace Versioned · static Constructive Tree v1 Follow the digest-pinned curriculum and its prerequisite graph. A visible path records no attainment. Grants no capability, qualification, authority, or reward. Following this path only moves you between views. It changes nothing on any chain, and it proves nothing about physics or theology. Physical energy, compute, protocol accounting, money, lived experience and spiritual language stay separate here: none converts into another.",
     );
     assert.match(
       readingPath,
@@ -345,7 +347,7 @@ describe("static dashboard reading path", () => {
       ".reading-path-link",
     );
     const reducedMotion = enclosedBlock(
-      css,
+      sharedCss,
       "@media (prefers-reduced-motion: reduce)",
     );
 
@@ -359,14 +361,13 @@ describe("static dashboard reading path", () => {
     assert.match(link, /min-width:\s*0/u);
     assert.match(link, /overflow-wrap:\s*anywhere/u);
     assert.match(focus, /z-index:\s*1/u);
-    assert.match(css, /:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--acid\)/su);
+    assert.match(sharedCss, /:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--acid\)/su);
     assert.match(mobile, /\.reading-path-link\s*\{[^}]*min-height:\s*0/su);
     assert.match(reducedMotion, /animation-duration:\s*0\.01ms\s*!important/u);
     assert.match(reducedMotion, /transition-duration:\s*0\.01ms\s*!important/u);
 
-    const featureCssStart = css.indexOf(".reading-path {");
-    const featureCssEnd = css.indexOf("\n  .section-heading {", featureCssStart);
-    assert.ok(featureCssStart >= 0 && featureCssEnd > featureCssStart);
-    assert.doesNotMatch(css.slice(featureCssStart, featureCssEnd), /@import|url\s*\(/iu);
+    // The whole research stylesheet, the reading path included, fetches nothing.
+    assert.ok(css.indexOf(".reading-path {") >= 0);
+    assert.doesNotMatch(css, /@import|url\s*\(/iu);
   });
 });

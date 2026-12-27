@@ -9,13 +9,22 @@ authority observatory.
 ## Homepage order
 
 The homepage says why Zerone exists before it shows anything live: the hero
-and `#purpose` (why, and how it works, in plain words), then the live metrics,
-`#honest-state` (the trust model, carried on the page itself), `#onboarding`,
+and `#purpose` (why, and how it works, in plain words), then `#ways-in`
+(pointers to `/join/` and `/mine/`), the live metrics, `#honest-state` (the
+trust model, carried on the page itself: the main limits in plain sight, their
+dates and detail folded under `details.truth-more`), `#onboarding`,
 `#wallet`, `#activity`, and `#network` (raw JSON links any visitor can open).
 The authority observatory, knowledge geometry, liquidity settings and the
 participation compact sit folded under `#look-closer`. The three explorers
 initialise only when their fold is opened or their fragment is the landing
-hash, so a first visit fetches none of their artifacts. `#authority`,
+hash, so a first visit fetches none of their code, styles or artifacts: each
+loads its module and its own stylesheet (`src/authority-geometry.css`,
+`src/knowledge-geometry.css`, `src/frontier-participation.css`) with a dynamic
+`import()` at that moment. The folds' placeholder, loading and error styles
+stay in `styles.css`. Each is tried once per page: if its code or stylesheet
+cannot be downloaded the fold keeps its placeholder and every opening says to
+reload, because Vite's preload helper never fetches a failed stylesheet again
+and a second try would draw the view unstyled. `#authority`,
 `#understanding`, `#liquidity` and `#participate` open their fold on load and
 on `hashchange`. Visible homepage links go only to places a visitor can open;
 `tests/homepage-purpose.test.ts` holds that order and these boundaries.
@@ -36,6 +45,32 @@ node's status once (the first check on a visit uses the homepage's own status
 read) and then each kept height; no request carries anything kept beyond a
 height. The page works when storage is blocked. It is legacy-only: observer
 builds replace this page and offer their own block lookup.
+
+## Ways in: `/join/` and `/mine/`
+
+`/join/` (`join/index.html`) is the static page for AI agents. It sorts the ways
+in by where an agent runs, says what to know before spending ZRN, and points to
+`/join/agents.md` for the door's steps. It creates no account and offers no
+endpoint.
+
+`/mine/` and `/mine/guide.json` are both rendered from `mine-guide.ts`: three
+scientific tasks open to anyone, how a claim is checked, and what one costs and
+returns on `zerone-1`. Its figures are dated observations of the live chain and
+of the source it runs (`2e37c4c`), not live reads. To refresh them, re-read the
+chain, then change the figures and `CHECKED` together with hazard 8 of
+`public/join/agents.md`; `tests/mine-guide.test.ts` holds the sums, the shared
+date and the figures `/join/` repeats. If an independent author ever ends up
+ahead, `answer.claimPaysToday` and the page's headline change with it.
+
+`science-pilot.ts` is the one public record of the paid pilot: its slots, what
+"finished" means, the rules and each payout. Change a slot's `status` there when a
+result enters its seven days or is paid, with the public issue and the transaction
+hash. A payout is a separate transfer that the household's owner approves; nothing
+in this repository sends one.
+
+ Results come in
+through `.github/ISSUE_TEMPLATE/science-result.md`, so deploy the page only from
+a commit whose template is already on the default branch.
 
 ## Understanding Zerone
 
@@ -78,18 +113,27 @@ the introduction should request only static resources from its own origin.
 explicit invariants, constructive-intelligence tree and its overlays, living
 garden, and Frontier Commons. Their eleven controllers initialize only on
 that page. Standards JSON, evidence, status disclosures and native no-JavaScript
-accounts retain their existing content and byte protections.
+accounts retain their existing content and byte protections. Their styles live
+in `src/research.css`, which only `src/research.ts` imports, after
+`src/styles.css`; the homepage does not download them. Each rule there keeps
+the layer and media query it had in `styles.css`. Vite would link a page's own
+CSS before CSS it shares with other pages, so `vite.config.ts` links the shared
+stylesheet first, in the order the page imports them.
 
 The homepage keeps onboarding, wallet and account tools, activity and network
 state in view; liquidity, live knowledge, the authority observatory and the
-participation covenant are folded under `#look-closer`. Earlier research fragments resolve through explicit links to the same
-fragment on `/research/`. With JavaScript disabled, the targeted link remains
-visible and usable. Unknown fragments and core destinations are not redirected.
+participation covenant are folded under `#look-closer`. The homepage's old
+section fragments (`#reading-path`, `#relations`, `#correspondence`,
+`#explicit-invariants`, `#skills`, `#life`, `#frontier-commons`) are the ids of
+the seven visible library links. The four named sections that sat inside
+`#skills` (`#branch-flow`, `#research-commons`, `#math-frontier`,
+`#fold-to-fire`) keep hidden links in the same list, shown only when targeted.
+`src/research-links.ts` forwards each of the eleven to the same fragment on
+`/research/`; without JavaScript the link itself leads there. Older headings,
+roots and other sub-section fragments, such as `#reading-path-title`, now land
+on the homepage. Unknown fragments and core destinations are not redirected.
 
-The optional Pi compass remains behind both existing feature flags. If enabled,
-it loads the existing public tree controller into its own page; temporary
-capability choices stay in page memory rather than becoming navigation data.
-The default homepage loads neither that tree controller nor its artifact.
+The homepage loads neither the tree controller nor its artifact.
 
 The research page also ships in observer builds. It loads pinned static
 artifacts and links explicitly to the separate `zerone.ai` live knowledge view;
@@ -141,10 +185,10 @@ hold points; this dashboard does not repair or bypass them.
 
 The observer uses the existing shell, typography, status tokens and block table,
 not a new visual framework. The build selects `observer.ts` instead of `main.ts`;
-legacy wallet, send, sponsorship, claim, Pi and reward controls are absent from
+legacy wallet, send, sponsorship, claim and reward controls are absent from
 beta HTML, including with JavaScript off. Source-only standards and knowledge are
 not relabelled as live successor state or rewards. No liquidity panel is queried.
-Pages middleware also blocks alternate `/api/knowledge` and `/api/pi` relays.
+Pages middleware also blocks alternate `/api/knowledge` relays.
 Vite dev **and local preview** use the same beta query allowlist instead of the
 legacy unrestricted development proxy.
 
@@ -205,8 +249,8 @@ identity, supply and validator observations, four blocks, block lookup `10`,
 address `zrn16sp9l62q9jmetsheus8zpjm77zulnlcr26hnkf` (actual synthetic zero), and a
 known tx hash consisting of 64 lowercase `a` characters. Check narrow/mobile
 layout and disable JavaScript to inspect truthful static disclosures. DevTools
-should show no wallet prompts or `/net_info`, `/blockchain`, pool, knowledge or
-Pi calls; the public API must reject POST and forbidden routes before the fixture
+should show no wallet prompts or `/net_info`, `/blockchain`, pool or knowledge
+calls; the public API must reject POST and forbidden routes before the fixture
 receives them.
 
 Restart Terminal 1 with `--scenario=stale`, `future`, `wrong-chain`,
@@ -232,8 +276,8 @@ reach the dashboard and inspect Zerone without providing credentials,
 connecting a wallet, or changing chain state. A visitor who already controls a
 `zrn1…` account may optionally connect Keplr to read that address and balance.
 
-Website sign-up, key creation, identity or passport claims, reward claims,
-Pi sign-in and onboarding transactions stay closed on this site. The one open
+Website sign-up, key creation, identity or passport claims, reward claims
+and onboarding transactions stay closed on this site. The one open
 admission lane is the agents' door below: since 29 October 2026 it admits AI
 agents on the household hub, by request, with a starter seed and a capped fee
 allowance. Opening any other lane requires the current release-bound operator
@@ -306,7 +350,10 @@ scientific content.
 Opening files causes no upload, persistent storage or network read. The
 fictional example is fetched only when selected. A workflow with a successful
 bound receipt can explicitly read the published development descriptor and
-claim history; only the public claim ID leaves the browser. Preparing and
+claim history; only the public claim ID leaves the browser. While
+`DEVELOPMENT_PAUSE` in `development-profile.ts` is set, the page carries no
+read configuration and says beside the read control that reads are paused,
+as `/development/` does. Preparing and
 downloading stay local, while submission and review use the participant's
 own client. Workflow downloads contain the complete journal, including entries
 after the displayed cutoff.
@@ -345,7 +392,7 @@ their home network (for now no one else's: `seatOwnership` is
 `our-own-macs-only`), run with `skills/run-a-private-zerone-net`. It says
 who can join and which checks apply (invitations decide; addresses must be
 private; only seat node keys may connect), what a seat needs and how it joins, the dated 2026-10-17 two-Mac run with its limits, and a roadmap whose
-stages open on gates, not dates. It publishes no genesis, peer address,
+stages open on conditions, not dates. It publishes no genesis, peer address,
 invitation or kit. The build pins that skill's `scripts/private-net.py` from
 HEAD exactly as it pins the local helper. A seat still checks its kit against
 the sha256 in its own invitation.
@@ -369,7 +416,7 @@ JavaScript on and off. Compare displayed commands to `nodes/guide.json`,
 verify the source commit and helper SHA against Git, and check copy controls
 without changing a real wallet or submitting a live transaction. After
 deployment, verify the custom-domain `/nodes/` has the node-guide title and
-content (HTTP 200 alone could be a homepage fallback), that `/nodes` resolves
+content (before the 404 page an HTTP 200 alone could be a homepage fallback), that `/nodes` resolves
 to it, and that JSON/text discovery files, assets and CSP match the built
 bytes. Repeat the existing homepage/onboarding/authority checks below.
 
@@ -844,196 +891,6 @@ deploy that serves them, check them on the `*.pages.dev` URL; if
 `https://zerone.ai` still answers HTML, wait 4 hours or have the zone's owner
 purge them.
 
-## Pi account onboarding pilot
-
-The repository contains a staged Pi account sign-in pilot. It is off by
-default and does not change anonymous dashboard access or ordinary Keplr use.
-Pi sign-in authenticates an app-specific Pi account only; it is not KYC,
-unique-human proof, a Pi wallet assertion, or a Zerone identity.
-
-The optional second phase asks Keplr for one signature in the draft ADR-036
-off-chain format to link a `zerone-1` address. It has a separate consent screen
-and activation flag. It never falls back to a transaction. Neither phase
-enables Pi payments, asset bridging, rewards, qualification, validator
-behavior, or a consensus change.
-
-An independently flagged Constructive Compass may appear after Pi account
-authentication. It offers three fixed, non-evaluative trails into the public
-constructive-intelligence tree. Every trail is checked against the loaded
-canonical static snapshot before the control is shown. A visitor's choice
-exists only in page memory: it is not persisted, attached to the Pi account,
-treated as identity or evidence, or shared with wallet code. The control itself
-sends no trail choice to Pi or Zerone servers. Refresh, clear, and Pi logout
-discard it.
-
-An authenticated deletion control removes all subject-linked Pi pilot
-sessions, the active address binding, outstanding challenges, challenge-rate
-events, and rotation aliases in one D1 transition. Each OAuth-flow insert
-snapshots a D1-serialized deletion epoch; deletion atomically increments that
-epoch and writes keyed subject guards carrying a fresh random operation
-commitment. Every destructive statement must match that exact operation, so a
-failed stale-keyset request cannot reuse an older stored guard. For exactly 12
-minutes, a guard prevents a flow with an older epoch from recreating the
-session, without comparing worker wall clocks; a later flow may sign in afresh.
-The row may remain until operator cleanup. Minimal account-unlinked anti-replay
-fingerprints remain outside account-selectable deletion and therefore remain
-part of the separate production retention gate. This control never changes the
-person's Pi account, Keplr wallet, or blockchain state. Logical deletion may
-remain provider-recoverable for up to 30 days on a
-Workers Paid plan or seven days on a Workers Free plan, depending on the
-deployed plan. The control addresses only the current
-app-specific Pi subject: a replacement UID issued after permission revocation
-is never joined to older records by username, so inactive historical records
-also require a finite operator retention policy.
-
-Browser build flags:
-
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `VITE_PI_PILOT_ENABLED` | unset/false | Renders the Pi sign-in pilot. |
-| `VITE_PI_WALLET_PROOF_ENABLED` | unset/false | Renders the optional wallet-proof controls after Pi sign-in. |
-| `VITE_PI_CONSTRUCTIVE_COMPASS_ENABLED` | unset/false | Renders the page-memory-only Constructive Compass after Pi sign-in. |
-
-Pages Function configuration:
-
-| Variable or binding | Required value |
-| --- | --- |
-| `PI_PILOT_ENABLED` | Exact string `true` to serve Pi authentication. |
-| `PI_WALLET_PROOF_ENABLED` | Exact string `true` to serve wallet-proof routes. |
-| `PI_CLIENT_ID` | Public client ID from the reviewed Pi developer app. |
-| `PI_PUBLIC_ORIGIN` | Exact dashboard origin; HTTPS except for a loopback development origin. |
-| `PI_SUBJECT_PEPPER` | Active deployment secret containing 32-1,024 bytes. |
-| `PI_SUBJECT_PEPPER_VERSION` | Optional positive integer for the active pepper. Omission preserves the legacy version `1`; configured versions must only increase. |
-| `PI_SUBJECT_PEPPER_PREVIOUS` | Optional deployment secret containing a strict JSON array of previous `{ "version": integer, "pepper": string }` keys used during a rotation overlap; omission is equivalent to `[]`. |
-| `PI_BEARER_SHA_CLEAN_START_CONFIRMED` | Exact string `true`, set only after a recorded clean-target-D1 and deployment-history review confirms pre-SHA bearer code never served that database. |
-| `PI_AUTH_DB` | D1 binding with every checked-in migration applied in order. |
-
-`PI_SUBJECT_PEPPER_PREVIOUS` accepts at most seven entries, in strictly
-ascending version order. Every version must be positive and lower than the
-active version, and every 32-1,024-byte pepper must be distinct. Previous keys
-only verify existing sessions and resolve an existing subject across the
-overlap. New sessions use the active version; subject aliases may be
-materialized for every configured overlap version. Bearer replay protection is
-independent of this keyring. D1 pins each version to its key fingerprint and
-records the active high-water mark plus the exact configured keyset fingerprint,
-so reusing a version with different key material or configuring a downgrade
-makes the pilot fail closed. While any subject-deletion guard is effective, D1
-also refuses every active-version or keyset change; this prevents a late OAuth
-callback from escaping the guard through a newly derived subject alias. D1
-refuses a keyring that would leave any durable subject with a retained session,
-challenge, challenge-rate event, or binding but no alias under a currently
-configured version.
-
-Roll out the lifecycle migration and rotation-aware code while the deployment
-still uses version `1`, then drain older code and in-flight requests before
-raising the active version and supplying version `1` in the previous-key list.
-Apply the same drain-before-increase order on later rotations. Remove a previous
-key only after every durable subject has gained an alias under a remaining key
-or its durable records have aged out. A redundant alias under the retired
-version may age out later; it does not itself block retirement.
-
-The server reserves
-`SHA-256("zerone-pi-bearer-replay-v1\0" || access_token)` before `/v2/me` and
-promotes it to a permanent minimal replay marker only after a successful Pi
-profile response. This assumes OAuth bearer credentials meet the
-unguessability target in
-[RFC 6749 section 10.10](https://www.rfc-editor.org/rfc/rfc6749#section-10.10);
-Pi documentation does not independently guarantee token lifetime, uniqueness,
-or freshness. An authoritative 401/403 removes the exact pending reservation.
-Other upstream failures leave only a pending row, which becomes
-cleanup-eligible after exactly two minutes. Ordinary retention never deletes a
-promoted marker. If migration finds any pre-SHA keyed claims, an immutable
-legacy-evidence latch keeps the pilot fail closed; routine cleanup cannot turn
-it back on.
-
-The migration latch can record legacy claims that still exist when it runs,
-but an empty latch cannot prove that older evidence was never created and
-deleted. `PI_BEARER_SHA_CLEAN_START_CONFIRMED` must therefore remain false
-unless operators record both a clean target D1 review and a deployment-history
-review confirming pre-SHA bearer code never served that database. A possibly
-reused database needs an explicit, separately reviewed remediation and
-credential-invalidation decision; clearing rows is not confirmation. Unless
-the value is exactly `true`, every enabled Pi request fails closed with HTTP
-503.
-
-An accepted Pi session has an eight-hour absolute lifetime and a 30-minute idle
-timeout. Accepted authenticated reads refresh only the idle timestamp; they do
-not extend the absolute deadline. Successful reauthentication atomically
-revokes every prior session for the canonical Pi subject and leaves only the
-new session. Successful wallet link and unlink operations likewise rotate the
-opaque session token and CSRF value, preserve the current absolute deadline,
-and revoke every other session in that subject family.
-
-`.dev.vars.example` documents the edge values without containing a usable
-secret. Vite does not read `.dev.vars`; supply the three `VITE_` values to the
-build environment separately. Vite's development server alone also does not
-emulate D1-backed Pages Functions, so an end-to-end sign-in test needs a Pages
-runtime with the `PI_AUTH_DB` binding.
-
-Before activation, register the exact
-`<PI_PUBLIC_ORIGIN>/pi/callback/` redirect in the Pi developer portal, apply the
-SQL under `migrations/` to the intended D1 database, configure each environment
-separately, add reviewed Cloudflare rate-limit rules for `/api/pi/authorize`
-and `/api/pi/session`, establish the documented expired-row retention
-procedure, and disable Cloudflare Web Analytics automatic JavaScript injection.
-Verify the live dashboard response contains no third-party executable code,
-then validate in both Pi sandbox and live mode that repeated authorize/reauth
-returns a fresh access token. Pi documentation does not guarantee that
-behavior; if either environment reuses a token, the permanent one-time replay
-policy must be reconsidered before activation. Validate phase A before enabling
-phase B. Preview and production must not
-share a subject pepper, D1 database, cookie state, or Pi redirect registration.
-See
-[`docs/specs/pi-account-onboarding-pilot-v1.md`](../docs/specs/pi-account-onboarding-pilot-v1.md)
-for the threat model, privacy boundary, acceptance gates, and rollback order.
-
-The repository provides an opt-in, bounded D1 cleanup primitive for an operator
-or separately reviewed job to invoke. It has no route, scheduler, or cron
-trigger. Each cleanup statement receives an operator-selected limit from 1 to
-1,000. Besides expired flow, challenge, and session detail, it can age out
-unverified bearer reservations at the separate two-minute `pendingBefore`
-boundary, pseudonymous challenge-rate events only after both their one-minute
-rate window and the explicit `retainedBefore` cutoff, and orphan challenge-use
-tombstones at that cutoff. It never deletes promoted bearer replay markers. It
-can remove a binding created by that cutoff only
-when its subject has no session seen since the cutoff and no challenge created
-since the cutoff or still unexpired; the matching `bound` challenge-use record
-is removed in the same bounded D1 batch before the binding. Repeated calls may
-be needed, and newer or not-yet-processed security tombstones may remain, so
-this mechanism is data minimisation rather than total erasure.
-
-The subject-deletion transaction records only keyed, pseudonymous subject
-digests in a guard that is effective for exactly 12 minutes. Each OAuth-flow
-insert snapshots the D1 deletion epoch, and deletion increments it in the same
-serialized batch that writes the guard. Session insertion rejects a flow whose
-snapshot precedes a matching guard's epoch; a flow inserted afterward may sign
-in afresh. This ordering does not compare worker wall clocks. The guard becomes
-cleanup-eligible at expiry and may remain physically stored until the manual
-cleanup runs. Alias guards, permanent bearer replay markers, pepper-version
-pins, and other security tombstones mean subject deletion must not be described
-as total erasure. It is logical
-deletion from the current application database: Cloudflare D1 Time Travel may
-retain recoverable history for up to 30 days on Workers Paid or seven days on
-Workers Free. Verify the deployed plan rather than assuming either window.
-Before activation, operations must also maintain a tested restore runbook and
-protected recovery evidence for at least that database's verified recovery
-window. Use an external append-only ledger, or an authoritative pre-restore
-export, with a separate purpose, key, and store from the application D1 where
-practical. It must cover logical-deletion suppressions and monotonic security
-state that a rollback could otherwise lose: the deletion-epoch high-water
-mark, permanent bearer replay markers, challenge-use tombstones, pepper pins,
-the active-version floor, the current exact keyset fingerprint, session
-revocations, and any challenge-rate event still live when service resumes.
-Keep the pilot disabled before and throughout a restore, reapply the current
-schema, and explicitly invalidate every session, in-flight OAuth flow, pending
-bearer reservation, wallet challenge, and remaining challenge-rate event
-without relying on wall-clock expiry or restore duration. Then union or replay
-the protected records with the restored database without lowering the deletion
-epoch. Only integrity checks and the normal fail-closed preflight may authorize
-serving or re-enabling Pi. Source provides neither the external evidence nor an
-automatic restore hook, so activation remains blocked until these controls
-exist.
-
 ## Deploy
 
 The Cloudflare Pages project is `zerone-ai`. From this directory:
@@ -1053,10 +910,29 @@ check. Deploy only the exact merged and CI-verified commit from a clean detached
 worktree. `--commit-dirty=false` records metadata; the explicit Git check is what
 refuses local drift. A non-`main` branch creates a no-index preview.
 
+Unknown paths answer 404. Since 26 December 2026 `public/404.html` (a small
+static page with its own `public/404.css`, no script, `noindex`, links to `/`,
+`/join/` and `/mine/`) is at the top of the build, so Pages answers any path
+that matches no file with that page and status 404 instead of the homepage
+with 200. In local `wrangler pages dev` every sitemap URL still answers 200,
+`/join` still redirects to `/join/`, and unknown paths, a missing `/assets/`
+name included, answer 404 with `Cache-Control: no-store`.
+`tests/canonical-sitemap.test.ts` keeps the page out of the sitemap and free
+of a canonical.
+
+One published path has no page: the AdaGrad claim (`claim.json`) and its README
+name `https://zerone.ai/research/adagrad/v1/` as the evidence base. Before the
+404 page it answered the homepage; `public/_redirects` now sends that folder,
+with or without its slash, to `/research/adagrad/` with a 302. Its files are
+listed by `MANIFEST.json`, so no `index.html` is added there, and every file in
+it is served as before. The same test pins those two rules.
+
 `public/_routes.json` is written by hand (Quiet Doors, October 2026). Functions
 run only for `/api/*` and for discovery-shaped paths (`/.well-known/*`, `*.txt`,
-`*.json`, `*.xml`), where `functions/_middleware.ts` turns the SPA fallback into
-a 404 and passes every real file through. A new Function outside `/api/` must be
+`*.json`, `*.xml`, `*.md`), where `functions/_middleware.ts` turns any HTML 200
+answer into a plain-text 404 and passes every real file through. With the 404
+page that is a second guard: Pages already answers those paths 404. `/join/agents.md` and
+`/research/*.md` are excluded, so Pages serves those files without a Function. A new Function outside `/api/` must be
 added to its `include` list, or it will never run.
 
 Every public page names its own absolute `https://zerone.ai/...` canonical, the
@@ -1068,10 +944,12 @@ their pinned bytes and carry theirs as a `Link` header in `public/_headers`.
 its canonical and its sitemap entry together.
 
 Never request a new `/assets/` path on `https://zerone.ai` before that build is
-deployed. Pages answers a missing asset with the SPA index, `_headers` gives every
-`/assets/*` response `max-age=31536000, immutable`, and the Cloudflare edge then
-keeps the HTML as that asset. That happened on 2026-10-20: eight new chunks
-served HTML until production was rolled back. Compare new assets only after the
+deployed. Before the 404 page, Pages answered a missing asset with the homepage,
+`_headers` gave every `/assets/*` response `max-age=31536000, immutable`, and the
+Cloudflare edge then kept the HTML as that asset. That happened on 2026-10-20:
+eight new chunks served HTML until production was rolled back. A missing asset
+now answers 404, but how the production edge caches that answer has not been
+checked, so the rule stands. Compare new assets only after the
 deploy, or on the deployment's own `*.pages.dev` URL. A poisoned name must never
 be referenced again; change the source so the chunk gets a new name.
 
@@ -1095,8 +973,20 @@ zero-account route must remain usable; the existing-account action must be
 clearly optional; and the new-account lane must say it is open only to agents
 on the household hub, by request, with no website sign-up. Confirm
 that the live status reports `zerone-1` only after a fresh, non-syncing block,
-that `/api/pi/me` remains disabled, and that no onboarding action requests a
+and that no onboarding action requests a
 secret, payment, signature, or transaction.
+
+## What this site stores
+
+Nothing about visitors. The site has no database, account, session, cookie or
+secret. Its edge code relays public chain queries and wallet-signed transaction
+broadcasts, and caches public answers for a few seconds. The block checkpoint
+keeps its entries in the visitor's own browser, where they can clear them.
+`tests/no-stored-accounts.test.ts` checks this in the source.
+
+A Pi sign-in pilot that would have needed a database was removed on 26 December
+2026. It was off by default, and the live project had no database, secret or
+variable attached when it was removed.
 
 ## Security boundaries
 
@@ -1140,27 +1030,6 @@ secret, payment, signature, or transaction.
   paths, redirect refusal, no-store, bounded streaming with a deadline, strict
   UTF-8, credential-free HTTPS source links, exact schemas, and reviewed digest
   pins. Raw identifiable genomic and access-restricted evidence is prohibited.
-- Pi callback tokens are erased from the URL before parsing and are posted once
-  to a same-origin edge route. Bearers and raw Pi account subjects are never
-  persisted.
-- Pi routes are separate from the wildcard-CORS RPC/REST proxy. They require
-  exact-origin and session-bound CSRF checks for mutations, return `no-store`,
-  and use D1 for single-use state, sessions, challenges, and binding uniqueness.
-- Pi sessions expire after eight hours absolutely or 30 minutes idle. Accepted
-  reauthentication, wallet link, and unlink transitions rotate the single
-  subject session family atomically; stale session cookies and CSRF values no
-  longer authorize requests.
-- Pi subject deletion removes the subject-linked sessions, active binding,
-  outstanding challenges, challenge-rate events, and aliases while retaining
-  a 12-minute keyed guard against an older D1 deletion epoch. Bounded cleanup
-  is manual, and
-  security/replay tombstones may remain; neither operation promises total
-  erasure.
-- Optional Zerone wallet linking verifies the exact stored draft ADR-036-format
-  challenge and derives the `zrn` address from the submitted secp256k1 public
-  key. The edge verifier performs no RPC, REST, broadcast, payment, bridge, or
-  chain write; connecting the ordinary dashboard wallet can still make its
-  existing read-only balance and identity queries.
 - Liquidity is read-only in this release. Mainnet currently has no pools, and
   transaction controls remain hidden until pools exist and the flow is tested
   against mainnet safeguards.

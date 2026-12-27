@@ -35,9 +35,6 @@ import {
   FEEGRANT_SPONSORSHIP_ENABLED,
   HARD_CAP_ZRN,
 } from "./config";
-import { initialiseAuthorityGeometry } from "./authority-geometry";
-import { initialiseFrontierParticipation } from "./frontier-participation";
-import { initialiseKnowledgeGeometry } from "./knowledge-geometry";
 import type { FeeGrantAllowance } from "./feegrant";
 import {
   assessNetworkReadiness,
@@ -106,7 +103,6 @@ const knowledgeGeometryRoot = byId<HTMLElement>("knowledge-geometry-root");
 const frontierParticipationRoot = byId<HTMLElement>(
   "frontier-participation-root",
 );
-const piPilotSection = byId<HTMLElement>("contribute");
 const keeperHeading = byId<HTMLHeadingElement>("block-keeper-title");
 const keepBlockButton = byId<HTMLButtonElement>("keep-block");
 const checkKeptButton = byId<HTMLButtonElement>("check-kept");
@@ -139,12 +135,6 @@ let keptCheckRunning = false;
 
 const loadWallet = () => import("./wallet");
 const BANK_SEND_FEE_UZRN = 200_000n;
-const PI_PILOT_ENABLED =
-  import.meta.env.VITE_PI_PILOT_ENABLED === "true";
-const PI_WALLET_PROOF_ENABLED =
-  import.meta.env.VITE_PI_WALLET_PROOF_ENABLED === "true";
-const PI_CONSTRUCTIVE_COMPASS_ENABLED =
-  import.meta.env.VITE_PI_CONSTRUCTIVE_COMPASS_ENABLED === "true";
 
 function formatHeight(height: number): string {
   return new Intl.NumberFormat("en-GB").format(height);
@@ -1219,53 +1209,6 @@ function initialiseReveal(): void {
   items.forEach((item) => observer.observe(item));
 }
 
-async function initialisePiPilotIfEnabled(): Promise<void> {
-  if (!PI_PILOT_ENABLED) return;
-  try {
-    // Public exploration stays optional and its selection stays in this page.
-    // Neither the tree code nor its data loads on the default homepage.
-    const constructiveTreeReady = PI_CONSTRUCTIVE_COMPASS_ENABLED
-      ? import("./constructive-tree").then(({ initialiseConstructiveTree }) => {
-          const constructiveTreeRoot = document.createElement("div");
-          constructiveTreeRoot.id = "pi-constructive-tree-root";
-          constructiveTreeRoot.className = "ci-tree-root";
-          constructiveTreeRoot.setAttribute("aria-label", "Optional public skill explorer");
-          piPilotSection.append(constructiveTreeRoot);
-          return initialiseConstructiveTree(constructiveTreeRoot);
-        })
-      : Promise.resolve(null);
-    const { initialisePiPilot } = await import("./pi-ui");
-    await initialisePiPilot({
-      walletProofEnabled: PI_WALLET_PROOF_ENABLED,
-      constructiveCompass: PI_CONSTRUCTIVE_COMPASS_ENABLED
-        ? constructiveTreeReady.then((constructiveTree) =>
-            constructiveTree
-              ? {
-                  resolveCapability: (id: string) =>
-                    constructiveTree.resolveCapability(id),
-                  openCapability: (id: string) =>
-                    constructiveTree.openCapability(id),
-                }
-              : null,
-          )
-        : null,
-      getWallet: () => connectedWallet,
-      connectWallet: async () => {
-        await handleWalletConnect();
-        return connectedWallet;
-      },
-      signWalletProof: async (wallet, message) =>
-        (await loadWallet()).signWalletControlProof(wallet, message),
-      notify: showToast,
-    });
-  } catch {
-    showToast(
-      "The optional Pi pilot is unavailable. The dashboard and Keplr remain available.",
-      "error",
-    );
-  }
-}
-
 document.querySelectorAll<HTMLButtonElement>(".wallet-connect").forEach((button) => {
   button.addEventListener("click", () => void handleWalletConnect());
   button.disabled = false;
@@ -1347,24 +1290,38 @@ window.addEventListener("keplr_keystorechange", () => {
   void handleWalletConnect();
 });
 
-// The deeper views stay folded, and fetch nothing, until a visitor opens one
-// or arrives with its fragment. Each initialises once, after it is visible,
-// so its layout reads real sizes.
+// The deeper views stay folded, and fetch nothing, not even their own code and
+// styles, until a visitor opens one or arrives with its fragment. Each
+// initialises once, after it is visible, so its layout reads real sizes.
+const withStyles = <T>(view: Promise<T>, styles: Promise<unknown>): Promise<T> =>
+  Promise.all([view, styles]).then(([loaded]) => loaded);
 const closerViews: Record<string, () => Promise<void>> = {
-  authority: () => initialiseAuthorityGeometry(authorityGeometryRoot),
-  understanding: () => initialiseKnowledgeGeometry(knowledgeGeometryRoot),
-  participate: () => initialiseFrontierParticipation(frontierParticipationRoot),
+  authority: () =>
+    withStyles(import("./authority-geometry"), import("./authority-geometry.css"))
+      .then((view) => view.initialiseAuthorityGeometry(authorityGeometryRoot)),
+  understanding: () =>
+    withStyles(import("./knowledge-geometry"), import("./knowledge-geometry.css"))
+      .then((view) => view.initialiseKnowledgeGeometry(knowledgeGeometryRoot)),
+  participate: () =>
+    withStyles(import("./frontier-participation"), import("./frontier-participation.css"))
+      .then((view) => view.initialiseFrontierParticipation(frontierParticipationRoot)),
 };
-const closerReady = new Map<string, Promise<void>>();
+const closerReady = new Map<string, Promise<boolean>>();
 const loadCloserView = (view: string): Promise<void> => {
   const initialise = closerViews[view];
   if (!initialise) return Promise.resolve();
   let ready = closerReady.get(view);
   if (!ready) {
-    ready = initialise();
+    // One try per page. Vite's preload helper marks a stylesheet as loaded before
+    // its download ends and never fetches it again, so a second try after a failed
+    // download would draw the view without its styles. If its code or styles could
+    // not be downloaded, the fold keeps its placeholder and each opening says so.
+    ready = initialise().then(() => true, () => false);
     closerReady.set(view, ready);
   }
-  return ready;
+  return ready.then((loaded) => {
+    if (!loaded) showToast("This view could not load. Reload the page to try again.", "error");
+  });
 };
 const openCloserForHash = (): Promise<void> => {
   const view = window.location.hash.slice(1);
@@ -1391,7 +1348,6 @@ document.addEventListener("click", (event) => {
 
 initialiseReveal();
 const initialCloserReady = openCloserForHash();
-const piPilotReady = initialisePiPilotIfEnabled();
 const initialNetworkReady = refreshNetwork(false);
 let initialHashInputsSettled = false;
 let initialHashAligned = false;
@@ -1403,12 +1359,6 @@ const alignInitialHash = (): void => {
     document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ block: "start", behavior: "instant" });
   });
 };
-const alignPiHash = (): void => {
-  if (window.location.hash !== "#contribute" || piPilotSection.hidden) return;
-  window.requestAnimationFrame(() => {
-    piPilotSection.scrollIntoView({ block: "start", behavior: "instant" });
-  });
-};
 void Promise.allSettled([
   initialCloserReady,
   initialNetworkReady,
@@ -1416,7 +1366,6 @@ void Promise.allSettled([
   initialHashInputsSettled = true;
   alignInitialHash();
 });
-void piPilotReady.then(alignPiHash);
 window.setInterval(() => {
   if (!document.hidden) void refreshNetwork(false);
 }, 20_000);

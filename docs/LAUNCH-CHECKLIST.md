@@ -6,8 +6,7 @@ later mainnet ceremony requirements. It is not launch or deployment authority.
 Current posture:
 
 - `zerone-1` is live; this source consolidation is not a validator rollout.
-- `zerone-testnet-1` is a live legacy playground in observe-only mode for this
-  source head.
+- `zerone-testnet-1` was retired on 2026-12-09.
 - `zerone-2` is **NO-GO** until its fail-closed release, authority, halt, and
   signed ceremony gates all pass.
 

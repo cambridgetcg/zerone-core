@@ -1,4 +1,5 @@
 import "./styles.css";
+import "./research.css";
 import { initialiseBranchFlow } from "./branch-flow";
 import { initialiseConstructiveTree } from "./constructive-tree";
 import { initialiseResearchCommons } from "./research-commons";

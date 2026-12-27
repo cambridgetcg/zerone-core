@@ -20,17 +20,19 @@ const SERVED = [
   "site.webmanifest",
   "og.jpg",
 ];
-// Every source that writes a served page's <head>. observer-page.ts serves only non-legacy profiles, and
-// /pi/callback/ keeps img-src 'none' with no icon.
+// Every source that writes a served page's <head>. observer-page.ts serves only non-legacy profiles.
 const HEAD_SOURCES = [
   "index.html",
   "node-guide-page.ts",
   "understand-guide.ts",
+  "join/index.html",
+  "mine-guide.ts",
   "development-page.ts",
   "compositions.ts",
   "research/index.html",
   "research/review/index.html",
   "research/adagrad/index.html",
+  "public/404.html",
 ];
 const ICON_LINKS = [
   '<link rel="icon" href="/favicon.ico" sizes="32x32" />',

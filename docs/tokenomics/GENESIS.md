@@ -85,7 +85,8 @@ explicit in the reviewed genesis and covered by the genesis audit.
 
 ## Network and ceremony boundary
 
-`zerone-1` and the legacy `zerone-testnet-1` are already-running networks. The
+`zerone-1` is an already-running network, and `zerone-testnet-1` was one until it
+was retired on 2026-12-09. The
 2026-07-29 source consolidation does not regenerate either genesis, deploy a
 validator, or authorize a reset. Current `main` contains consensus-sensitive
 changes and must enter a legacy network only through three separately

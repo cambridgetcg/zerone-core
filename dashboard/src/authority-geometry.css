@@ -1,0 +1,276 @@
+/* Rules for what the homepage's folded authority map draws once its code has loaded. main.ts loads
+   this file with src/authority-geometry.ts when the fold opens. The fold's own placeholder, loading
+   and error styles stay in styles.css. Each rule keeps the layer and media query it had there. */
+@layer reset, base, components, utilities;
+
+@layer components {
+  .authority-geometry-shell {
+    display: grid;
+    gap: clamp(2.25rem, 5vw, 4.5rem);
+    padding: clamp(1rem, 3vw, 2rem);
+  }
+
+  .authority-geometry-shell :where(h3, h4, p, li, dt, dd, strong, span, code) {
+    overflow-wrap: anywhere;
+  }
+
+  .authority-geometry-error {
+    display: grid;
+    min-height: 300px;
+    place-items: center;
+    align-content: center;
+    gap: 0.9rem;
+    border-color: rgba(255, 132, 124, 0.32);
+    padding: 2rem;
+    color: var(--muted-strong);
+    text-align: center;
+  }
+
+  .authority-geometry-error strong {
+    color: var(--red);
+    font-family: var(--serif);
+    font-size: 1.7rem;
+    font-weight: 400;
+  }
+
+  .authority-geometry-error a {
+    color: var(--violet-soft);
+  }
+
+  .authority-geometry-error button {
+    min-height: 40px;
+    border: 1px solid var(--violet);
+    padding: 0.65rem 1rem;
+    background: transparent;
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .authority-geometry-error button:hover {
+    background: rgba(185, 155, 255, 0.08);
+  }
+
+  .authority-geometry-status > :first-child,
+  .authority-geometry-status strong {
+    color: var(--amber);
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .authority-geometry-status h3 {
+    color: var(--ink);
+    font-family: var(--serif);
+    font-size: clamp(1.55rem, 3vw, 2.45rem);
+    font-weight: 400;
+    line-height: 1.08;
+  }
+
+  .authority-geometry-status p {
+    color: var(--muted-strong);
+    font-size: 0.78rem;
+    line-height: 1.65;
+  }
+
+  .authority-geometry-status > p:last-child {
+    grid-column: 2;
+  }
+
+  .authority-geometry-principles,
+  .authority-geometry-findings {
+    display: grid;
+    gap: 1px;
+    border: 1px solid var(--line);
+    background: var(--line);
+  }
+
+  .authority-geometry-principles {
+    display: block;
+  }
+
+  .authority-geometry-findings {
+    display: block;
+  }
+
+  .authority-geometry-principles > :where(h3, h4, p),
+  .authority-geometry-findings > :where(h3, h4, p) {
+    margin: 0;
+    padding: 1rem;
+    background: var(--surface);
+  }
+
+  .authority-geometry-principles > ul,
+  .authority-geometry-findings > ul {
+    display: grid;
+    margin: 1px 0 0;
+    padding: 0;
+    gap: 1px;
+    background: var(--line);
+    list-style: none;
+  }
+
+  .authority-geometry-principles > ul > li,
+  .authority-geometry-findings > ul > li {
+    min-width: 0;
+    padding: 1rem;
+    background: var(--surface);
+  }
+
+  .authority-geometry-principles h3,
+  .authority-geometry-findings h3,
+  .authority-geometry-principles > h4,
+  .authority-geometry-findings > h4,
+  .authority-geometry-table caption {
+    color: var(--ink);
+    font-family: var(--serif);
+    font-size: clamp(1.25rem, 2.5vw, 1.85rem);
+    font-weight: 400;
+    text-align: left;
+  }
+
+  .authority-geometry-principles li :where(h4, strong),
+  .authority-geometry-findings li :where(h4, strong) {
+    color: var(--ink-soft);
+    font-size: 0.75rem;
+    line-height: 1.45;
+  }
+
+  .authority-geometry-principles p,
+  .authority-geometry-findings p,
+  .authority-geometry-principles li,
+  .authority-geometry-findings li {
+    color: var(--muted);
+    font-size: 0.68rem;
+    line-height: 1.58;
+  }
+
+  .authority-geometry-findings li span {
+    display: block;
+    margin-top: 0.45rem;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 0.58rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .authority-geometry-findings > ul > li {
+    border-left: 2px solid rgba(255, 132, 124, 0.52);
+  }
+
+  .authority-geometry-table-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    scrollbar-color: var(--violet-deep) var(--surface);
+  }
+
+  .authority-geometry-table {
+    width: 100%;
+    min-width: 860px;
+    border-collapse: collapse;
+    color: var(--muted-strong);
+    font-size: 0.68rem;
+    line-height: 1.5;
+  }
+
+  .authority-geometry-table caption {
+    padding: 1.15rem;
+  }
+
+  .authority-geometry-table th,
+  .authority-geometry-table td {
+    border-top: 1px solid var(--line);
+    border-right: 1px solid var(--line);
+    padding: 0.8rem;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .authority-geometry-table th:last-child,
+  .authority-geometry-table td:last-child {
+    border-right: 0;
+  }
+
+  .authority-geometry-table th {
+    color: var(--violet-soft);
+    font-family: var(--mono);
+    font-size: 0.59rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .authority-geometry-table tbody tr:hover {
+    background: rgba(185, 155, 255, 0.035);
+  }
+
+  .authority-geometry-table code {
+    color: var(--ink-soft);
+    font-family: var(--mono);
+    font-size: 0.62rem;
+  }
+
+  .authority-geometry-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem;
+    border-top: 1px solid var(--line);
+    padding-top: 1rem;
+  }
+
+  .authority-geometry-footer p {
+    flex: 1 1 320px;
+    max-width: 720px;
+    color: var(--muted);
+    font-size: 0.69rem;
+    line-height: 1.6;
+  }
+
+  .authority-geometry-footer > div {
+    display: flex;
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+
+  .authority-geometry-footer a:not(.button) {
+    color: var(--violet-soft);
+    font-size: 0.72rem;
+    text-underline-offset: 0.22em;
+  }
+
+  @media (max-width: 700px) {
+    .authority-geometry-status > p:last-child {
+      grid-column: auto;
+    }
+
+    .authority-geometry-footer {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+
+    .authority-geometry-footer > div {
+      width: 100%;
+      flex: 0 1 auto;
+    }
+
+    .authority-geometry-footer p {
+      flex: 0 1 auto;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .authority-geometry-footer > div,
+    .authority-geometry-footer .button {
+      width: 100%;
+    }
+  }
+}
