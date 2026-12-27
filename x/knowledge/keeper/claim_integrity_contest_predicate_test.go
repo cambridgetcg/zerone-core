@@ -912,7 +912,7 @@ func TestSettleContradictionTargetsSinceLastSurvival(t *testing.T) {
 			}
 			before := f.snapshot(t)
 			ctx := f.ctx.WithEventManager(sdk.NewEventManager())
-			require.NoError(t, f.k.endContradiction(ctx, claim, true))
+			require.NoError(t, roundsExecution{Keeper: f.k}.endContradiction(ctx, claim, true))
 			require.Empty(t, contestEventsOf(ctx, "zerone.knowledge.contest_check_incomplete"))
 			if !tc.released {
 				require.Equal(t, before, f.snapshot(t), "R2 holds F")
@@ -966,7 +966,7 @@ func TestCompleteRoundRefusesMalformedClaimIntegrityMarker(t *testing.T) {
 func TestSettleCounterFactTargets(t *testing.T) {
 	settle := func(f *contestPredicateFixture) (sdk.Context, error) {
 		ctx := f.ctx.WithEventManager(sdk.NewEventManager())
-		return ctx, f.k.settleCounterFactTargets(ctx, "counter-k")
+		return ctx, roundsExecution{Keeper: f.k}.settleCounterFactTargets(ctx, "counter-k")
 	}
 	base := func(t *testing.T) *contestPredicateFixture {
 		f := newContestPredicateFixture(t)
@@ -1103,7 +1103,7 @@ func TestSettleCounterFactTargetsFailsTowardContested(t *testing.T) {
 			tc.inject(f)
 			fBefore := f.ctx.KVStore(f.keys[0]).Get(types.FactKey(contestF))
 			ctx := f.ctx.WithEventManager(sdk.NewEventManager())
-			require.NoError(t, f.k.settleCounterFactTargets(ctx, "counter-k"))
+			require.NoError(t, roundsExecution{Keeper: f.k}.settleCounterFactTargets(ctx, "counter-k"))
 			*f.kFault = handoffFault{}
 			require.Equal(t, fBefore, f.ctx.KVStore(f.keys[0]).Get(types.FactKey(contestF)), "F is left as it is")
 			incomplete := contestEventsOf(ctx, "zerone.knowledge.contest_check_incomplete")
@@ -1128,7 +1128,7 @@ func TestSettleCounterFactTargetsFailsTowardContested(t *testing.T) {
 		f.disprove("counter-k", 70)
 		f.putRelation("counter-k", contestF, types.RelationType_RELATION_TYPE_CONTRADICTS)
 		*f.kFault = handoffFault{op: "set", prefix: types.FactKey(contestF)}
-		err := f.k.settleCounterFactTargets(f.ctx, "counter-k")
+		err := roundsExecution{Keeper: f.k}.settleCounterFactTargets(f.ctx, "counter-k")
 		*f.kFault = handoffFault{}
 		require.ErrorContains(t, err, "injected set failure")
 	})
@@ -1165,7 +1165,7 @@ func TestChallengeEndStatus(t *testing.T) {
 		f.t.Helper()
 		var status types.FactStatus
 		_, incomplete := f.check(func(ctx context.Context, fact *types.Fact) bool {
-			status = f.k.challengeEndStatus(ctx, fact, c, integrity, survived)
+			status = roundsExecution{Keeper: f.k}.challengeEndStatus(ctx, fact, c, integrity, survived)
 			return false
 		})
 		return status, incomplete

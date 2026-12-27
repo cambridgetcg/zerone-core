@@ -241,7 +241,13 @@ func (m *msgServer) submitClaim(ctx context.Context, msg *types.MsgSubmitClaim, 
 	}
 
 	// Adaptive cooldown check (R29-6)
-	effectiveCooldown := m.keeper.GetEffectiveCooldown(ctx, msg.Domain)
+	// With standing persisting, domain pressure is left out (S3). A marker
+	// fault refuses the message.
+	persists, err := m.keeper.StandingPersistsEnabled(ctx)
+	if err != nil {
+		return nil, err
+	}
+	effectiveCooldown := m.keeper.effectiveCooldown(ctx, msg.Domain, !persists)
 	if effectiveCooldown > 0 {
 		lastClaimHeight := m.keeper.GetLastClaimHeight(ctx, msg.Submitter)
 		if lastClaimHeight > 0 && height-lastClaimHeight < effectiveCooldown {
@@ -1429,6 +1435,16 @@ func (m *msgServer) RegisterStratum(ctx context.Context, msg *types.MsgRegisterS
 // ─── Economic handlers ───────────────────────────────────────────────────────
 
 func (m *msgServer) PatronizeFact(ctx context.Context, msg *types.MsgPatronizeFact) (*types.MsgPatronizeFactResponse, error) {
+	// S2: with standing persisting, nothing fades, so patronage keeps nothing
+	// alive, and the coins would have no way back. Refused before any read
+	// or transfer.
+	persists, err := m.keeper.StandingPersistsEnabled(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if persists {
+		return nil, fmt.Errorf("patronage is closed: standing persists, so no record fades and there is nothing to keep alive; no patronage was taken")
+	}
 	fact, found := m.keeper.GetFact(ctx, msg.FactId)
 	if !found {
 		return nil, fmt.Errorf("fact %s not found", msg.FactId)

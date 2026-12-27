@@ -127,6 +127,7 @@ func newQ2Fixture(t *testing.T, enabled bool) *q2Fixture {
 	gs.ClaimRecordsEnabled = false
 	gs.FundSettlementEnabled = false
 	gs.ClaimIntegrityEnabled = false
+	gs.StandingPersistsEnabled = false // It needs claim integrity.
 	require.NoError(t, k.InitGenesis(ctx, gs))
 	capture := capturekeeper.NewKeeper(runtime.NewKVStoreService(keys[1]), cdc, "authority")
 	capture.InitGenesis(ctx, capturetypes.DefaultGenesis())

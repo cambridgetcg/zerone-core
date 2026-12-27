@@ -146,7 +146,8 @@ func relationContractRetainedAugmentationEndpointMismatch(t *testing.T, enabled 
 			genesis.ReviewNeutralityEnabled = false
 			genesis.ClaimRecordsEnabled = false
 			genesis.FundSettlementEnabled = false
-			genesis.ClaimIntegrityEnabled = false // Predecessor claim semantics.
+			genesis.ClaimIntegrityEnabled = false   // Predecessor claim semantics.
+			genesis.StandingPersistsEnabled = false // It needs claim integrity.
 			k, ctx, bank, key := relationContractFixture(t, genesis)
 			qualification := newMockDomainQualificationKeeper()
 			voters := []string{makeValidBech32Addr("aug-voter-1"), makeValidBech32Addr("aug-voter-2"), makeValidBech32Addr("aug-voter-3")}
@@ -280,6 +281,7 @@ func relationContractCountBound(t *testing.T, enabled bool) {
 		t.Run(fmt.Sprint(count), func(t *testing.T) {
 			genesis := types.DefaultGenesis()
 			genesis.ClaimIntegrityEnabled = enabled
+			genesis.StandingPersistsEnabled = false // It needs claim integrity; its own tests select it.
 			k, ctx, bank, key := relationContractFixture(t, genesis)
 			requireRelationContractMarker(t, k, ctx, key, enabled)
 			relations := make([]*types.ClaimRelation, count)
@@ -332,6 +334,7 @@ func relationContractLastPairWriteSurvives(t *testing.T, enabled bool) {
 		t.Run(tc.name, func(t *testing.T) {
 			genesis := types.DefaultGenesis()
 			genesis.ClaimIntegrityEnabled = enabled
+			genesis.StandingPersistsEnabled = false // It needs claim integrity; its own tests select it.
 			k, ctx, bank, key := relationContractFixture(t, genesis)
 			requireRelationContractMarker(t, k, ctx, key, enabled)
 			inputs := []*types.ClaimRelation{

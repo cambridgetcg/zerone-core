@@ -45,6 +45,7 @@ func TestCorrectionAdmission_HistoryAndTopology(t *testing.T) {
 					store := h.Ctx.KVStore(h.App.GetStoreKeyForTests(kt.StoreKey))
 					require.Equal(t, []byte{1}, store.Get([]byte(knowledgekeeper.ClaimIntegrityEnabledStoreKey)))
 					store.Delete([]byte(knowledgekeeper.ClaimIntegrityEnabledStoreKey))
+					store.Delete(kt.StandingPersistsEnabledKey) // Nor 0x9A, which needs it.
 				}
 				params, err := h.KnowledgeKeeper.GetParams(h.Ctx)
 				require.NoError(t, err)
@@ -186,11 +187,10 @@ func TestCorrectionAdmission_HistoryAndTopology(t *testing.T) {
 				} else {
 					require.Equal(t, kt.ClaimStatus_CLAIM_STATUS_REJECTED, related.Record.Claim.Status)
 					require.Empty(t, related.Record.Facts, "rejected correction must not create a Fact")
-					expected := kt.FactStatus_FACT_STATUS_VERIFIED
-					if route == "challenge" {
-						expected = kt.FactStatus_FACT_STATUS_ACTIVE
-					}
-					require.Equal(t, expected, root.Status)
+					// With standing persisting, as native genesis selects, a
+					// survived challenge returns the root to the standing it
+					// held before the challenge: VERIFIED, not ACTIVE.
+					require.Equal(t, kt.FactStatus_FACT_STATUS_VERIFIED, root.Status)
 					require.Equal(t, kt.FactStatus_FACT_STATUS_VERIFIED, dependent.Status)
 				}
 				// The normal subtree follows support-bearing edges, not correction

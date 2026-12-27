@@ -126,7 +126,7 @@ func rvPaid(t *testing.T, round *types.VerificationRound) []string {
 // Then the defender (the fact's submitter) and the challenger are both
 // refused on a MsgChallengeFact round. Marker off: knowledge 11 admits both.
 func TestClaimIntegrity_SubmitterAndDefenderCannotReview(t *testing.T) {
-	for _, sel := range dedupSelections {
+	for _, sel := range survivalSelections {
 		t.Run(sel.name, func(t *testing.T) {
 			f := sel.setup(t)
 			require.Equal(t, sel.integrity, f.claimIntegrityEnabled(t))
@@ -155,7 +155,7 @@ func TestClaimIntegrity_SubmitterAndDefenderCannotReview(t *testing.T) {
 			survived := f.decide(t, c, "reject", v11Reviewers()...)
 			require.Equal(t, types.Verdict_VERDICT_REJECT, survived.Verdict)
 			require.ElementsMatch(t, v11Reviewers(), rvPaid(t, survived))
-			require.Equal(t, vdActive, f.fact(t, factT).Status)
+			require.Equal(t, sel.survived, f.fact(t, factT).Status)
 			f.requireNoLiveRounds(t)
 		})
 	}
@@ -285,6 +285,7 @@ func rvLegacyRound(t *testing.T, integrity bool) (*v11Fixture, string, sdk.AccAd
 	gs.ClaimRecordsEnabled = false
 	gs.FundSettlementEnabled = false
 	gs.ClaimIntegrityEnabled = false
+	gs.StandingPersistsEnabled = false // It needs claim integrity.
 	f := newClaimIntegrityGenesisFixture(t, "claim-integrity-legacy-scheme", gs)
 	author := v11Addr("v12-rv-legacy")
 	c := f.mustSubmitClaim(t, author, "Synthetic v12 probe P5: a legacy-scheme claim whose author holds a validator key.", dedupDomain, nil)

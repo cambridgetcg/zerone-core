@@ -646,6 +646,12 @@ step_patronise() {
 
   load_state
 
+  # With standing persisting the chain refuses patronage (docs/specs/knowledge-standing-persists-v1.md, S2); genesis is its only selector today.
+  if jq -e '.app_state.knowledge.standing_persists_enabled == true' "${COORDINATOR_HOME}/config/genesis.json" >/dev/null 2>&1; then
+    skip "patronise" "standing persists on this chain, so MsgPatronizeFact is refused"
+    return
+  fi
+
   local fact_id="${FACT1_ID:-}"
   if [ -z "$fact_id" ]; then
     local facts

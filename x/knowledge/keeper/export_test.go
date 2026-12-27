@@ -1,6 +1,9 @@
 package keeper
 
-import "testing"
+import (
+	"context"
+	"testing"
+)
 
 // SetContestScanMaxRecordsForTest lowers the record ceiling of one contest
 // check for the rest of t, so a test reaches the bound with a few records.
@@ -39,4 +42,10 @@ func SetAugmentationRestoreMaxBytesForTest(t testing.TB, n int) {
 	previous := augmentationRestoreMaxBytes
 	augmentationRestoreMaxBytes = n
 	t.Cleanup(func() { augmentationRestoreMaxBytes = previous })
+}
+
+// EnableStandingPersistsReporting is EnableStandingPersists, returning the
+// records RestoreFadedStanding restored and the PRUNED records it kept.
+func (k Keeper) EnableStandingPersistsReporting(ctx context.Context) (StandingRestoration, error) {
+	return k.enableStandingPersists(ctx)
 }

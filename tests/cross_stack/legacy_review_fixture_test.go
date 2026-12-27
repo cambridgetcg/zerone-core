@@ -22,6 +22,7 @@ func useLegacyReviewPolicy(t *testing.T, h *TestHarness) {
 	// fixture must clear the later selection as well as its predecessor.
 	require.Equal(t, []byte{1}, store.Get([]byte(knowledgekeeper.ClaimIntegrityEnabledStoreKey)))
 	store.Delete([]byte(knowledgekeeper.ClaimIntegrityEnabledStoreKey))
+	store.Delete(knowledgetypes.StandingPersistsEnabledKey) // Nor 0x9A, which needs it.
 	require.Equal(t, []byte{1}, store.Get([]byte(knowledgekeeper.FundSettlementEnabledStoreKey)))
 	store.Delete([]byte(knowledgekeeper.FundSettlementEnabledStoreKey))
 	require.Equal(t, []byte{1}, store.Get([]byte(knowledgekeeper.ClaimRecordsEnabledStoreKey)))

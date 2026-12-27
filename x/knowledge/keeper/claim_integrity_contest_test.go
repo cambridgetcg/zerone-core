@@ -177,14 +177,14 @@ func TestClaimIntegrity_ContradictionContestsOnlyWhenAccepted(t *testing.T) {
 // A contradiction A is admitted while its target F is CHALLENGED, and its
 // panel accepts it one block after F survives that challenge (review G3,
 // TQ-1). Admission leaves a CHALLENGED F as it is with the marker on or off,
-// and the survival returns F to ACTIVE: A is not yet a contest reason. Marker
-// on: A's acceptance contests the ACTIVE F, with cause
+// and the survival returns F to ACTIVE (VERIFIED with standing persisting): A
+// is not yet a contest reason. Marker on: A's acceptance contests F, with cause
 // contradiction_accepted/A (§5.2 row 2). Marker off: knowledge 11 contests
 // only at admission, which skipped the CHALLENGED F, so the acceptance leaves
 // F ACTIVE, with no transition and no contradiction_accepted event. The
 // marker-off twin pins the acceptance gate in completeRound.
 func TestClaimIntegrity_ContradictionAdmittedDuringChallengeContestsOnAcceptance(t *testing.T) {
-	for _, sel := range dedupSelections {
+	for _, sel := range survivalSelections {
 		t.Run(sel.name, func(t *testing.T) {
 			f := sel.setup(t)
 			require.Equal(t, sel.integrity, f.claimIntegrityEnabled(t))
@@ -205,10 +205,10 @@ func TestClaimIntegrity_ContradictionAdmittedDuringChallengeContestsOnAcceptance
 			f.advanceTo(t, ra.CommitDeadline)
 			f.beginBlock(t)
 			require.Equal(t, types.Verdict_VERDICT_REJECT, f.roundOf(t, c).Verdict)
-			require.Equal(t, vdActive, f.fact(t, factF).Status, "F survived, and A is not yet a contest reason")
+			require.Equal(t, sel.survived, f.fact(t, factF).Status, "F survived, and A is not yet a contest reason")
 			history := []v11Transition{{csUnspecified, csVerified, "verification", claimF}}
 			if sel.integrity {
-				history = append(history, v11Transition{csVerified, vdChallenged, "challenge_opened", c}, v11Transition{vdChallenged, vdActive, "challenge_survived", c})
+				history = append(history, v11Transition{csVerified, vdChallenged, "challenge_opened", c}, v11Transition{vdChallenged, sel.survived, "challenge_survived", c})
 			} else {
 				history = append(history, v11Transition{csVerified, vdChallenged, "unknown", ""}, v11Transition{vdChallenged, vdActive, "unknown", ""})
 			}
@@ -224,8 +224,8 @@ func TestClaimIntegrity_ContradictionAdmittedDuringChallengeContestsOnAcceptance
 			factK := keeper.GenerateFactID(a, done.VerdictBlock)
 			require.Equal(t, csVerified, f.fact(t, factK).Status, "the counter-fact stands (asymmetric, plan §9 D2)")
 			if sel.integrity {
-				require.Equal(t, csContested, f.fact(t, factF).Status, "acceptance contests an ACTIVE target")
-				require.Equal(t, append(history, v11Transition{vdActive, csContested, "contradiction_accepted", a}), f.transitions(factF))
+				require.Equal(t, csContested, f.fact(t, factF).Status, "acceptance contests a standing target")
+				require.Equal(t, append(history, v11Transition{sel.survived, csContested, "contradiction_accepted", a}), f.transitions(factF))
 				require.Equal(t, []map[string]string{{"fact_id": factF, "counter_claim_id": a, "counter_fact_id": factK}},
 					v11Event(f.ctx, csAcceptedEvent))
 			} else {
@@ -606,6 +606,7 @@ func TestClaimIntegrity_LegacyPolicyStarvedContradictionSettles(t *testing.T) {
 			gs.ClaimRecordsEnabled = false
 			gs.FundSettlementEnabled = false
 			gs.ClaimIntegrityEnabled = false
+			gs.StandingPersistsEnabled = false // It needs claim integrity.
 			f := newClaimIntegrityGenesisFixture(t, "claim-integrity-legacy-policy", gs)
 			factF := makeTestFact(t, f.k, f.ctx, "v12-lp-fact-f", "Synthetic v12 probe P3: fact F under the legacy review policy.", dedupDomain, "empirical", v11Addr("v12-lp-author"), 800_000).Id
 			if standing {

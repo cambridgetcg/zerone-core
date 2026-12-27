@@ -16,8 +16,18 @@ const pacingBPS = uint64(1_000_000)
 // When the network is healthy (creationBps == 1,000,000), cooldown equals the base param.
 // When degraded (creationBps < 1,000,000), cooldown increases proportionally — fewer claims
 // are accepted per unit time, matching reduced network throughput.
-// Domain pressure can only tighten (increase) the cooldown further.
+// Domain pressure can only tighten (increase) the cooldown further. With
+// standing persisting the claim handlers leave it out (effectiveCooldown).
 func (k Keeper) GetEffectiveCooldown(ctx context.Context, domain string) uint64 {
+	return k.effectiveCooldown(ctx, domain, true)
+}
+
+// effectiveCooldown is GetEffectiveCooldown, with domain pressure applied only
+// when domainPressure is true. MsgSubmitClaim and MsgPostConjecture pass false
+// with standing persisting (S3, docs/specs/knowledge-standing-persists-v1.md):
+// a domain's population then no longer falls, so pressure would lengthen the
+// wait without bound. Alignment pacing applies either way.
+func (k Keeper) effectiveCooldown(ctx context.Context, domain string, domainPressure bool) uint64 {
 	params, err := k.GetParams(ctx)
 	if err != nil {
 		return 50 // safe fallback
@@ -32,6 +42,10 @@ func (k Keeper) GetEffectiveCooldown(ctx context.Context, domain string) uint64 
 			// e.g. creationPacing = 750_000 (75%) → cooldown = base * 1_000_000 / 750_000 ≈ 133%
 			effectiveCooldown = safeMulDiv(baseCooldown, pacingBPS, creationPacing)
 		}
+	}
+
+	if !domainPressure {
+		return effectiveCooldown
 	}
 
 	// Domain carrying capacity override: can only tighten (increase) cooldown.

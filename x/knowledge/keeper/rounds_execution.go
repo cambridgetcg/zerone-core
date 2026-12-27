@@ -10,11 +10,16 @@ import (
 // stored on the wired Keeper or in context. Its methods shadow the standalone
 // entry points, so loops, cached contexts and challenge paths cannot re-read a
 // marker. Unchanged orchestration bodies retain their historical call spelling;
-// with both flags false every changed leaf dispatches to its frozen legacy body.
+// with calibrationSmoothing and zeroConfidenceFloor false every leaf they
+// change dispatches to its frozen legacy body. With standingPersists false the
+// S1 shadows call the Keeper's own methods, and the S4 leaves, which have no
+// frozen copy, run their one body, in which restoredStanding returns what
+// claim integrity gives today.
 type roundsExecution struct {
 	Keeper
 	calibrationSmoothing bool
 	zeroConfidenceFloor  bool
+	standingPersists     bool
 }
 
 func (k Keeper) selectRoundsExecution(ctx context.Context) (roundsExecution, error) {
@@ -26,7 +31,11 @@ func (k Keeper) selectRoundsExecution(ctx context.Context) (roundsExecution, err
 	if err != nil {
 		return roundsExecution{}, err
 	}
-	return roundsExecution{k, calibration, floor}, nil
+	persists, err := k.StandingPersistsEnabled(ctx)
+	if err != nil {
+		return roundsExecution{}, err
+	}
+	return roundsExecution{k, calibration, floor, persists}, nil
 }
 
 // CompleteRound is also a standalone entry point. Block processing instead

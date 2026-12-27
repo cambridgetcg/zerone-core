@@ -18,7 +18,8 @@ const importGoldenSubject = "import golden subject S"
 // not the one created last.
 func v11ImportGenesis() *types.GenesisState {
 	gs := types.DefaultGenesis()
-	gs.ClaimIntegrityEnabled = false // knowledge 11 has no claim-integrity flag.
+	gs.ClaimIntegrityEnabled = false   // knowledge 11 has no claim-integrity flag.
+	gs.StandingPersistsEnabled = false // It needs claim integrity.
 	// Nor the consensus-repairs-v1 marker (0x90) that native genesis now sets.
 	gs.ReformulationVindicationOrderingEnabled = false
 	// Nor the consensus-repairs-v2 markers (0x91 onwards).

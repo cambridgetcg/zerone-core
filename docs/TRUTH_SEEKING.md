@@ -33,6 +33,15 @@ note remains, under commitment 13 (**Activation status (2026-11-10)**:
 standing through use). An agent wrote it from a source review of commit
 `b48281be`. It amends no commitment and is not a full audit.
 
+Commitments 3 and 13 were amended on 2026-12-27 by an agent, following the
+owner's decision of that date that a record does not lose its standing because
+nobody looked at it: standing changes only by review, challenge or correction.
+The wording is the agent's. Each carries a dated amendment that describes the
+source with the knowledge marker `standing_persists_enabled` on, as the
+module's `DefaultGenesis` sets it (`docs/specs/knowledge-standing-persists-v1.md`).
+A chain without that marker, such as one started from the published `zerone-1`
+genesis, still runs the paths the text before each amendment describes.
+
 ---
 
 ## The commitments
@@ -89,6 +98,16 @@ attacks the fact survived, and it sets the minimum deposit for challenging
 the fact (commitment 4). No mechanism now weighs the belief's second
 sentence: the status history lets anyone count a fact's survived challenges,
 but the chain no longer counts them.
+
+**Amendment (2026-12-27)**: with standing persisting, no fact becomes AT_RISK,
+so the AT_RISK case above does not arise. A challenge that ends without
+refuting its fact, rejected, inconclusive, malformed or with no panel, and a
+contest that ends because its counter-fact fell, return the fact to the
+standing it held before that challenge or contest began, as its status history
+records it: VERIFIED stays VERIFIED rather than becoming ACTIVE. A remaining
+contest reason still returns it to CONTESTED, and a conjecture still returns to
+PROVISIONAL. When the history does not say, the fact takes the status it would
+take without the marker: ACTIVE after a challenge, VERIFIED after a contest.
 
 **Retired**: `knowledge-review-neutrality-v1` ("Retire automatic score and
 bonus feedback") ends survival credit. A rejected challenge no longer raises
@@ -358,9 +377,10 @@ what its deposit returns depends on the verdict (commitments 4 and 12). A
 challenge the panel accepts makes its target DISPROVEN, a negative training
 example only (commitment 3), and cancels any survival reward still pending
 from the legacy policy. Standing facts stay open to refutation without an
-invitation (commitment 5). Outside doctrine, a fact must also keep earning
-metabolic energy, from citations and patronage, to keep its standing (see the
-status note below). Two routes enter the corpus without a review panel:
+invitation (commitment 5). On a chain without standing persisting, a fact
+outside doctrine must also keep earning metabolic energy, from citations and
+patronage, to keep its standing (see the status note and its amendment below).
+Two routes enter the corpus without a review panel:
 doctrine facts are written VERIFIED at genesis (`LoadDoctrineFacts`), and a
 governance `MsgAddFact` writes a VERIFIED fact, at once under the default
 parameters (commitment 6). `ClassifyTrainingQuality` rates a newly written
@@ -400,6 +420,17 @@ epoch until an expiry the patron sets, against a base upkeep of 10,000. A
 conjecture cannot be cited or patronised, so under the review-neutrality
 policy its energy only falls; once PRUNED it counts as resolved, leaves the
 open-questions list and can no longer be refuted.
+
+**Amendment (2026-12-27)**: standing persists. With `standing_persists_enabled`
+on, the note above no longer holds. At a fitness epoch neither metabolism nor
+niche competition runs, so no fact becomes AT_RISK, EXPIRED or PRUNED through
+disuse, and energy no longer decides standing. Patronage is refused: nothing
+fades, so it has nothing to keep alive. The wait between claims no longer grows
+with the number of facts in a domain. A fact that had faded before the marker
+came on returns once to the standing it held before it faded, by one appended
+transition with cause `standing_persists`; a PRUNED fact whose text another
+record has since taken stays as it is. A fact keeps its place in the corpus
+until a review, a challenge or a correction changes its standing.
 
 **What would break it**: a path that retroactively modifies a finalised manifest's IncludedFactIds; a finalized review verdict that can be changed; a review payment, deposit refund or retained fee that depends on the verdict, for a claim admitted with funding terms; a disproven fact that keeps training value or a positive training tier; or, with record integrity on, a status change that leaves no entry in the fact's transition history, or a production path that deletes a fact's record.
 

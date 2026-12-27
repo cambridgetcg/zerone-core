@@ -84,6 +84,7 @@ func claimIntegritySourceFixture(t *testing.T, skip ...int) (*ZeroneApp, sdk.Con
 	t.Helper()
 	app, ctx, db := newClaimIntegrityFixture(t, skip)
 	ctx.KVStore(app.keys[knowledgetypes.StoreKey]).Delete([]byte(knowledgekeeper.ClaimIntegrityEnabledStoreKey))
+	ctx.KVStore(app.keys[knowledgetypes.StoreKey]).Delete(knowledgetypes.StandingPersistsEnabledKey) // Nor 0x9A, which needs it.
 	require.NoError(t, app.UpgradeKeeper.SetModuleVersionMap(ctx, claimIntegritySourceVersionMap()))
 	return app, ctx, db
 }
@@ -369,6 +370,7 @@ func TestClaimIntegrityNativeSelectionAndRestartReceipt(t *testing.T) {
 			switch scenario {
 			case "missing flag":
 				store.Delete([]byte(knowledgekeeper.ClaimIntegrityEnabledStoreKey))
+				store.Delete(knowledgetypes.StandingPersistsEnabledKey) // Nor 0x9A, which needs it.
 			case "corrupt flag":
 				store.Set([]byte(knowledgekeeper.ClaimIntegrityEnabledStoreKey), []byte{2})
 			case "marker only":
