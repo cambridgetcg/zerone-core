@@ -90,6 +90,15 @@ describe("the checkers at /records/", () => {
     assert.equal(inNode("jacobian.js", { ...example, map: ["(4 + 3*x*y)*(1 + x*y)*y*y + z*(1 + 3*x*y + 3*x^2*y^2 + x^3*y^3)", example.map[1], "-(x^3*z) - 3*y*x^2 + 6*x/3"] }).code, 0);
   });
 
+  it("the other thing each card suggests does what it says", () => {
+    const { map } = formInput("jacobian") as { map: string[] };
+    assert.match(guide.checks[0]!.next, /try -2, 1, 2 and 0, 1, -4/u);
+    assert.deepEqual(inNode("jacobian.js", { map, points: ["-2, 1, 2", "0, 1, -4", "-1, 3/2, 13/2"] }).lines.slice(1, 3), ["(-2, 1, 2)  goes to  (0, 1, 0)", "(0, 1, -4)  goes to  (0, 1, 0)"]);
+    assert.equal(inNode("jacobian.js", { map, points: ["-2, 1, 2", "0, 1, -4", "-1, 3/2, 13/2"] }).code, 0);
+    assert.match(guide.checks[1]!.next, /1RB1LB_1LA1RZ stops after 6 steps/u);
+    assert.equal(inNode("busy-beaver.js", { machine: "1RB1LB_1LA1RZ", steps: 6 }).code, 0);
+  });
+
   it("jacobian.js stops at its limits instead of hanging", () => {
     // Towers of powers: past 2^53 a power and the next one look the same, and a wrong map once passed here.
     const tower = (letter: string, high: number) => `${"(".repeat(high - 1)}${letter}${"^12)".repeat(high - 1)}^12`;
@@ -170,7 +179,8 @@ describe("the records at /records/", () => {
     const [first, second] = [record("ce02355e").text!, record("56e22d2b").text!];
     assert.ok(second.startsWith(first) && second.length > first.length);
     assert.doesNotMatch(record("75381b34").text!, /days|by hand|manual/u);
-    assert.equal(guide.found.length, 11);
+    assert.match(record("99627551").text!, /a planar graph on 7,222 vertices/u);
+    assert.equal(guide.found.length, 12);
     for (const item of guide.found) assert.ok(item.sources.length > 0 || item.id === "twice", item.id);
   });
 
@@ -184,8 +194,8 @@ describe("the records at /records/", () => {
     assert.match(visible, /None of them shows that a theorem is false\./u);
     assert.match(visible, /That does not mean anyone showed they were false\./u);
     assert.match(visible, /It needs a GitHub account, and it earns no ZRN\./u);
-    assert.match(visible, /Eleven things, in eight records/u);
-    assert.equal(new Set(guide.found.flatMap(({ records }) => records)).size, 8);
+    assert.match(visible, /Twelve things, in nine records/u);
+    assert.equal(new Set(guide.found.flatMap(({ records }) => records)).size, 9);
     assert.match(visible, /Checked 27 December 2026 at block/u);
     assert.match(visible, new RegExp(`at block ${guide.read.height.toLocaleString("en-US")} of zerone-1`, "u"));
   });
