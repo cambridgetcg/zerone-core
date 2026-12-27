@@ -192,7 +192,7 @@ class ScopeTests(unittest.TestCase):
                 self.assertEqual(self.classified(self.commit()), EVERYTHING)
 
     def test_markdown_runs_build_lint_test_and_operations_tools(self):
-        for paths in (("AGENTS.md", "CLAUDE.md"), ("docs/ZERONE_MAP.md", "docs/infrastructure/PRODUCTION-STACK.md"),
+        for paths in (("AI.md",), ("docs/ZERONE_MAP.md", "docs/infrastructure/PRODUCTION-STACK.md"),
                       ("skills/run-a-zerone-node/SKILL.md",), ("docs/AUTHORITATIVE-STATE.md", "README.md")):
             with self.subTest(paths=paths):
                 self.git("reset", "--hard", self.base)
