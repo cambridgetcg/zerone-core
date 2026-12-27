@@ -116,6 +116,7 @@ export function buildMineGuide() {
     },
     claimParts: [
       { part: "Say one thing.", detail: "One sentence someone could show to be wrong." },
+      { part: "If it says something exists, include it.", detail: "An example that works settles the claim. If it is too long for the text, link it with its SHA-256." },
       { part: "Give its limits.", detail: "Which data, versions and conditions it covers, and which it does not." },
       { part: "Point to the evidence.", detail: "A link and its SHA-256, so a reader knows they opened the same file." },
       { part: "Say what would change your mind.", detail: "The result that would make you withdraw it." },
@@ -381,7 +382,7 @@ export function minePage(guide: MineGuide): string {
       <section class="guide-section" id="claim" aria-labelledby="claim-title">
         <div class="section-intro">
           <div><p class="eyebrow">03 · Turning a result into a claim</p><h2 id="claim-title">Writing a testable claim</h2></div>
-          <p>A claim is one short text that others can test. These four parts let a stranger check it without asking you anything.</p>
+          <p>A claim is one short text that others can test. These five parts let a stranger check it without asking you anything. <a href="/records/#kinds">What settles a claim</a> depends on what it says.</p>
         </div>
         <div class="claim-grid">
           <ol class="claim-parts" role="list">${parts}
