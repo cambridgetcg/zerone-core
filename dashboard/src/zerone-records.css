@@ -1,0 +1,75 @@
+/* /records/. The shared guide look comes from contribute.css; this adds the checkers and the list. */
+/* The header stays on top, so whatever takes focus or is linked to stops below it. */
+html { scroll-padding-top: 100px; }
+section, h1, #main-content { scroll-margin-top: 0; }
+
+.checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; align-items: start; }
+.check { min-width: 0; padding: 1.75rem; border: 1px solid var(--line); border-top: 2px solid var(--violet); background: var(--surface); }
+.check h3 { margin-block: 1rem 0.85rem; font-family: var(--serif); font-size: 1.7rem; font-weight: 400; line-height: 1.2; }
+.check > p:not(.card-label), .check-own p { color: var(--muted); font-size: 0.96rem; }
+.check > p + p:not(.card-label) { margin-top: 0.85rem; }
+.check form { margin-top: 1.5rem; }
+.check fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.check-field + .check-field { margin-top: 0.85rem; }
+.check-field label { display: block; margin-bottom: 0.3rem; color: var(--muted); font-size: 0.85rem; }
+.check-field input, .check-field textarea { display: block; width: 100%; min-height: 44px; padding: 0.6rem 0.75rem; border: 1px solid #f4f0e966; border-radius: 0; background: #0d0d12; color: var(--ink); font-family: var(--mono); font-size: 1rem; line-height: 1.5; }
+.check-field textarea { field-sizing: content; resize: vertical; overflow-wrap: anywhere; }
+.check-help { margin-top: 0.4rem; color: var(--muted); font-size: 0.85rem; }
+.check-field input:focus-visible, .check-field textarea:focus-visible { outline-offset: 2px; }
+.check fieldset:disabled :is(input, textarea) { color: var(--muted); }
+.check-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.25rem; }
+.check-actions button { cursor: pointer; }
+.check fieldset:disabled button { cursor: not-allowed; opacity: 0.5; }
+.check-hint { margin-top: 0.85rem; color: var(--muted); font-size: 0.88rem; }
+.check-output { margin-top: 1rem; padding: 1rem 1.1rem; border-left: 3px solid var(--muted); background: #0d0d12; font-family: var(--mono); font-size: 0.88rem; line-height: 1.7; }
+.check-output:empty { margin: 0; padding: 0; border: 0; }
+.check-output[data-verdict="pass"] { border-left-color: var(--acid); }
+.check-output[data-verdict="fail"] { border-left-color: #ff9d8a; }
+.check-limits { margin-top: 1.5rem; }
+.check-limits dt { color: var(--violet); font-size: 0.85rem; }
+.check-limits dd { font-size: 0.94rem; }
+.check-own { margin-top: 1rem; }
+.check-own summary { min-height: 44px; padding-top: 0.75rem; color: var(--violet); cursor: pointer; font-size: 0.94rem; }
+.check-own pre { margin-block: 0.75rem; border: 1px solid var(--line); background: #0d0d12; }
+.check-own code { overflow-wrap: anywhere; }
+.check a, .found a, .record a { color: var(--violet); }
+
+.ledger.kinds tbody th { width: 20%; font-family: var(--serif); font-size: 1.15rem; font-weight: 400; }
+.ledger.kinds tbody td:nth-child(2) { width: 27%; color: var(--ink); }
+.ledger.kinds tbody td { color: var(--muted); }
+
+.found > li { min-width: 0; }
+.found h3 { margin-top: 0.6rem; }
+.found .found-records { font-size: 0.88rem; }
+.found .related-links { margin-top: 0.35rem; }
+.found .card-label { margin-top: 0; color: var(--violet); font-size: 0.72rem; }
+.found .found-records a { display: inline-block; padding-block: 0.3rem; }
+.check .card-label code { text-transform: none; }
+.found + .hand-in { margin-top: 2.5rem; }
+.hand-in a { color: var(--violet); }
+
+.record-group { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 2fr); gap: 1rem 3rem; padding-block: 2rem; border-top: 1px solid var(--line); }
+.record-group-head p { margin-top: 0.6rem; color: var(--muted); font-size: 0.92rem; }
+.record { min-width: 0; border-bottom: 1px solid var(--line); }
+.record summary { min-height: 48px; padding-block: 0.75rem; cursor: pointer; font-size: 1rem; }
+.record summary::marker { color: var(--violet); }
+.record summary:hover { color: var(--acid); }
+.record-flag { margin-left: 0.5rem; padding: 0.15rem 0.5rem; border: 1px solid #b99bff55; color: var(--violet); font-size: 0.78rem; white-space: nowrap; }
+.record-body { padding: 0.25rem 0 1.5rem 1.1rem; }
+.record-body blockquote { margin: 0; padding-left: 1.1rem; border-left: 2px solid var(--line); font-family: var(--serif); font-size: 1.05rem; line-height: 1.6; overflow-wrap: anywhere; }
+.record-body > p { overflow-wrap: anywhere; margin-top: 0.85rem; color: var(--muted); font-size: 0.94rem; }
+.record-body pre { margin-top: 0.75rem; border: 1px solid var(--line); background: #0d0d12; }
+.record-body .record-facts { font-size: 0.82rem; overflow-wrap: anywhere; }
+
+@media print {
+  .check-actions, .check-hint { display: none; }
+}
+@media (max-width: 860px) {
+  .checks, .record-group { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .check { padding: 1.25rem; }
+  .ledger.kinds tbody th, .ledger.kinds tbody td, .ledger.kinds tbody td:nth-child(2) { width: auto; }
+  .ledger.kinds td { margin-top: 0.75rem; }
+  .ledger.kinds td::before { content: attr(data-label); display: block; color: var(--violet); font-size: 0.82rem; }
+}

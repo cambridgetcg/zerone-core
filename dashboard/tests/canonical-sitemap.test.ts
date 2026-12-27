@@ -8,7 +8,7 @@ import { describe, it } from "node:test";
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
 // [source that writes the page's <head>, canonical URL]. node-guide-page.ts, understand-guide.ts and
-// mine-guide.ts take theirs from the profile's documentation.humanGuide, checked below.
+// mine-guide.ts and zerone-records.ts take theirs from the profile's documentation.humanGuide, checked below.
 const LITERAL_HEADS: Array<[string, string]> = [
   ["index.html", "https://zerone.ai/"],
   ["join/index.html", "https://zerone.ai/join/"],
@@ -23,6 +23,7 @@ const PROFILE_HEADS: Array<[string, string]> = [
   ["node-guide-profile.ts", "https://zerone.ai/nodes/"],
   ["understand-guide.ts", "https://zerone.ai/understand/"],
   ["mine-guide.ts", "https://zerone.ai/mine/"],
+  ["zerone-records.ts", "https://zerone.ai/records/"],
 ];
 // Frozen reading copies: SHA256SUMS pins their bytes, so _headers carries their canonical.
 const READING_PREFIX = "/research/checkpoints/2026-09-14-demimetric-v1/packets/";

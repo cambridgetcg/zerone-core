@@ -47,6 +47,12 @@
 /mine/restricted-repair/*
   Content-Type: text/plain; charset=utf-8
 
+/records/*
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+/records/records.json
+  Content-Type: application/json; charset=utf-8
+
 /join/agents.md
   Content-Type: text/markdown; charset=utf-8
 

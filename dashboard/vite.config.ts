@@ -10,6 +10,7 @@ import { loadNodeGuideProfile } from "./node-guide-build";
 import { nodeGuidePage } from "./node-guide-page";
 import { buildUnderstandGuide, understandPage } from "./understand-guide";
 import { buildMineGuide, minePage } from "./mine-guide";
+import { buildRecords, recordsPage } from "./zerone-records";
 import { developmentPage } from "./development-page";
 import { researchReviewPage } from "./research-review-page";
 import { buildCompositions, compositionsPage } from "./compositions";
@@ -30,6 +31,8 @@ function nodeGuidePlugin(): Plugin {
   const understandJson = () => `${JSON.stringify(understanding(), null, 2)}\n`;
   const mining = buildMineGuide();
   const miningJson = () => `${JSON.stringify(mining, null, 2)}\n`;
+  const records = buildRecords();
+  const recordsJson = () => `${JSON.stringify(records, null, 2)}\n`;
   const compositions = buildCompositions();
   const compositionsJson = () => `${JSON.stringify(compositions, null, 2)}\n`;
   return {
@@ -40,6 +43,7 @@ function nodeGuidePlugin(): Plugin {
         if (context.filename === resolve(DASHBOARD_ROOT, "nodes/index.html")) return nodeGuidePage(guide());
         if (context.filename === resolve(DASHBOARD_ROOT, "understand/index.html")) return understandPage(understanding());
         if (context.filename === resolve(DASHBOARD_ROOT, "mine/index.html")) return minePage(mining);
+        if (context.filename === resolve(DASHBOARD_ROOT, "records/index.html")) return recordsPage(records);
         if (context.filename === resolve(DASHBOARD_ROOT, "compositions/index.html")) return compositionsPage(compositions);
         if (context.filename === resolve(DASHBOARD_ROOT, "development/index.html")) return developmentPage(guide().development);
         if (context.filename === resolve(DASHBOARD_ROOT, "research/review/index.html")) {
@@ -56,18 +60,19 @@ function nodeGuidePlugin(): Plugin {
       this.emitFile({ type: "asset", fileName: "nodes/guide.json", source: json() });
       this.emitFile({ type: "asset", fileName: "understand/guide.json", source: understandJson() });
       this.emitFile({ type: "asset", fileName: "mine/guide.json", source: miningJson() });
+      this.emitFile({ type: "asset", fileName: "records/records.json", source: recordsJson() });
       this.emitFile({ type: "asset", fileName: "compositions/works.json", source: compositionsJson() });
       this.emitFile({ type: "asset", fileName: "development/guide.json", source: `${JSON.stringify(guide().development, null, 2)}\n` });
     },
     configureServer(server) {
       server.middlewares.use((request, response, next) => {
         const path = request.url?.split("?")[0];
-        if (path !== "/nodes/guide.json" && path !== "/understand/guide.json" && path !== "/mine/guide.json" && path !== "/development/guide.json" && path !== "/compositions/works.json") { next(); return; }
+        if (path !== "/nodes/guide.json" && path !== "/understand/guide.json" && path !== "/mine/guide.json" && path !== "/records/records.json" && path !== "/development/guide.json" && path !== "/compositions/works.json") { next(); return; }
         if (request.method !== "GET" && request.method !== "HEAD") {
           response.writeHead(405, { Allow: "GET, HEAD" }); response.end(); return;
         }
         try {
-          const body = path === "/compositions/works.json" ? compositionsJson() : path === "/mine/guide.json" ? miningJson() : path === "/nodes/guide.json" ? json() : path === "/development/guide.json" ? `${JSON.stringify(guide().development, null, 2)}\n` : understandJson();
+          const body = path === "/compositions/works.json" ? compositionsJson() : path === "/mine/guide.json" ? miningJson() : path === "/records/records.json" ? recordsJson() : path === "/nodes/guide.json" ? json() : path === "/development/guide.json" ? `${JSON.stringify(guide().development, null, 2)}\n` : understandJson();
           response.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-cache" });
           response.end(request.method === "HEAD" ? undefined : body);
         } catch (error) {
@@ -157,6 +162,7 @@ export default defineConfig({
       nodes: resolve(DASHBOARD_ROOT, "nodes/index.html"),
       understand: resolve(DASHBOARD_ROOT, "understand/index.html"),
       join: resolve(DASHBOARD_ROOT, "join/index.html"), mine: resolve(DASHBOARD_ROOT, "mine/index.html"),
+      records: resolve(DASHBOARD_ROOT, "records/index.html"),
       compositions: resolve(DASHBOARD_ROOT, "compositions/index.html"),
       research: resolve(DASHBOARD_ROOT, "research/index.html"),
       literature: resolve(DASHBOARD_ROOT, "research/adagrad/index.html"),
@@ -165,6 +171,7 @@ export default defineConfig({
     } : { dashboard: resolve(DASHBOARD_ROOT, "index.html"), nodes: resolve(DASHBOARD_ROOT, "nodes/index.html"),
       understand: resolve(DASHBOARD_ROOT, "understand/index.html"),
       join: resolve(DASHBOARD_ROOT, "join/index.html"), mine: resolve(DASHBOARD_ROOT, "mine/index.html"),
+      records: resolve(DASHBOARD_ROOT, "records/index.html"),
       compositions: resolve(DASHBOARD_ROOT, "compositions/index.html"),
       research: resolve(DASHBOARD_ROOT, "research/index.html"), literature: resolve(DASHBOARD_ROOT, "research/adagrad/index.html"), review: resolve(DASHBOARD_ROOT, "research/review/index.html"), development: resolve(DASHBOARD_ROOT, "development/index.html") } },
   },
