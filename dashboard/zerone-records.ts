@@ -66,6 +66,10 @@ const ABOUT: readonly { readonly id: string; readonly way: Way; readonly title: 
     id: "a89145cf", way: "machine", title: "A smaller upper limit for diagonal Ramsey numbers",
     note: "Checked by computer twice: in Lean (Bhavik Mehta, 2023) and in Isabelle (Lawrence Paulson, 2024). The later figure of about 3.8 is from another paper.",
   },
+  {
+    id: "99627551", way: "machine", title: "The bunkbed conjecture is false",
+    note: "A public project, LLM4Rocq/bunkbed_conjecture, holds a proof for the smaller example, written for the Rocq proof assistant.",
+  },
   { id: "75381b34", way: "machine", title: "AI systems scored 28 of 42 on the 2024 Mathematical Olympiad problems", note: "Three of the answers were written in Lean. The score is a report, not something to run." },
   { id: "861e4100", way: "rerun", title: "One shape can tile the plane, but never in a repeating pattern" },
   { id: "23ad9d98", way: "rerun", title: "Manifolds of Kervaire invariant one exist in dimension 126" },
@@ -76,7 +80,6 @@ const ABOUT: readonly { readonly id: string; readonly way: Way; readonly title: 
   { id: "2018d0a5", way: "read", title: "Erdős’s unit-distance conjecture is false", note: "A public Lean project, plby/Erdos90, says it holds a computer-checked proof. We have not checked that." },
   { id: "b72b0aec", way: "read", title: "The Aldous–Lyons conjecture is false" },
   { id: "5f9b4c28", way: "read", title: "Bourgain’s slicing problem is solved" },
-  { id: "99627551", way: "read", title: "The bunkbed conjecture is false", note: "A public Lean project, Kroneckera/bunkbed-conjecture-lean, says it holds a computer-checked proof. We have not checked that." },
   { id: "e1bc0eef", way: "read", title: "There are infinitely many primes p² + 4q², with p and q prime" },
   { id: "6bd640f6", way: "read", title: "The McKay conjecture is true" },
   { id: "9caf4843", way: "read", title: "The Mizohata–Takeuchi conjecture is false" },
@@ -117,6 +120,11 @@ export const FOUND: readonly { readonly id: string; readonly sort: Sort; readonl
     id: "medal", sort: "Missing", records: ["75381b34"], title: "How the score was reached",
     found: "It puts the AI systems at silver-medal level. It leaves out that people first wrote the problems in Lean by hand, and that some took the systems up to three days. Students get two sessions of four and a half hours.",
     sources: [{ label: "The company’s announcement", url: "https://deepmind.google/blog/ai-solves-imo-problems-at-silver-medal-level/" }],
+  },
+  {
+    id: "smaller", sort: "Missing", records: ["99627551"], title: "A much smaller example",
+    found: "It gives an example with 7,222 points. The same paper says a computer calculation finds one with 82.",
+    sources: [{ label: "The paper, Remark 4.2", url: "https://arxiv.org/abs/2410.02545" }],
   },
   {
     id: "recipe", sort: "Missing", records: ["ecb5004a"], title: "A step the recipe leaves out",
@@ -180,6 +188,8 @@ interface Check {
   readonly title: string;
   readonly intro: readonly string[];
   readonly fields: readonly { readonly name: string; readonly label: string; readonly value: string; readonly long?: boolean; readonly help?: string }[];
+  /** Something else to try in the boxes. */
+  readonly next: string;
   readonly shows: string;
   readonly doesNotShow: string;
   readonly sources: readonly { readonly label: string; readonly url: string }[];
@@ -201,6 +211,7 @@ const CHECKS = [
       { name: "points", label: "Second point: x, y, z", value: "1, -3/2, 13/2" },
       { name: "points", label: "Third point: x, y, z", value: "-1, 3/2, 13/2" },
     ],
+    next: "Whole numbers can meet too: try -2, 1, 2 and 0, 1, -4 as the first two points.",
     shows: "A PASS shows that the map in the boxes breaks the conjecture in three dimensions. The arithmetic is exact.",
     doesNotShow: "It does not show who found it. It says nothing about two dimensions, which a 2026 paper, revised in November, still calls open.",
     sources: [
@@ -219,6 +230,7 @@ const CHECKS = [
       { name: "machine", label: "The machine: two rules for each state", long: true, help: "The first rule is for reading 0, the second for reading 1. 1RB means write 1, move right, go to state B. Z means stop.", value: "1RB1LC_1RC1RB_1RD0LE_1LA1LD_1RZ0LA" },
       { name: "steps", label: "Steps before it stops", value: "47176870" },
     ],
+    next: "A smaller one to follow by hand: 1RB1LB_1LA1RZ stops after 6 steps.",
     shows: "A PASS shows that the machine in the box stops at exactly that step.",
     doesNotShow: "It does not show that no other machine stops later. The record points to a proof of that, checked by a computer. We have not rerun it.",
     sources: [{ label: "The proof that none stops later", url: "https://arxiv.org/abs/2509.12337" }],
@@ -297,7 +309,7 @@ export function recordsPage(guide: Records): string {
               <div class="check-actions"><button class="button button-acid" type="submit">Run it</button><button class="button button-outline" type="reset">Put it back</button></div>
               </fieldset>
               <noscript><p class="check-hint">Running it here needs JavaScript. The commands below do not.</p></noscript>
-              <p class="check-hint" data-with-script hidden>Change anything and run it again.</p>
+              <p class="check-hint" data-with-script hidden>Change anything and run it again. ${text(check.next)}</p>
               <pre class="check-output" role="status" data-verdict=""></pre>
             </form>
             <dl class="check-limits"><div><dt>What it shows</dt><dd>${text(check.shows)}</dd></div><div><dt>What it cannot show</dt><dd>${text(check.doesNotShow)}</dd></div></dl>
