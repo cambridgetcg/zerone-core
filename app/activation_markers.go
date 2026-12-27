@@ -124,3 +124,29 @@ func ConsensusRepairsV2GenesisSelections() []ActivationSelection {
 		{zeroneknowledgetypes.ModuleName, "zero_confidence_floor_enabled"},
 	}
 }
+
+// StandingPersistsMarkers lists the knowledge-standing-persists-v1 marker
+// (knowledge 0x9A): a record keeps its standing until review, challenge or
+// correction changes it. Native genesis selects it through its genesis field,
+// and a genesis without the field imports with it off. Its Enable,
+// KnowledgeKeeper.EnableStandingPersists, also returns every record that had
+// faded to its standing in the same context, so a carrier that loops over
+// this list cannot leave AT_RISK or EXPIRED records frozen. No carrier
+// upgrade exists for it yet; a later one would also add InitChain's
+// requirement that native genesis select it. It shares no module/field pair
+// or store key with the consensus-repairs lists.
+func (app *ZeroneApp) StandingPersistsMarkers() []ActivationMarker {
+	return []ActivationMarker{
+		{zeroneknowledgetypes.ModuleName, "standing_persists_enabled",
+			app.KnowledgeKeeper.StandingPersistsEnabled, app.KnowledgeKeeper.EnableStandingPersists},
+	}
+}
+
+// StandingPersistsGenesisSelections is the native genesis selection of
+// StandingPersistsMarkers. DefaultGenesis sets it true;
+// ValidateConsensusRepairsGenesisSelection does not require it.
+func StandingPersistsGenesisSelections() []ActivationSelection {
+	return []ActivationSelection{
+		{zeroneknowledgetypes.ModuleName, "standing_persists_enabled"},
+	}
+}

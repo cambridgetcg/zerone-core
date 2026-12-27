@@ -402,6 +402,12 @@ message GenesisState {
   // them, as fact_relation_state does. Absence never authorizes reconstruction
   // from bounty creation totals or resetting the counters.
   KnowledgeGenesisAccounting accounting_state = 76;
+  // Standing-persists marker (knowledge-standing-persists-v1): a record keeps
+  // its standing until review, challenge or correction changes it. Native
+  // genesis sets it; a file without the field imports as off. With it true,
+  // import also returns records that had faded to their earlier standing. No
+  // carrier upgrade sets it in place yet.
+  bool standing_persists_enabled = 83;
 }
 
 // Exports each ordered source/target pair once, including full provenance.

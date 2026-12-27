@@ -225,6 +225,7 @@ func TestClaimIntegrity_ImportRebuildsSubjectAndTagIndexes(t *testing.T) {
 				gs := proto.Clone(exported).(*types.GenesisState)
 				require.True(t, gs.ClaimIntegrityEnabled)
 				gs.ClaimIntegrityEnabled = on
+				gs.StandingPersistsEnabled = false // It needs claim integrity; its own tests select it.
 				if reversed {
 					slices.Reverse(gs.Facts)
 				}

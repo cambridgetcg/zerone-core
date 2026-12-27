@@ -636,15 +636,19 @@ func (k Keeper) contestAcceptedTargets(ctx context.Context, claim *types.Claim, 
 
 // releaseContested returns a CONTESTED target to VERIFIED (PROVISIONAL for a
 // conjecture), with cause eventType/causeID, when no contest reason remains
-// since its last survived challenge. It reports whether it wrote.
-func (k Keeper) releaseContested(ctx context.Context, target *types.Fact, eventType, causeID string) (bool, error) {
+// since its last survived challenge. With standing persisting, an established
+// target returns instead to the standing it held before the contest
+// (restoredStanding). It reports whether it wrote.
+func (k roundsExecution) releaseContested(ctx context.Context, target *types.Fact, eventType, causeID string) (bool, error) {
 	if k.contestReasonRemainsSinceLastSurvival(ctx, target) {
 		return false, nil
 	}
-	target.Status = types.FactStatus_FACT_STATUS_VERIFIED
+	released := types.FactStatus_FACT_STATUS_VERIFIED
 	if IsConjecture(target) {
-		target.Status = types.FactStatus_FACT_STATUS_PROVISIONAL
+		released = types.FactStatus_FACT_STATUS_PROVISIONAL
 	}
+	// With standing persisting, the standing before the contest (S4).
+	target.Status = k.restoredStanding(ctx, target, released)
 	if err := k.SetFact(withTransitionCause(ctx, target.Id, eventType, causeID), target); err != nil {
 		return false, err
 	}
@@ -658,7 +662,7 @@ func (k Keeper) releaseContested(ctx context.Context, target *types.Fact, eventT
 // contest reason remains since its last survived challenge. A target whose
 // record cannot be read is left as it is and reported like an incomplete
 // check. The writes are atomic: an error leaves every target unchanged.
-func (k Keeper) settleContradictionTargets(ctx context.Context, claim *types.Claim) error {
+func (k roundsExecution) settleContradictionTargets(ctx context.Context, claim *types.Claim) error {
 	cached, write := sdk.UnwrapSDKContext(ctx).CacheContext()
 	for _, rel := range claim.Relations {
 		if rel.Relation != types.RelationType_RELATION_TYPE_CONTRADICTS {
@@ -692,7 +696,7 @@ func (k Keeper) settleContradictionTargets(ctx context.Context, claim *types.Cla
 // endContradiction runs when claim ends without acceptance. With claim
 // integrity on its targets settle through the contest-reason predicate; with
 // it off, knowledge 11's reversal runs unchanged.
-func (k Keeper) endContradiction(ctx context.Context, claim *types.Claim, integrity bool) error {
+func (k roundsExecution) endContradiction(ctx context.Context, claim *types.Claim, integrity bool) error {
 	if !integrity {
 		k.reverseContradictionsFromClaim(ctx, claim)
 		return nil
@@ -703,8 +707,9 @@ func (k Keeper) endContradiction(ctx context.Context, claim *types.Claim, integr
 // challengeEndStatus is the status a challenged fact takes when challenge
 // ends without refuting it (§5.2 rows 7 and 8): RestoredStatusFor, except
 // that with claim integrity on an established fact returns to CONTESTED while
-// a contest reason remains. A conjecture is exempt and returns to
-// PROVISIONAL.
+// a contest reason remains, and, with standing persisting, otherwise to the
+// standing it held before the challenge (restoredStanding). A conjecture is
+// exempt and returns to PROVISIONAL.
 //
 // A survival (REJECT) clears only dependencies refuted before this challenge
 // opened (its SubmittedAtBlock, the evidence the panel was given; SEC-1), and
@@ -722,7 +727,7 @@ func (k Keeper) endContradiction(ctx context.Context, claim *types.Claim, integr
 // whose check is too large to finish, such as one with more than 100k
 // incoming relations, stays CONTESTED once a challenge of it ends; only a
 // challenge that refutes it moves it.
-func (k Keeper) challengeEndStatus(ctx context.Context, fact *types.Fact, challenge *types.Claim, integrity, survived bool) types.FactStatus {
+func (k roundsExecution) challengeEndStatus(ctx context.Context, fact *types.Fact, challenge *types.Claim, integrity, survived bool) types.FactStatus {
 	if !integrity || IsConjecture(fact) {
 		return RestoredStatusFor(fact)
 	}
@@ -735,7 +740,8 @@ func (k Keeper) challengeEndStatus(ctx context.Context, fact *types.Fact, challe
 	if remains {
 		return types.FactStatus_FACT_STATUS_CONTESTED
 	}
-	return RestoredStatusFor(fact)
+	// With standing persisting, the standing before the challenge (S4).
+	return k.restoredStanding(ctx, fact, RestoredStatusFor(fact))
 }
 
 // settleCounterFactTargets runs when counter-fact K has just been disproven,
@@ -749,7 +755,7 @@ func (k Keeper) challengeEndStatus(ctx context.Context, fact *types.Fact, challe
 // listed no target settles and contest_check_incomplete names K; a target
 // that cannot be read is reported and left as it is. Neither undoes the
 // disproval. Write errors are returned.
-func (k Keeper) settleCounterFactTargets(ctx context.Context, counterFactID string) error {
+func (k roundsExecution) settleCounterFactTargets(ctx context.Context, counterFactID string) error {
 	var targets []string
 	err := k.newContestScan(ctx).each(types.FactRelationsBySourcePrefix(counterFactID), func(key, value []byte) error {
 		rel, err := decodeContestRelation(key, value)

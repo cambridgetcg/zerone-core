@@ -36,6 +36,7 @@ func newFrozenRecordFixture(t *testing.T) (*ZeroneApp, sdk.Context, dbm.DB) {
 	app, ctx, db := newAccountingAuthorityFixture(t)
 	freezeRecordCompiledTarget(app)
 	ctx.KVStore(app.keys["knowledge"]).Delete([]byte(knowledgekeeper.ClaimIntegrityEnabledStoreKey)) // No pre-v12 store has 0x87.
+	ctx.KVStore(app.keys["knowledge"]).Delete(knowledgetypes.StandingPersistsEnabledKey)             // Nor 0x9A, which needs it.
 	ctx.KVStore(app.keys["knowledge"]).Delete([]byte(knowledgekeeper.FundSettlementEnabledStoreKey))
 	ctx.KVStore(app.keys["knowledge"]).Delete([]byte(knowledgekeeper.ClaimRecordsEnabledStoreKey))
 	ctx.KVStore(app.keys["knowledge"]).Delete([]byte(knowledgekeeper.ReviewNeutralityEnabledStoreKey))

@@ -126,6 +126,7 @@ func runMetabolismEpoch(t *testing.T, sc metabolismCacheScenario, legacy bool) m
 		gs.ClaimRecordsEnabled = false
 		gs.FundSettlementEnabled = false
 		gs.ClaimIntegrityEnabled = false
+		gs.StandingPersistsEnabled = false // It needs claim integrity.
 		gs.RecordIntegrityEnabled = false
 	}
 	require.NoError(t, k.InitGenesis(setup, gs))

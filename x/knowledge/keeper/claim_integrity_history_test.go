@@ -26,7 +26,9 @@ type challengeCauseScenario struct {
 	provisional                   string // malformed provisional challenge of the conjecture
 }
 
-func runChallengeCauseScenario(t *testing.T, f *v11Fixture) challengeCauseScenario {
+// survived is the status G takes when a challenge of it ends without refuting
+// it (survivalSelections).
+func runChallengeCauseScenario(t *testing.T, f *v11Fixture, survived types.FactStatus) challengeCauseScenario {
 	t.Helper()
 	reviewers := v11Reviewers()
 	var s challengeCauseScenario
@@ -41,11 +43,11 @@ func runChallengeCauseScenario(t *testing.T, f *v11Fixture) challengeCauseScenar
 	s.starved = f.challenge(t, v11Addr("v12-p6-challenger-1"), s.factG)
 	require.Equal(t, types.FactStatus_FACT_STATUS_CHALLENGED, f.fact(t, s.factG).Status)
 	f.starve(t, s.starved)
-	require.Equal(t, types.FactStatus_FACT_STATUS_ACTIVE, f.fact(t, s.factG).Status)
+	require.Equal(t, survived, f.fact(t, s.factG).Status)
 
 	s.survived = f.challenge(t, v11Addr("v12-p6-challenger-2"), s.factG)
 	require.Equal(t, types.Verdict_VERDICT_REJECT, f.decide(t, s.survived, "reject", reviewers...).Verdict)
-	require.Equal(t, types.FactStatus_FACT_STATUS_ACTIVE, f.fact(t, s.factG).Status)
+	require.Equal(t, survived, f.fact(t, s.factG).Status)
 
 	s.disproving = f.challenge(t, v11Addr("v12-p6-challenger-3"), s.factG)
 	s.counterFact = f.accept(t, s.disproving, reviewers...)
@@ -119,24 +121,31 @@ func conjectureChallengeTransitions(t *testing.T, f *v11Fixture, s challengeCaus
 }
 
 func TestClaimIntegrity_ChallengeTransitionsRecordExactCauses(t *testing.T) {
-	f := setupClaimIntegrityTest(t)
-	require.True(t, f.claimIntegrityEnabled(t))
-	s := runChallengeCauseScenario(t, f)
+	for _, sel := range survivalSelections {
+		if !sel.integrity {
+			continue // TestClaimIntegrity_ChallengeTransitionsMarkerOffKeepInferredCauses
+		}
+		t.Run(sel.name, func(t *testing.T) {
+			f := sel.setup(t)
+			require.True(t, f.claimIntegrityEnabled(t))
+			s := runChallengeCauseScenario(t, f, sel.survived)
 
-	require.Equal(t, []v11Transition{
-		{causeUnspecified, causeVerified, "verification", s.claimG},
-		{causeVerified, causeChallenged, "challenge_opened", s.starved},
-		{causeChallenged, causeActive, "challenge_inconclusive", s.starved},
-		{causeActive, causeChallenged, "challenge_opened", s.survived},
-		{causeChallenged, causeActive, "challenge_survived", s.survived},
-		{causeActive, causeChallenged, "challenge_opened", s.disproving},
-		{causeChallenged, causeDisproven, "challenge_disproven", s.disproving},
-	}, f.transitions(s.factG))
-	require.Equal(t, []v11Transition{
-		{causeProvisional, causeChallenged, "challenge_opened", s.provisional},
-		{causeChallenged, causeProvisional, "challenge_inconclusive", s.provisional},
-	}, conjectureChallengeTransitions(t, f, s, v11Transition{causeUnspecified, causeProvisional, "verification", s.conjClaim}))
-	requireDependantsUntouched(t, f, s)
+			require.Equal(t, []v11Transition{
+				{causeUnspecified, causeVerified, "verification", s.claimG},
+				{causeVerified, causeChallenged, "challenge_opened", s.starved},
+				{causeChallenged, sel.survived, "challenge_inconclusive", s.starved},
+				{sel.survived, causeChallenged, "challenge_opened", s.survived},
+				{causeChallenged, sel.survived, "challenge_survived", s.survived},
+				{sel.survived, causeChallenged, "challenge_opened", s.disproving},
+				{causeChallenged, causeDisproven, "challenge_disproven", s.disproving},
+			}, f.transitions(s.factG))
+			require.Equal(t, []v11Transition{
+				{causeProvisional, causeChallenged, "challenge_opened", s.provisional},
+				{causeChallenged, causeProvisional, "challenge_inconclusive", s.provisional},
+			}, conjectureChallengeTransitions(t, f, s, v11Transition{causeUnspecified, causeProvisional, "verification", s.conjClaim}))
+			requireDependantsUntouched(t, f, s)
+		})
+	}
 }
 
 // The marker-off twin: the same messages and verdicts keep knowledge-11's
@@ -144,7 +153,7 @@ func TestClaimIntegrity_ChallengeTransitionsRecordExactCauses(t *testing.T) {
 func TestClaimIntegrity_ChallengeTransitionsMarkerOffKeepInferredCauses(t *testing.T) {
 	f := setupV11SemanticsTest(t)
 	require.False(t, f.claimIntegrityEnabled(t))
-	s := runChallengeCauseScenario(t, f)
+	s := runChallengeCauseScenario(t, f, causeActive)
 
 	require.Equal(t, []v11Transition{
 		{causeUnspecified, causeVerified, "verification", s.claimG},
@@ -163,27 +172,34 @@ func TestClaimIntegrity_ChallengeTransitionsMarkerOffKeepInferredCauses(t *testi
 }
 
 func TestClaimIntegrity_TransitionCausesSurviveExportImport(t *testing.T) {
-	source := setupClaimIntegrityTest(t)
-	s := runChallengeCauseScenario(t, source)
+	for _, sel := range survivalSelections {
+		if !sel.integrity {
+			continue // knowledge 11 infers its causes; nothing names a challenge
+		}
+		t.Run(sel.name, func(t *testing.T) {
+			source := sel.setup(t)
+			s := runChallengeCauseScenario(t, source, sel.survived)
 
-	exported := source.k.ExportGenesis(source.ctx)
-	require.NoError(t, exported.Validate())
-	require.True(t, exported.ClaimIntegrityEnabled)
-	imported := newClaimIntegrityGenesisFixture(t, "claim-integrity-history-import", exported)
+			exported := source.k.ExportGenesis(source.ctx)
+			require.NoError(t, exported.Validate())
+			require.True(t, exported.ClaimIntegrityEnabled)
+			imported := newClaimIntegrityGenesisFixture(t, "claim-integrity-history-import", exported)
 
-	for _, id := range []string{s.factG, s.factH, s.counterFact, s.conjFact} {
-		require.NotEmpty(t, source.transitions(id))
-		require.Equal(t, source.transitions(id), imported.transitions(id), "fact %s", id)
-	}
-	require.Equal(t, "challenge_disproven", imported.transitions(s.factG)[6].cause)
-	require.Equal(t, s.disproving, imported.transitions(s.factG)[6].causeID)
-	reexported := imported.k.ExportGenesis(imported.ctx)
-	require.Len(t, reexported.StatusTransitions, len(exported.StatusTransitions))
-	for i := range exported.StatusTransitions {
-		require.True(t, proto.Equal(exported.StatusTransitions[i], reexported.StatusTransitions[i]), "transition %d", i)
-	}
-	require.Len(t, reexported.StatusTransitionCounters, len(exported.StatusTransitionCounters))
-	for i := range exported.StatusTransitionCounters {
-		require.True(t, proto.Equal(exported.StatusTransitionCounters[i], reexported.StatusTransitionCounters[i]), "counter %d", i)
+			for _, id := range []string{s.factG, s.factH, s.counterFact, s.conjFact} {
+				require.NotEmpty(t, source.transitions(id))
+				require.Equal(t, source.transitions(id), imported.transitions(id), "fact %s", id)
+			}
+			require.Equal(t, "challenge_disproven", imported.transitions(s.factG)[6].cause)
+			require.Equal(t, s.disproving, imported.transitions(s.factG)[6].causeID)
+			reexported := imported.k.ExportGenesis(imported.ctx)
+			require.Len(t, reexported.StatusTransitions, len(exported.StatusTransitions))
+			for i := range exported.StatusTransitions {
+				require.True(t, proto.Equal(exported.StatusTransitions[i], reexported.StatusTransitions[i]), "transition %d", i)
+			}
+			require.Len(t, reexported.StatusTransitionCounters, len(exported.StatusTransitionCounters))
+			for i := range exported.StatusTransitionCounters {
+				require.True(t, proto.Equal(exported.StatusTransitionCounters[i], reexported.StatusTransitionCounters[i]), "counter %d", i)
+			}
+		})
 	}
 }

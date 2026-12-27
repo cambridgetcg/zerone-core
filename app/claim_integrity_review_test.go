@@ -46,6 +46,7 @@ func TestClaimIntegrityVoteExtensionSkipsPartyCommitment(t *testing.T) {
 			app, ctx := settlementFixture(t)
 			if !integrity {
 				ctx.KVStore(app.keys[knowledgetypes.StoreKey]).Delete([]byte(knowledgekeeper.ClaimIntegrityEnabledStoreKey))
+				ctx.KVStore(app.keys[knowledgetypes.StoreKey]).Delete(knowledgetypes.StandingPersistsEnabledKey) // Nor 0x9A, which needs it.
 			}
 			enabled, err := app.KnowledgeKeeper.ClaimIntegrityEnabled(ctx)
 			require.NoError(t, err)

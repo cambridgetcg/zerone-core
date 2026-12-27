@@ -65,11 +65,14 @@ func newClaimIntegrityGenesisFixture(t *testing.T, chainID string, gs *types.Gen
 
 // setupClaimIntegrityTest is DefaultGenesis (all five selections, 0x87
 // included) plus bootstrap funding. Its marker-off twin is
-// setupV11SemanticsTest.
+// setupV11SemanticsTest. Standing persists is off: these tests pin claim
+// integrity's own rules. The scenarios whose ends standing persists changes
+// run with it on as well (survivalSelections).
 func setupClaimIntegrityTest(t *testing.T) *v11Fixture {
 	t.Helper()
 	gs := types.DefaultGenesis()
 	gs.BootstrapFundAllocation = "22222000000"
+	gs.StandingPersistsEnabled = false
 	return newClaimIntegrityGenesisFixture(t, "claim-integrity-test", gs)
 }
 
@@ -174,6 +177,7 @@ func TestClaimIntegrityGenesisRoundTripsFlag(t *testing.T) {
 		t.Run(fmt.Sprintf("enabled=%t", on), func(t *testing.T) {
 			gs := types.DefaultGenesis()
 			gs.ClaimIntegrityEnabled = on
+			gs.StandingPersistsEnabled = false // It needs claim integrity; its own tests select it.
 			source := newClaimIntegrityGenesisFixture(t, "claim-integrity-export", gs)
 			require.Equal(t, on, source.claimIntegrityEnabled(t))
 

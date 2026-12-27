@@ -477,6 +477,7 @@ func TestClaimIntegrity_ImportRestoresEdgesReplacedByEqualIDAugmentations(t *tes
 		t.Run(map[bool]string{true: "flag on", false: "flag off"}[on], func(t *testing.T) {
 			gs := proto.Clone(exported).(*types.GenesisState)
 			gs.ClaimIntegrityEnabled = on
+			gs.StandingPersistsEnabled = false // It needs claim integrity; its own tests select it.
 			imported := newClaimIntegrityGenesisFixture(t, "v12-restore-import", gs)
 			forward, reverse := imported.pair(factF, factD)
 			if !on {

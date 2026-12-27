@@ -37,6 +37,7 @@ func newFrozenFundSettlementFixture(t *testing.T) (*ZeroneApp, sdk.Context, dbm.
 	app, ctx, db := newAccountingAuthorityFixture(t)
 	freezeFundSettlementCompiledTarget(app)
 	ctx.KVStore(app.keys[knowledgetypes.StoreKey]).Delete([]byte(knowledgekeeper.ClaimIntegrityEnabledStoreKey)) // No pre-v12 store has 0x87.
+	ctx.KVStore(app.keys[knowledgetypes.StoreKey]).Delete(knowledgetypes.StandingPersistsEnabledKey)             // Nor 0x9A, which needs it.
 	require.NoError(t, app.UpgradeKeeper.SetModuleVersionMap(ctx, fundSettlementTargetVersionMap()))
 	return app, ctx, db
 }

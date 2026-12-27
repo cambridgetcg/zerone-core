@@ -219,13 +219,13 @@ func TestClaimIntegrity_ContestedFactChallengeWhileCounterFactStands(t *testing.
 
 // A fact contested by the cascade (dependency D1 refuted at h1) is decided by
 // challenges of it. A starved challenge leaves it CONTESTED; a REJECT at
-// h2 > h1 makes it ACTIVE, and a later starved challenge does not re-contest
-// it on account of D1. A dependency refuted after that survival (D2) contests
-// it again through the cascade, a starved challenge keeps it CONTESTED, and
-// only a new survival clears D2. With the marker off a CONTESTED fact cannot
-// be challenged.
+// h2 > h1 makes it ACTIVE (VERIFIED with standing persisting), and a later
+// starved challenge does not re-contest it on account of D1. A dependency
+// refuted after that survival (D2) contests it again through the cascade, a
+// starved challenge keeps it CONTESTED, and only a new survival clears D2.
+// With the marker off a CONTESTED fact cannot be challenged.
 func TestClaimIntegrity_SurvivalClearsOnlyDependenciesRefutedBeforeIt(t *testing.T) {
-	for _, sel := range dedupSelections {
+	for _, sel := range survivalSelections {
 		t.Run(sel.name, func(t *testing.T) {
 			f := sel.setup(t)
 			_, factD1, _ := f.contraTarget(t, "v12-vd-sv-d1", "Synthetic v12 probe P3c: fact D1, on which fact F depends.")
@@ -262,14 +262,14 @@ func TestClaimIntegrity_SurvivalClearsOnlyDependenciesRefutedBeforeIt(t *testing
 			reject := contestEndings[0].end
 			f.freshEvents()
 			step("v12-vd-sv-ch1", starve, csContested, "challenge_inconclusive")
-			step("v12-vd-sv-ch2", reject, vdActive, "challenge_survived")
-			step("v12-vd-sv-ch3", starve, vdActive, "challenge_inconclusive")
+			step("v12-vd-sv-ch2", reject, sel.survived, "challenge_survived")
+			step("v12-vd-sv-ch3", starve, sel.survived, "challenge_inconclusive")
 
 			f.vdDisprove(t, v11Addr("v12-vd-sv-cd2"), factD2)
-			want = append(want, v11Transition{vdActive, csContested, "cascade", factD2})
+			want = append(want, v11Transition{sel.survived, csContested, "cascade", factD2})
 			require.Equal(t, want, f.transitions(factF))
 			step("v12-vd-sv-ch4", starve, csContested, "challenge_inconclusive")
-			step("v12-vd-sv-ch5", reject, vdActive, "challenge_survived")
+			step("v12-vd-sv-ch5", reject, sel.survived, "challenge_survived")
 			require.Empty(t, v11Event(f.ctx, csIncompleteEvent))
 			f.requireNoLiveRounds(t)
 		})
@@ -350,37 +350,44 @@ func TestClaimIntegrity_DisprovingOneOfTwoCounterFactsKeepsTargetContested(t *te
 // R2 still holds F, because F has survived no challenge since D fell. A
 // challenge of F that it survives then clears both.
 func TestClaimIntegrity_DisprovenCounterFactLeavesRefutedDependencyHolding(t *testing.T) {
-	f := setupClaimIntegrityTest(t)
-	_, factD, _ := f.contraTarget(t, "v12-vd-rd-d", "Synthetic v12 probe P3c: fact D, on which fact F depends.")
-	claimF := f.mustSubmitClaim(t, v11Addr("v12-vd-rd-f"), "Synthetic v12 probe P3c: fact F, which requires fact D and which K contradicts.", dedupDomain,
-		func(m *types.MsgSubmitClaim) {
-			m.Relations = []*types.ClaimRelation{{Relation: types.RelationType_RELATION_TYPE_REQUIRES, TargetFactId: factD}}
+	for _, sel := range survivalSelections {
+		if !sel.integrity {
+			continue // with the marker off a CONTESTED fact cannot be challenged
+		}
+		t.Run(sel.name, func(t *testing.T) {
+			f := sel.setup(t)
+			_, factD, _ := f.contraTarget(t, "v12-vd-rd-d", "Synthetic v12 probe P3c: fact D, on which fact F depends.")
+			claimF := f.mustSubmitClaim(t, v11Addr("v12-vd-rd-f"), "Synthetic v12 probe P3c: fact F, which requires fact D and which K contradicts.", dedupDomain,
+				func(m *types.MsgSubmitClaim) {
+					m.Relations = []*types.ClaimRelation{{Relation: types.RelationType_RELATION_TYPE_REQUIRES, TargetFactId: factD}}
+				})
+			factF := f.accept(t, claimF, v11Reviewers()...)
+			a := f.mustContradict(t, v11Addr("v12-vd-rd-k"), factF, "Synthetic v12 probe P3c: accepted finding K, which contradicts fact F.", f.vdMinimum(t, factF).String())
+			factK := f.accept(t, a, v11Reviewers()...)
+			want := []v11Transition{
+				{csUnspecified, csVerified, "verification", claimF},
+				{csVerified, csContested, "contradiction_accepted", a},
+			}
+			require.Equal(t, want, f.transitions(factF))
+
+			f.vdDisprove(t, v11Addr("v12-vd-rd-cd"), factD)
+			require.Equal(t, want, f.transitions(factF), "the cascade skips a fact that is already CONTESTED")
+			f.freshEvents()
+			f.vdDisprove(t, v11Addr("v12-vd-rd-ck"), factK)
+			require.Equal(t, csContested, f.fact(t, factF).Status, "R2: D fell and F has survived no challenge since")
+			require.Equal(t, want, f.transitions(factF))
+			require.Empty(t, v11Event(f.ctx, csReversedEvent))
+			require.Empty(t, v11Event(f.ctx, csIncompleteEvent))
+
+			c := f.challenge(t, v11Addr("v12-vd-rd-ch"), factF)
+			require.Equal(t, types.Verdict_VERDICT_REJECT, f.decide(t, c, "reject", v11Reviewers()...).Verdict)
+			require.Equal(t, sel.survived, f.fact(t, factF).Status)
+			require.Equal(t, append(want,
+				v11Transition{csContested, vdChallenged, "challenge_opened", c},
+				v11Transition{vdChallenged, sel.survived, "challenge_survived", c}), f.transitions(factF))
+			f.requireNoLiveRounds(t)
 		})
-	factF := f.accept(t, claimF, v11Reviewers()...)
-	a := f.mustContradict(t, v11Addr("v12-vd-rd-k"), factF, "Synthetic v12 probe P3c: accepted finding K, which contradicts fact F.", f.vdMinimum(t, factF).String())
-	factK := f.accept(t, a, v11Reviewers()...)
-	want := []v11Transition{
-		{csUnspecified, csVerified, "verification", claimF},
-		{csVerified, csContested, "contradiction_accepted", a},
 	}
-	require.Equal(t, want, f.transitions(factF))
-
-	f.vdDisprove(t, v11Addr("v12-vd-rd-cd"), factD)
-	require.Equal(t, want, f.transitions(factF), "the cascade skips a fact that is already CONTESTED")
-	f.freshEvents()
-	f.vdDisprove(t, v11Addr("v12-vd-rd-ck"), factK)
-	require.Equal(t, csContested, f.fact(t, factF).Status, "R2: D fell and F has survived no challenge since")
-	require.Equal(t, want, f.transitions(factF))
-	require.Empty(t, v11Event(f.ctx, csReversedEvent))
-	require.Empty(t, v11Event(f.ctx, csIncompleteEvent))
-
-	c := f.challenge(t, v11Addr("v12-vd-rd-ch"), factF)
-	require.Equal(t, types.Verdict_VERDICT_REJECT, f.decide(t, c, "reject", v11Reviewers()...).Verdict)
-	require.Equal(t, vdActive, f.fact(t, factF).Status)
-	require.Equal(t, append(want,
-		v11Transition{csContested, vdChallenged, "challenge_opened", c},
-		v11Transition{vdChallenged, vdActive, "challenge_survived", c}), f.transitions(factF))
-	f.requireNoLiveRounds(t)
 }
 
 // Plan §3.6 and §5.6: a fact laundered before activation (VERIFIED while the
@@ -618,7 +625,7 @@ func (f *v11Fixture) vdDependent(t *testing.T, tag string) (claimF, factF, factD
 // fell, that F survives clears D. With the marker off F returns to ACTIVE, as
 // knowledge 11 does.
 func TestClaimIntegrity_SurvivalClearsNothingRefutedWhileTheChallengeWasOpen(t *testing.T) {
-	for _, sel := range dedupSelections {
+	for _, sel := range survivalSelections {
 		t.Run(sel.name, func(t *testing.T) {
 			f := sel.setup(t)
 			claimF, factF, factD := f.vdDependent(t, "sh")
@@ -668,10 +675,10 @@ func TestClaimIntegrity_SurvivalClearsNothingRefutedWhileTheChallengeWasOpen(t *
 			f.nextBlock(t)
 			c3 := f.challenge(t, v11Addr("v12-vd-sh-c3"), factF)
 			require.Equal(t, types.Verdict_VERDICT_REJECT, f.decide(t, c3, "reject", v11Reviewers()...).Verdict)
-			require.Equal(t, vdActive, f.fact(t, factF).Status)
+			require.Equal(t, sel.survived, f.fact(t, factF).Status)
 			want = append(want,
 				v11Transition{csContested, vdChallenged, "challenge_opened", starved}, v11Transition{vdChallenged, csContested, "challenge_inconclusive", starved},
-				v11Transition{csContested, vdChallenged, "challenge_opened", c3}, v11Transition{vdChallenged, vdActive, "challenge_survived", c3})
+				v11Transition{csContested, vdChallenged, "challenge_opened", c3}, v11Transition{vdChallenged, sel.survived, "challenge_survived", c3})
 			require.Equal(t, want, f.transitions(factF))
 			require.Empty(t, v11Event(f.ctx, csIncompleteEvent))
 			f.requireNoLiveRounds(t)
@@ -863,7 +870,7 @@ func TestClaimIntegrity_ShieldChallengeBehindLongAugmentationIDsLaundersNothing(
 // against it. A starved challenge of F afterwards leaves F CONTESTED. With the
 // marker off F is CONTESTED and cannot be challenged.
 func TestClaimIntegrity_SameBlockRefutationAfterSurvivalIsNotCleared(t *testing.T) {
-	for _, sel := range dedupSelections {
+	for _, sel := range survivalSelections {
 		t.Run(sel.name, func(t *testing.T) {
 			f := sel.setup(t)
 			claimF, factF, factD := f.vdDependent(t, "sb")
@@ -904,8 +911,8 @@ func TestClaimIntegrity_SameBlockRefutationAfterSurvivalIsNotCleared(t *testing.
 			want := []v11Transition{
 				{csUnspecified, csVerified, "verification", claimF},
 				{csVerified, vdChallenged, opened, openedID},
-				{vdChallenged, vdActive, survived, survivedID},
-				{vdActive, csContested, "cascade", factD},
+				{vdChallenged, sel.survived, survived, survivedID},
+				{sel.survived, csContested, "cascade", factD},
 			}
 			require.Equal(t, want, f.transitions(factF))
 			if !sel.integrity {

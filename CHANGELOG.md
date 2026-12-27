@@ -3,6 +3,22 @@
 Notable source changes are recorded here. Network activation and package
 publication are separate events and are stated explicitly when they occur.
 
+## Draft source — knowledge standing persists (not scheduled)
+
+- A record no longer loses its standing because nobody looked at it: with the
+  knowledge marker `standing_persists_enabled` (store key 0x9A) on, standing
+  changes only by review, challenge or correction. Fitness epochs no longer run
+  metabolism or niche competition, `MsgPatronizeFact` is refused, the claim
+  cooldown no longer grows with a domain's population, and a challenge or
+  contest that refutes nothing returns its target to the standing it held
+  before. See [the spec](docs/specs/knowledge-standing-persists-v1.md).
+- Native genesis selects it. A genesis without the field imports with it off,
+  and with it off every path, store byte, event and gas unit is unchanged. No
+  carrier upgrade exists. Turning the marker on, at import or through
+  `app.StandingPersistsMarkers`, also returns the records that had faded to
+  the standing their history names, in the same step. It needs claim
+  integrity.
+
 ## Draft source — consensus-repairs-v2 (not scheduled)
 
 - The successor to consensus-repairs-v1: Q1 not-observed neutrality, Q2

@@ -801,6 +801,14 @@ export interface GenesisState {
      * from bounty creation totals or resetting the counters.
      */
     accountingState?: KnowledgeGenesisAccounting;
+    /**
+     * Standing-persists marker (knowledge-standing-persists-v1): a record keeps
+     * its standing until review, challenge or correction changes it. Native
+     * genesis sets it; a file without the field imports as off. With it true,
+     * import also returns records that had faded to their earlier standing. No
+     * carrier upgrade sets it in place yet.
+     */
+    standingPersistsEnabled: boolean;
 }
 /**
  * Exports each ordered source/target pair once, including full provenance.

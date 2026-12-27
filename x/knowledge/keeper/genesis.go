@@ -15,7 +15,10 @@ import (
 // or admission history that it did not carry.
 func (k Keeper) InitGenesis(ctx context.Context, gs *types.GenesisState) error {
 	if gs.AccountingState == nil {
-		return k.initGenesisLegacy(ctx, gs)
+		if err := k.initGenesisLegacy(ctx, gs); err != nil {
+			return err
+		}
+		return k.initGenesisStandingPersists(ctx, gs)
 	}
 	if err := types.ValidateGenesisAccounting(gs); err != nil {
 		return err
@@ -32,6 +35,9 @@ func (k Keeper) InitGenesis(ctx context.Context, gs *types.GenesisState) error {
 	if err := k.importGenesisAccounting(cache, gs.AccountingState); err != nil {
 		return fmt.Errorf("import knowledge accounting: %w", err)
 	}
+	if err := k.initGenesisStandingPersists(cache, gs); err != nil {
+		return err
+	}
 	write()
 	return nil
 }
@@ -41,6 +47,7 @@ func (k Keeper) InitGenesis(ctx context.Context, gs *types.GenesisState) error {
 // exporter or relaunch never lost history; the carrier must establish lineage.
 func (k Keeper) ExportGenesis(ctx context.Context) *types.GenesisState {
 	gs := k.exportGenesisLegacy(ctx)
+	k.exportGenesisStandingPersists(ctx, gs)
 	if err := k.exportGenesisAccounting(ctx, gs); err != nil {
 		// There is no error result in the module's export interface. Accounting
 		// inconsistencies are not activation-marker faults; existing marker

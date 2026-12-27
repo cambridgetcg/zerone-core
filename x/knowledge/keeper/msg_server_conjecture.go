@@ -125,7 +125,13 @@ func (m *msgServer) postConjecture(ctx context.Context, msg *types.MsgPostConjec
 	}
 
 	// Adaptive cooldown applies — asking is not a way around the throttle.
-	effectiveCooldown := m.keeper.GetEffectiveCooldown(ctx, msg.Domain)
+	// With standing persisting, domain pressure is left out (S3). A marker
+	// fault refuses the message.
+	persists, err := m.keeper.StandingPersistsEnabled(ctx)
+	if err != nil {
+		return nil, err
+	}
+	effectiveCooldown := m.keeper.effectiveCooldown(ctx, msg.Domain, !persists)
 	if effectiveCooldown > 0 {
 		lastClaimHeight := m.keeper.GetLastClaimHeight(ctx, msg.Proposer)
 		if lastClaimHeight > 0 && height-lastClaimHeight < effectiveCooldown {

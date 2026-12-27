@@ -862,3 +862,7 @@ var CalibrationSmoothingEnabledKey = []byte{0x92}
 // decision zc-pr37-frontier-fixes
 // (keeper/zero_confidence_floor_activation.go), unused like 0x91.
 var ZeroConfidenceFloorEnabledKey = []byte{0x93}
+
+// StandingPersistsEnabledKey is the knowledge-standing-persists-v1 marker
+// (keeper/standing_persists.go). 0x94-0x99 are held by open drafts.
+var StandingPersistsEnabledKey = []byte{0x9A}

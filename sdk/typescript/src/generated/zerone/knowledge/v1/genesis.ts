@@ -802,6 +802,14 @@ export interface GenesisState {
    * from bounty creation totals or resetting the counters.
    */
   accountingState?: KnowledgeGenesisAccounting;
+  /**
+   * Standing-persists marker (knowledge-standing-persists-v1): a record keeps
+   * its standing until review, challenge or correction changes it. Native
+   * genesis sets it; a file without the field imports as off. With it true,
+   * import also returns records that had faded to their earlier standing. No
+   * carrier upgrade sets it in place yet.
+   */
+  standingPersistsEnabled: boolean;
 }
 /**
  * Exports each ordered source/target pair once, including full provenance.
@@ -2218,7 +2226,8 @@ function createBaseGenesisState(): GenesisState {
     inconclusiveRoundAccountingEnabled: false,
     calibrationSmoothingEnabled: false,
     zeroConfidenceFloorEnabled: false,
-    accountingState: undefined
+    accountingState: undefined,
+    standingPersistsEnabled: false
   };
 }
 /**
@@ -2350,6 +2359,9 @@ export const GenesisState = {
     if (message.accountingState !== undefined) {
       KnowledgeGenesisAccounting.encode(message.accountingState, writer.uint32(610).fork()).ldelim();
     }
+    if (message.standingPersistsEnabled === true) {
+      writer.uint32(664).bool(message.standingPersistsEnabled);
+    }
     return writer;
   },
   decode(input: BinaryReader | Uint8Array, length?: number): GenesisState {
@@ -2479,6 +2491,9 @@ export const GenesisState = {
         case 76:
           message.accountingState = KnowledgeGenesisAccounting.decode(reader, reader.uint32());
           break;
+        case 83:
+          message.standingPersistsEnabled = reader.bool();
+          break;
         default:
           reader.skipType(tag & 7);
           break;
@@ -2528,6 +2543,7 @@ export const GenesisState = {
     message.calibrationSmoothingEnabled = object.calibrationSmoothingEnabled ?? false;
     message.zeroConfidenceFloorEnabled = object.zeroConfidenceFloorEnabled ?? false;
     message.accountingState = object.accountingState !== undefined && object.accountingState !== null ? KnowledgeGenesisAccounting.fromPartial(object.accountingState) : undefined;
+    message.standingPersistsEnabled = object.standingPersistsEnabled ?? false;
     return message;
   }
 };

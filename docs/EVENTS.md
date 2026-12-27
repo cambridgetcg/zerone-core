@@ -1112,7 +1112,7 @@ Knowledge stratum registered.
 - `confidence_ceiling` -- maximum confidence (BPS)
 
 ### zerone.knowledge.patronize_fact
-Fact patronized (funding for continued availability).
+Fact patronized (funding for continued availability). With standing persists on, `MsgPatronizeFact` is refused and this event is not emitted.
 - `fact_id` -- fact identifier
 - `patron` -- patron address
 - `amount` -- patronage amount
@@ -1269,7 +1269,7 @@ Semantic relation created between two facts.
 - `target` -- target fact identifier
 
 ### zerone.knowledge.fact_status_changed
-Fact lifecycle status changed (e.g. active to dormant).
+Fact lifecycle status changed (e.g. active to dormant). With standing persists on, metabolism and patronage no longer emit it; `RestoreFadedStanding` emits it once for each faded record it returns to its earlier standing, with `reason` `standing_persists` and `epoch` `0`, and that transition records cause `standing_persists`.
 - `energy` -- current metabolism energy
 - `epoch` -- metabolism epoch
 - `fact_id` -- fact identifier
@@ -1321,7 +1321,7 @@ Niche leader displaced by a fitter fact.
 - `niche_key` -- niche identifier
 
 ### zerone.knowledge.niche_pruned
-Low-fitness fact pruned from niche.
+Low-fitness fact pruned from niche. Not emitted with standing persists on: niche competition does not run.
 - `fitness` -- fact fitness score at pruning
 - `niche_key` -- niche identifier
 - `niche_leader_id` -- niche leader fact ID
@@ -1448,7 +1448,7 @@ Domain energy and capacity boosted by a mentorship graduation (R31-5 Water→Woo
 - `graduations` -- cumulative graduation count
 
 ### zerone.knowledge.contradiction_reversed
-Target fact restored from CONTESTED to VERIFIED (PROVISIONAL for a conjecture) after the contradicting claim failed. Before claim integrity (knowledge v12): when no other live contradiction remains. With claim integrity on: when no contest reason remains (no standing accepted counter-fact, EXPIRED included, and no dependency refuted at or after the height at which the fact's last surviving challenge opened); other pending contradictions are not reasons, and the transition records `contradiction_reversed` with this claim ID. When that check cannot finish, the fact stays CONTESTED and `contest_check_incomplete` is emitted instead. With claim integrity on it is also emitted when an accepted counter-fact is disproven and no contest reason remains for a fact its CONTRADICTS edge held; that transition records `counterfact_disproven` with the counter-fact ID, and the event carries `reverted_by_fact` instead of `reverted_by_claim`.
+Target fact restored from CONTESTED to VERIFIED (PROVISIONAL for a conjecture) after the contradicting claim failed. Before claim integrity (knowledge v12): when no other live contradiction remains. With claim integrity on: when no contest reason remains (no standing accepted counter-fact, EXPIRED included, and no dependency refuted at or after the height at which the fact's last surviving challenge opened); other pending contradictions are not reasons, and the transition records `contradiction_reversed` with this claim ID. When that check cannot finish, the fact stays CONTESTED and `contest_check_incomplete` is emitted instead. With claim integrity on it is also emitted when an accepted counter-fact is disproven and no contest reason remains for a fact its CONTRADICTS edge held; that transition records `counterfact_disproven` with the counter-fact ID, and the event carries `reverted_by_fact` instead of `reverted_by_claim`. With standing persists on (knowledge-standing-persists-v1), an established fact returns to the standing it held before the contest, read from its status history (VERIFIED when the history does not say).
 - `fact_id` -- fact whose status was restored
 - `reverted_by_claim` -- rejected/malformed/inconclusive claim whose side-effect was reversed (absent when `reverted_by_fact` is set)
 - `reverted_by_fact` -- claim integrity: the counter-fact whose disproval released the fact
@@ -1488,7 +1488,7 @@ Popperian survival counter incremented: a fact withstood a falsification attempt
 - `creed_commitment` -- "3"
 
 ### zerone.knowledge.challenge_inconclusive_restored
-A challenge closed without a decisive scientific result. Historical starvation used the EXPIRED path; after review-neutrality activation, INCONCLUSIVE and MALFORMED completions use the same restoration event. The target leaves CHALLENGED without survival, energy or calibration credit, while another active challenge keeps it locked. Established facts regain their type-appropriate status and conjectures remain PROVISIONAL. With claim integrity (knowledge v12) an established fact returns to CONTESTED instead while a contest reason remains (a standing accepted counter-fact, or a dependency refuted at or after the height at which its last surviving challenge opened), or when that check cannot finish (`contest_check_incomplete`), and the transition records `challenge_inconclusive` with the challenge claim ID. Checked failures roll back completion; the active-review scan uses the existing 100,000-record / 64 MiB inventory bounds.
+A challenge closed without a decisive scientific result. Historical starvation used the EXPIRED path; after review-neutrality activation, INCONCLUSIVE and MALFORMED completions use the same restoration event. The target leaves CHALLENGED without survival, energy or calibration credit, while another active challenge keeps it locked. Established facts regain their type-appropriate status and conjectures remain PROVISIONAL. With claim integrity (knowledge v12) an established fact returns to CONTESTED instead while a contest reason remains (a standing accepted counter-fact, or a dependency refuted at or after the height at which its last surviving challenge opened), or when that check cannot finish (`contest_check_incomplete`), and the transition records `challenge_inconclusive` with the challenge claim ID. With standing persists on, an established fact otherwise returns to the standing it held before the challenge, read from its status history (ACTIVE when the history does not say). Checked failures roll back completion; the active-review scan uses the existing 100,000-record / 64 MiB inventory bounds.
 - `fact_id` -- fact restored from CHALLENGED to its type-appropriate standing
 - `challenge_claim_id` -- the nondecisive challenge claim
 

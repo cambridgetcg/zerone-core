@@ -203,6 +203,7 @@ func setupKnowledgeTest(t *testing.T) (keeper.Keeper, sdk.Context) {
 	gs.ClaimRecordsEnabled = false                     // Preserve legacy contradiction admission in this fixture.
 	gs.FundSettlementEnabled = false                   // This fixture retains predecessor financial terms.
 	gs.ClaimIntegrityEnabled = false                   // This fixture retains predecessor claim semantics.
+	gs.StandingPersistsEnabled = false                 // It needs claim integrity.
 	gs.RecordIntegrityEnabled = false                  // This shared fixture exercises historical record semantics.
 	gs.ReformulationVindicationOrderingEnabled = false // Pre-carrier behavior.
 	require.NoError(t, k.InitGenesis(ctx, gs))
@@ -218,6 +219,7 @@ func setupKnowledgeTestWithBank(t *testing.T) (keeper.Keeper, sdk.Context, *trac
 	gs.ClaimRecordsEnabled = false                     // Current record tests opt in explicitly.
 	gs.FundSettlementEnabled = false                   // This fixture retains predecessor financial terms.
 	gs.ClaimIntegrityEnabled = false                   // This fixture retains predecessor claim semantics.
+	gs.StandingPersistsEnabled = false                 // It needs claim integrity.
 	gs.RecordIntegrityEnabled = false                  // Native record-integrity tests opt in explicitly.
 	gs.ReformulationVindicationOrderingEnabled = false // Pre-carrier behavior.
 	// Most legacy keeper tests exercise sponsored-claim accounting and need a
@@ -287,8 +289,9 @@ func setupKnowledgeTestFull(t *testing.T) (keeper.Keeper, sdk.Context, *tracking
 	gs := types.DefaultGenesis()
 	gs.ReviewNeutralityEnabled = false // This fixture exercises legacy review economics.
 	gs.ClaimRecordsEnabled = false
-	gs.FundSettlementEnabled = false // This fixture retains predecessor financial terms.
-	gs.ClaimIntegrityEnabled = false // This fixture retains predecessor claim semantics.
+	gs.FundSettlementEnabled = false   // This fixture retains predecessor financial terms.
+	gs.ClaimIntegrityEnabled = false   // This fixture retains predecessor claim semantics.
+	gs.StandingPersistsEnabled = false // It needs claim integrity.
 	gs.RecordIntegrityEnabled = false
 	gs.ReformulationVindicationOrderingEnabled = false // Pre-carrier behavior.
 	require.NoError(t, k.InitGenesis(ctx, gs))

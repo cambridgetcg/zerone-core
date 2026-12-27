@@ -525,9 +525,12 @@ func (f *v11Fixture) factsWithContent(text string) int {
 // carrying the text are all refused, naming the EXPIRED fact. Patronage then
 // revives P, and P is still the only fact with that text, so no twin was
 // created. Left alone, P decays to PRUNED, which is final, and the text is
-// released. Marker off: every entry blocks, as in knowledge 11.
+// released. Marker off: every entry blocks, as in knowledge 11. With standing
+// persisting no epoch fades P; the test fades it by calling metabolism
+// directly, as before the marker, and patronage is refused, so P stays
+// EXPIRED and keeps its text.
 func TestClaimIntegrity_ExpiredFactBlocksDedup(t *testing.T) {
-	for _, sel := range dedupSelections {
+	for _, sel := range survivalSelections {
 		t.Run(sel.name, func(t *testing.T) {
 			f := sel.setup(t)
 			const (
@@ -559,6 +562,12 @@ func TestClaimIntegrity_ExpiredFactBlocksDedup(t *testing.T) {
 				patron := v11Addr("v12-g2-exp-patron")
 				f.bank.balances[patron] = sdk.NewCoins(sdk.NewInt64Coin("uzrn", 10))
 				_, err := f.server.PatronizeFact(f.ctx, &types.MsgPatronizeFact{Patron: patron, FactId: factP, Amount: "1", DurationBlocks: 10_000_000})
+				if sel.standing {
+					require.ErrorContains(t, err, "patronage is closed")
+					require.Equal(t, types.FactStatus_FACT_STATUS_EXPIRED, f.fact(t, factP).Status)
+					f.requireSubmitRefused(t, v11Addr("v12-g2-exp-copy"), text, nil, "duplicate claim: content hash matches existing claim "+p+expired)
+					return
+				}
 				require.NoError(t, err)
 				require.Equal(t, types.FactStatus_FACT_STATUS_ACTIVE, f.fact(t, factP).Status, "patronage revives the EXPIRED fact")
 				require.Equal(t, 1, f.factsWithContent(text), "no twin of P exists to stand beside it")

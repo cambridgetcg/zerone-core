@@ -28,6 +28,7 @@ func claimRecordsAdmissionFixture(t *testing.T) (*ZeroneApp, sdk.Context, *knowl
 	// so it is pinned off; its own tests are in
 	// x/knowledge/keeper/claim_integrity_contradiction_test.go.
 	ctx.KVStore(app.keys[knowledgetypes.StoreKey]).Delete([]byte(knowledgekeeper.ClaimIntegrityEnabledStoreKey))
+	ctx.KVStore(app.keys[knowledgetypes.StoreKey]).Delete(knowledgetypes.StandingPersistsEnabledKey) // Nor 0x9A, which needs it.
 	address := settlementAddress(211)
 	fund := sdk.NewCoins(sdk.NewInt64Coin("uzrn", 3000000))
 	require.NoError(t, app.BankKeeper.MintCoins(ctx, knowledgetypes.BootstrapFundModuleName, fund))
@@ -208,6 +209,7 @@ func TestClaimRecordsActualBankAndRecordFailuresRollBack(t *testing.T) {
 func TestClaimRecordsLegacyBranchDoesNotInventRetainedInputs(t *testing.T) {
 	app, ctx, msg := claimRecordsAdmissionFixture(t)
 	ctx.KVStore(app.keys[knowledgetypes.StoreKey]).Delete([]byte(knowledgekeeper.ClaimIntegrityEnabledStoreKey)) // No pre-v12 store has 0x87.
+	ctx.KVStore(app.keys[knowledgetypes.StoreKey]).Delete(knowledgetypes.StandingPersistsEnabledKey)             // Nor 0x9A, which needs it.
 	ctx.KVStore(app.keys[knowledgetypes.StoreKey]).Delete([]byte(knowledgekeeper.FundSettlementEnabledStoreKey))
 	ctx.KVStore(app.keys[knowledgetypes.StoreKey]).Delete([]byte(knowledgekeeper.ClaimRecordsEnabledStoreKey))
 	response, err := knowledgekeeper.NewMsgServerImpl(app.KnowledgeKeeper).SubmitContradiction(ctx, msg)

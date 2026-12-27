@@ -1317,7 +1317,7 @@ func (k roundsExecution) handleChallengeSurvival(ctx context.Context, challengeC
 // permanently un-rechallengeable and its survival escrow blocked — for the
 // price of one starved round. RestoredStatusFor keeps conjectures PROVISIONAL;
 // starvation must never promote a question into ACTIVE truth-standing.
-func (k Keeper) restoreChallengedFactOnInconclusive(ctx context.Context, challengeClaim *types.Claim, completingRoundID string) error {
+func (k roundsExecution) restoreChallengedFactOnInconclusive(ctx context.Context, challengeClaim *types.Claim, completingRoundID string) error {
 	if _, err := k.ClaimReviewPolicyVersion(ctx, challengeClaim); err != nil {
 		return err
 	}

@@ -43,6 +43,25 @@ var dedupSelections = []struct {
 	{"marker off", setupV11SemanticsTest, false},
 }
 
+// survivalSelections are dedupSelections with the marker-on arm run twice: as
+// claim integrity rules alone, and with standing persisting, as native
+// genesis selects (docs/specs/knowledge-standing-persists-v1.md). survived is
+// the status a record that stood VERIFIED takes when a challenge of it ends
+// without refuting it and no contest reason remains: ACTIVE, or with standing
+// persisting the standing it held, VERIFIED (S4). standing also refuses
+// patronage (S2).
+var survivalSelections = []struct {
+	name      string
+	setup     func(*testing.T) *v11Fixture
+	integrity bool
+	standing  bool
+	survived  types.FactStatus
+}{
+	{"marker on", setupClaimIntegrityTest, true, false, types.FactStatus_FACT_STATUS_ACTIVE},
+	{"marker on, standing persists", func(t *testing.T) *v11Fixture { return setupStandingTest(t, true) }, true, true, types.FactStatus_FACT_STATUS_VERIFIED},
+	{"marker off", setupV11SemanticsTest, false, false, types.FactStatus_FACT_STATUS_ACTIVE},
+}
+
 func dedupStructured(subject string) func(*types.MsgSubmitClaim) {
 	return func(m *types.MsgSubmitClaim) {
 		m.ClaimType = types.ClaimType_CLAIM_TYPE_ASSERTION
@@ -589,6 +608,7 @@ func TestClaimIntegrity_ImportReplaysAdmissionOrder(t *testing.T) {
 					gs := proto.Clone(export.gs).(*types.GenesisState)
 					require.True(t, gs.ClaimIntegrityEnabled)
 					gs.ClaimIntegrityEnabled = on
+					gs.StandingPersistsEnabled = false // It needs claim integrity; its own tests select it.
 					if reversed {
 						slices.Reverse(gs.PendingClaims)
 					}

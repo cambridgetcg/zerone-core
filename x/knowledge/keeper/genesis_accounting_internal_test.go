@@ -70,6 +70,7 @@ func TestGenesisAccountingLegacyImportParity(t *testing.T) {
 			gs.InconclusiveRoundAccountingEnabled = false
 			gs.CalibrationSmoothingEnabled = false
 			gs.ZeroConfidenceFloorEnabled = false
+			gs.StandingPersistsEnabled = false // Written outside the legacy body.
 			require.Nil(t, gs.AccountingState)
 			switch mode {
 			case "existing-primary-keys":

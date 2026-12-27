@@ -455,6 +455,8 @@ func DefaultGenesis() *GenesisState {
 		InconclusiveRoundAccountingEnabled: true,
 		CalibrationSmoothingEnabled:        true,
 		ZeroConfidenceFloorEnabled:         true,
+		// And with standing that persists (knowledge-standing-persists-v1).
+		StandingPersistsEnabled: true,
 	}
 }
 
